@@ -4,21 +4,33 @@ plugins {
 
 android {
     namespace 'app.englishdaily'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
-        applicationId 'app.englishdaily'
+        applicationId 'app.englishdaily.thai'
         minSdk 26
-        targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        targetSdk 36
+        versionCode (System.getenv('VERSION_CODE') ?: '2').toInteger()
+        versionName "1.0.${System.getenv('VERSION_CODE') ?: '2'}"
+    }
+
+    signingConfigs {
+        upload {
+            // Play upload key, given to the build by GitHub Actions secrets.
+            def ks = System.getenv('UPLOAD_KEYSTORE_PATH')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+                keyAlias 'upload'
+                keyPassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            // Signed with the debug key so the file installs straight away on a phone.
-            signingConfig signingConfigs.debug
+            signingConfig System.getenv('UPLOAD_KEYSTORE_PATH') ? signingConfigs.upload : signingConfigs.debug
         }
     }
 
