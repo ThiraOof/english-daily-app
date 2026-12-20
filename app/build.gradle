@@ -10,8 +10,8 @@ android {
         applicationId 'app.englishdaily.thai'
         minSdk 26
         targetSdk 36
-        versionCode (System.getenv('VERSION_CODE') ?: '2').toInteger()
-        versionName "1.0.${System.getenv('VERSION_CODE') ?: '2'}"
+        versionCode = Integer.parseInt(System.getenv('VERSION_CODE') ?: '2')
+        versionName = "1.0.${System.getenv('VERSION_CODE') ?: '2'}"
     }
 
     signingConfigs {
