@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,3 +28,15 @@ jobs:
         with:
           name: english-daily-apk
           path: english-daily.apk
+      - name: Publish to the apk branch and a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir out && cp english-daily.apk out/
+          cd out
+          git init -q
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com add english-daily.apk
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "APK build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" HEAD:apk
+          cd ..
+          gh release create "v1.0.${{ github.run_number }}" english-daily.apk --repo "${{ github.repository }}" --title "ฝึกอังกฤษทุกวัน 1.0.${{ github.run_number }}" --notes "ไฟล์ติดตั้งแอป Android"
