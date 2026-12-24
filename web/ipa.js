@@ -110,4 +110,9 @@ const IPA={
 "stubborn":"ˈstʌbərn","ambitious":"æmˈbɪʃəs","generous":"ˈdʒenərəs","selfish":"ˈselfɪʃ","curious":"ˈkjʊriəs",
 "independent":"ˌɪndɪˈpendənt","organized":"ˈɔːrɡənaɪzd","easygoing":"ˌiːziˈɡoʊɪŋ","apply for":"əˈplaɪ fɔːr","hire":"ˈhaɪər",
 "quit":"kwɪt","retire":"rɪˈtaɪər","promotion":"prəˈmoʊʃən","experience":"ɪkˈspɪriəns","career":"kəˈrɪr",
-"contract":"ˈkɑːntrækt","candidate":"ˈkændɪdət","employer":"ɪmˈplɔɪər","training":"ˈtreɪnɪŋ","overtime":"ˈoʊvərtaɪm"};
+"contract":"ˈkɑːntrækt","candidate":"ˈkændɪdət","employer":"ɪmˈplɔɪər","training":"ˈtreɪnɪŋ","overtime":"ˈoʊvərtaɪm",
+"bathroom":"ˈbæθruːm","mirror":"ˈmɪrər","soap":"soʊp","toothbrush":"ˈtuːθbrʌʃ","pillow":"ˈpɪloʊ",
+"blanket":"ˈblæŋkɪt","stairs":"sterz","floor":"flɔːr","wall":"wɔːl","roof":"ruːf",
+"sink":"sɪŋk","fan":"fæn","near":"nɪr","opposite":"ˈɑːpəzət","behind":"bɪˈhaɪnd",
+"in front of":"ɪn ˈfrʌnt əv","next to":"ˈnekst tuː","between":"bɪˈtwiːn","inside":"ˌɪnˈsaɪd","outside":"ˌaʊtˈsaɪd",
+"above":"əˈbʌv","below":"bɪˈloʊ","left":"left","right":"raɪt"};
