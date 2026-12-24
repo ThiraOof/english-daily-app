@@ -177,3 +177,30 @@ test('words missed often show on the review page with their own practice', () =>
   t.click('[data-act=weakFlash]');
   assert.match(t.text(), /hungry/);
 });
+
+test('first visit: three starting levels, each opens flashcards for that level', () => {
+  const t = load();
+  const starts = [...t.d.querySelectorAll('.hero [data-act=learn]')];
+  assert.strictEqual(starts.length, 3);
+  t.click(starts[2]);
+  const first = t.app.W.find(w => w.id === t.app.V.list[0]);
+  assert.strictEqual(t.app.TOPICS.find(x => x.id === first.t).lv, 'B1');
+});
+
+test('reaching the daily goal shows a message', async () => {
+  const t = load({ saved: { xp: 45, goal: 50, days: { [new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)]: 45 }, words: {}, updated: 1 } });
+  t.click('[data-act=learn][data-t=basic]');
+  t.click('.flash'); t.click('[data-act=grade][data-q="2"]');
+  await new Promise(r => setTimeout(r, 10));
+  assert.match(t.d.getElementById('toast').textContent, /ถึงเป้าหมายวันนี้แล้ว/);
+});
+
+
+test('after a quiz, missed words can be practised straight away (all wrong)', () => {
+  const t = load();
+  t.click('[data-act=quizType][data-q=spell]');
+  for (let i = 0; i < 10; i++) { t.click('[data-act=skip]'); t.click('[data-act=next]'); }
+  assert.match(t.text(), /ทบทวนคำที่ผิด/);
+  t.click('[data-act=missFlash]');
+  assert.strictEqual(t.app.V.view, 'flash');
+});

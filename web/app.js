@@ -89,7 +89,14 @@ function grade(id,q){
  else{s.box=Math.min(5,s.box+1);s.due=today()+INT[s.box];s.r++}
  S.words[id]=s;
 }
-function addXP(n){S.xp+=n;const k=dayKey(today());S.days[k]=(S.days[k]||0)+n}
+function addXP(n){
+ S.xp+=n;const k=dayKey(today());const before=S.days[k]||0;S.days[k]=before+n;
+ if(before<S.goal&&S.days[k]>=S.goal)setTimeout(()=>toast(`ถึงเป้าหมายวันนี้แล้ว ${S.goal} XP เก่งมาก`),0);
+}
+function toast(text){
+ let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}
+ t.textContent=text;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3500);
+}
 function streak(){
  let n=today(),c=0;if(!S.days[dayKey(n)])n--;
  while(S.days[dayKey(n)]){c++;n--}
@@ -123,7 +130,7 @@ function home(){
  const wod=W[(today()*7)%W.length];
  let title,sub,cta;
  if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub='ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${d} คำ</button>`}
- else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ';cta=`<button class="cta" data-act="learn" data-t="basic">เริ่มหมวดแรก</button>`}
+ else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div></div>`}
  else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือลองแบบฝึกด้านล่าง';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`}
  return `<div class="hero"><div class="wrap">
  <div>
@@ -275,7 +282,7 @@ function startQuiz(pool,type,label){
  playQ(qs[0]);
 }
 function quiz(){
- if(V.finished){const m=[...new Set(V.miss)];return finish(`<h2>ได้คะแนน</h2><div class="big">${V.score}/${V.qs.length}</div><p>+${V.score*10} XP</p>${m.length?`<p><b>คำที่ควรทบทวน</b></p><ul>${m.map(id=>`<li>${esc(byId[id].en)} = ${esc(byId[id].th)}</li>`).join('')}</ul>`:'<p>ถูกทุกข้อ ยอดเยี่ยมมาก</p>'}`,[`<button class="cta" data-act="quizAgain">ทำอีกรอบ</button>`])}
+ if(V.finished){const m=[...new Set(V.miss)];return finish(`<h2>ได้คะแนน</h2><div class="big">${V.score}/${V.qs.length}</div><p>+${V.score*10} XP</p>${m.length?`<p><b>คำที่ควรทบทวน</b></p><ul>${m.map(id=>`<li>${esc(byId[id].en)} = ${esc(byId[id].th)}</li>`).join('')}</ul>`:'<p>ถูกทุกข้อ ยอดเยี่ยมมาก</p>'}`,[m.length?`<button class="cta" data-act="missFlash">ทบทวนคำที่ผิด (${m.length})</button>`:'',`<button class="cta${m.length?' soft':''}" data-act="quizAgain">ทำอีกรอบ</button>`])}
  const q=V.qs[V.i],w=byId[q.id];
  let body='';
  if(q.ty==='en2th')body=`<div class="label">คำนี้แปลว่าอะไร</div><div class="row" style="justify-content:space-between"><div class="en">${esc(w.en)}</div>${spk(w.en)}</div>`;
@@ -416,6 +423,7 @@ const A={
  rate(el){S.rate=+el.dataset.r;persist();rerender();say('This is how fast I will speak.')},
  weakFlash(){startFlash(weak().slice(0,10),'ทบทวนคำที่ตอบผิดบ่อย')},
  weakQuiz(){lastQuiz=[weak(),null,'แบบทดสอบคำที่ตอบผิดบ่อย'];startQuiz(...lastQuiz)},
+ missFlash(){startFlash([...new Set(V.miss)].map(id=>byId[id]),'ทบทวนคำที่ผิด')},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='english-daily-backup-'+dayKey(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
  async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
