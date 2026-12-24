@@ -693,9 +693,11 @@ function flash(){
 function playQ(q){if(!q)return;if(q.ty==='listen')say(byId[q.id].en);if(q.ty==='dict')say(byId[q.id].ex)}
 // The main Thai meaning, without notes. Words that share it would both be right, so they never appear together.
 const mainTh=w=>w.th.replace(/\(.*?\)/g,'').split(',')[0].trim();
+// "เริ่ม" and "เริ่มต้น", or "ฉลาด" and "ฉลาดหลักแหลม", are the same answer to a learner.
+const alike=(a,b)=>{a=mainTh(a);b=mainTh(b);return a.includes(b)||b.includes(a)};
 function pickOpts(w,key){
  const same=shuffle(W.filter(x=>x.t===w.t&&x.id!==w.id)),other=shuffle(W.filter(x=>x.t!==w.t));
- const d=[];for(const x of same.concat(other)){if(d.length===3)break;if(mainTh(x)!==mainTh(w)&&!d.some(y=>mainTh(y)===mainTh(x)))d.push(x)}
+ const d=[];for(const x of same.concat(other)){if(d.length===3)break;if(!alike(x,w)&&!d.some(y=>alike(x,y)))d.push(x)}
  return shuffle(d.concat(w)).map(x=>x[key]);
 }
 // The example sentence with the word taken out, as [before, after]; null when the sentence uses another form of it.
