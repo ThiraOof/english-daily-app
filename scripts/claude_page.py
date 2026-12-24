@@ -13,7 +13,7 @@ s = s.replace('<link rel="stylesheet" href="styles.css?v=__BUILD__">', '<style>\
 for src in re.findall(r'<script src="([^"?]+)\?v=__BUILD__"></script>', s):
     tag = f'<script src="{src}?v=__BUILD__"></script>'
     s = s.replace(tag, '' if src == 'pwa.js' else '<script>\n' + (WEB / src).read_text() + '</script>')
-s = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n', '', s)
+s = re.sub(r'<link rel="(manifest|icon|apple-touch-icon|preload)"[^>]*>\n', '', s)
 s = re.sub(r"@font-face\{[^}]*\}\n?", '', s)
 s = s.replace('<style>', '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap" rel="stylesheet">\n<style>', 1)
 s = re.sub(r'<button class="pill" id="installBtn"[^>]*>[^<]*</button>\n', '', s)

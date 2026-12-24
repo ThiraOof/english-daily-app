@@ -462,7 +462,7 @@ function dlist(){
  <ul class="wlist">${DIALOGUES.map(d=>{const b=S.dlg[d.id],n=bPos(d).length;return `<li><span class="lvb">${esc(d.lv)}</span><span class="w"><b lang="en">${esc(d.en)}</b><span>${esc(d.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="dlgOpen" data-d="${d.id}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
  </div>`;
 }
-function bubble(l,hideTh){return `<div class="bub ${l[0]==='A'?'ba':'bb'}"><span class="who">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
+function bubble(l,hideTh){return `<div class="bub ${l[0]==='A'?'ba':'bb'}" role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
 function dlg(){
  const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);
  const head=`<div class="head"><button class="back" data-act="tab" data-v="dlist">กลับ</button>${V.mode==='practice'&&!V.finished?`<div class="prog bar"><b style="width:${V.i/pos.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${pos.length}</span>`:''}</div>`;
@@ -470,10 +470,10 @@ function dlg(){
  if(V.mode==='read')return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
  <div class="row" style="margin-bottom:14px"><button class="cta soft" data-act="dlgPlay">ฟังทั้งบท</button><button class="cta" data-act="dlgStart">เริ่มฝึกตอบ</button></div>
- <div class="chat">${d.lines.map(l=>bubble(l)).join('')}</div></div>`;
+ <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map(l=>bubble(l)).join('')}</div></div>`;
  const at=pos[V.i],ans=d.lines[at][1];
  return `<div class="panel">${head}
- <div class="chat">${d.lines.slice(0,at).map(l=>bubble(l)).join('')}
+ <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.slice(0,at).map(l=>bubble(l)).join('')}
  ${V.pick?bubble(d.lines[at]):`<div class="bub bb ask"><span class="who">คุณ</span><span>ควรพูดว่าอะไร</span></div>`}</div>
  <div class="opts">${V.order.map((o,i)=>{let c='';if(V.pick){if(o===ans)c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="dlgAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>
  ${V.pick?`<div class="fb ${V.pick===ans?'ok':'no'}"><b>${V.pick===ans?'ถูกต้อง +10 XP':'ยังไม่ใช่ ประโยคที่เหมาะคือข้อที่เป็นสีเขียว'}</b></div><div class="row" style="margin-top:14px"><button class="cta" data-act="dlgNext" id="nextBtn">${V.i+1<pos.length?'ข้อต่อไป':'ดูผล'}</button></div>`:''}
