@@ -470,7 +470,6 @@ function progressExtras(){
  return `<div class="box"><b>ฝึกใน 30 วันล่าสุด</b> <span class="note">ต่อเนื่องนานสุด ${bestStreak()} วัน${acc===null?'':` · ตอบถูก ${acc}%`} · ขาดได้ 1 วันใน 7 วัน วันต่อเนื่องไม่หาย</span>
  <div class="heat" role="img" aria-label="ฝึก ${cells.filter(c=>c.xp).length} วัน จาก 30 วัน">${cells.map(c=>`<i class="h${c.c}${c.n===t?' now':''}" title="${dayKey(c.n)}: ${c.xp} XP"></i>`).join('')}</div>
  <div class="legend"><span style="--c:var(--line)">ไม่ได้ฝึก</span><span style="--c:#9fb0ff">ฝึกบ้าง</span><span style="--c:var(--blue)">เกือบถึงเป้า</span><span style="--c:var(--acc)">ถึงเป้า</span></div></div>
- ${levelBox()}
  <details class="box"><summary><b>รายหมวด</b> <span class="note">เรียนครบ ${TOPICS.filter(tp=>W.every(w=>w.t!==tp.id||seen(w.id))).length}/${TOPICS.length} หมวด</span></summary><ul class="tprog">${TOPICS.map(tp=>{const all=W.filter(w=>w.t===tp.id),n=all.filter(w=>seen(w.id)).length,m=all.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;return `<li><span>${esc(tp.th)}</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span><span class="note">${n}/${all.length}${m?` · แม่น ${m}`:''}</span></li>`}).join('')}</ul></details>
  <div class="box"><b>ไวยากรณ์ บทสนทนา และเรื่องอ่าน</b> <span class="note">ทำแล้ว ${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).length}/${GRAMMAR.length} บท · ${DIALOGUES.filter(d=>S.dlg[d.id]!==undefined).length}/${DIALOGUES.length} บทสนทนา · อ่าน ${READINGS.filter(r=>S.read[r.id]!==undefined).length}/${READINGS.length} เรื่อง</span>
  <ul class="tprog">${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).map(g=>`<li><span>${esc(g.th)}</span><span class="bar"><b style="width:${S.gram[g.id]/g.qs.length*100}%"></b></span><span class="note">${S.gram[g.id]}/${g.qs.length}</span></li>`).join('')||'<li class="note">ยังไม่ได้ทำบทไวยากรณ์</li>'}</ul></div>
@@ -532,6 +531,7 @@ function stats(){
  <div class="box"><b>คำศัพท์ ${W.length} คำ</b>
  <div class="split"><b style="width:${ms/W.length*100}%;background:var(--ok)"></b><b style="width:${lr/W.length*100}%;background:var(--acc)"></b></div>
  <div class="legend"><span style="--c:var(--ok)">จำแม่นแล้ว ${ms}</span><span style="--c:var(--acc)">กำลังจำ ${lr}</span><span style="--c:var(--line)">ยังไม่เรียน ${nw}</span></div></div>
+ ${levelBox()}
  ${progressExtras()}
  <div class="row">${navigator.share&&!window.claude&&!AND&&S.xp?'<button class="cta soft" data-act="share">แชร์ความคืบหน้า</button>':''}<button class="cta soft" data-act="tab" data-v="settings">ตั้งค่า สำรองข้อมูล และการเตือน</button></div>
  </div>`;
