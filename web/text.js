@@ -39,9 +39,9 @@ function editDist(a,b){
 // Syllables in a word, counted from its sounds.
 const SYL=/aɪ|aʊ|ɔɪ|eɪ|oʊ|[iuɑɔɜ]ː|[iuɪʊeɛæʌəɑɔɜɚɝao]/g;
 const syllables=s=>(s.match(SYL)||[]).length+(/[bdfɡgkptszʃʒθðv][ln]$/.test(s)?1:0);
-// Finds a word in a sentence in any of its usual forms: plural, -s, -ed, -ing, and the irregular ones passed in.
-function wordRx(en,pos,irregular){
- const [w,...rest]=en.toLowerCase().split(' '),q=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),f=new Set([w]);
+// The usual forms of a word: plural, -s, -ed, -ing, and the irregular ones passed in.
+function wordForms(w,pos,irregular){
+ const f=new Set([w]);
  if(/^(n|v)\./.test(pos)&&/^[a-z]{2,}$/.test(w)){
   f.add(/(s|x|z|ch|sh|o)$/.test(w)?w+'es':/[^aeiou]y$/.test(w)?w.slice(0,-1)+'ies':w+'s');
   if(/^v/.test(pos)){
@@ -50,7 +50,12 @@ function wordRx(en,pos,irregular){
   }
  }
  for(const x of irregular||[])f.add(x.toLowerCase());
- return new RegExp("(^|[^A-Za-z'])(?:"+[...f].map(q).join('|')+')'+rest.map(x=>' '+q(x)).join('')+"(?![A-Za-z'])",'i');
+ return[...f];
+}
+// Finds a word or phrase in a sentence; its first word may be in any of its forms.
+function wordRx(en,pos,irregular){
+ const [w,...rest]=en.toLowerCase().split(' '),q=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ return new RegExp("(^|[^A-Za-z'])(?:"+wordForms(w,pos,irregular).map(q).join('|')+')'+rest.map(x=>' '+q(x)).join('')+"(?![A-Za-z'])",'i');
 }
 // Simple slips in something the learner wrote freely, as short Thai tips. It only looks for clear patterns:
 // saying nothing is better than calling a good sentence wrong.
@@ -67,5 +72,5 @@ const TIPS=[
  [t=>/\b(?!(?:had|that)\b)([a-z]+)\s+\1\b/i.test(t),'มีคำซ้ำติดกัน ลองอ่านทวนอีกครั้ง'],
  [t=>/\bvery (?:like|love|want)\b/i.test(t),'ชอบมากใช้ I like it very much หรือ I really like it']];
 const writeTips=t=>TIPS.filter(([f])=>f(t)).map(x=>x[1]);
-return{esc,norm,tokScore,missedWords,editDist,syllables,SAME,writeTips,wordRx};
+return{esc,norm,tokScore,missedWords,editDist,syllables,SAME,writeTips,wordRx,wordForms};
 })();

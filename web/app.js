@@ -1,5 +1,5 @@
 {
-const {esc,norm,tokScore,missedWords,editDist,syllables,SAME,writeTips,wordRx}=TEXT;
+const {esc,norm,tokScore,missedWords,editDist,syllables,SAME,writeTips,wordRx,wordForms}=TEXT;
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 // [topic, english, part of speech, thai, example, example in thai]
 
@@ -421,12 +421,15 @@ function mine(){
 // The example sentence with its sound and Thai. Words the learner added may have none.
 const exLine=w=>w.ex?`<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${esc(w.exth)}</em></p>`:'';
 // Other sentences in the app that use a word: from stories, conversations and other words' examples, shortest first.
-let corpus=null;
+let corpus=null,byWord=null; // every sentence once, and which sentences hold each word
 function moreEx(w){
- corpus=corpus||READINGS.flatMap(r=>r.lines).concat(DIALOGUES.flatMap(d=>d.lines.map(l=>[l[1],l[2]])),CORE.map(x=>[x.ex,x.exth]));
- const v=/^v/.test(w.pos)&&VERBS.find(x=>x[0]===w.en.split(' ')[0].toLowerCase()),rx=wordRx(w.en,w.pos,v?v.slice(1,3).join('/').split('/'):[]);
- const used=new Set([w.ex]);
- return corpus.filter(([en])=>rx.test(en)&&!used.has(en)&&used.add(en)).sort((a,b)=>a[0].length-b[0].length).slice(0,3);
+ if(!corpus){
+  const seenEn=new Set();byWord=new Map();
+  corpus=READINGS.flatMap(r=>r.lines).concat(DIALOGUES.flatMap(d=>d.lines.map(l=>[l[1],l[2]])),CORE.map(x=>[x.ex,x.exth]),PHRASES.flatMap(g=>g.lines)).filter(([en])=>!seenEn.has(en)&&seenEn.add(en)).sort((a,b)=>a[0].length-b[0].length);
+  corpus.forEach(([en],i)=>{for(const x of new Set(en.toLowerCase().match(/[a-z\u00e0-\u00ff'-]+/g)||[])){const l=byWord.get(x);l?l.push(i):byWord.set(x,[i])}});
+ }
+ const first=w.en.toLowerCase().split(' ')[0],v=/^v/.test(w.pos)&&VERBS.find(x=>x[0]===first),irr=v?v.slice(1,3).join('/').split('/'):[],rx=wordRx(w.en,w.pos,irr);
+ return[...new Set(wordForms(first,w.pos,irr).flatMap(f=>byWord.get(f)||[]))].sort((a,b)=>a-b).map(i=>corpus[i]).filter(([en])=>en!==w.ex&&rx.test(en)).slice(0,3);
 }
 const moreExHtml=w=>`<div class="moreex" tabindex="-1"><b>ประโยคอื่นที่มีคำนี้</b>${moreEx(w).map(([en,th])=>`<p><span lang="en">${esc(en)}</span> ${spk(en)}<em>${esc(th)}</em></p>`).join('')}</div>`;
 /* all words, searchable */
