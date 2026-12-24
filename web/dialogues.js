@@ -57,6 +57,13 @@ const DIALOGUES=[
   ['B','No, I am not.','ไม่แพ้ค่ะ'],
   ['A','Take one tablet three times a day after meals.','กินครั้งละหนึ่งเม็ด วันละสามครั้งหลังอาหารนะคะ'],
   ['B','Thank you. How much is it?','ขอบคุณค่ะ ราคาเท่าไหร่คะ']]},
+ {id:'bank',lv:'A2',en:'At the bank',th:'ที่ธนาคาร',lines:[
+  ['A','Good morning. How can I help you?','สวัสดีตอนเช้าครับ มีอะไรให้ช่วยครับ'],
+  ['B','I would like to open a savings account.','ฉันอยากเปิดบัญชีออมทรัพย์ค่ะ'],
+  ['A','Sure. Can I see your ID card, please?','ได้ครับ ขอดูบัตรประชาชนด้วยครับ'],
+  ['B','Here it is. Do I need to deposit money today?','นี่ค่ะ วันนี้ต้องฝากเงินเลยไหมคะ'],
+  ['A','Yes, at least five hundred baht.','ครับ อย่างน้อยห้าร้อยบาทครับ'],
+  ['B','Okay. Can I also get a debit card?','ได้ค่ะ ขอบัตรเดบิตด้วยได้ไหมคะ']]},
  {id:'interview',lv:'B1',en:'Job interview',th:'สัมภาษณ์งาน',lines:[
   ['A','Can you tell me a little about yourself?','ช่วยเล่าเกี่ยวกับตัวคุณสั้นๆ ได้ไหมคะ'],
   ['B','Sure. I have worked in sales for three years.','ได้ครับ ผมทำงานด้านการขายมาสามปีแล้วครับ'],
