@@ -161,7 +161,8 @@ test('answers are announced for screen readers and English is marked as English'
 test('word list: search finds words by English and by Thai', () => {
   const t = load();
   t.click('#tabs [data-v=words]');
-  assert.strictEqual(t.d.querySelectorAll('#wlist li').length, t.app.W.length);
+  assert.strictEqual(t.d.querySelectorAll('#wlist li').length, Math.min(60, t.app.W.length));
+  assert.match(t.d.getElementById('wcount').textContent, new RegExp('^' + t.app.W.length + ' '));
   const box = t.d.getElementById('wsearch');
   box.value = 'hungry';
   box.dispatchEvent(new t.w.Event('input', { bubbles: true }));
@@ -867,7 +868,8 @@ test('word list can be filtered by how well words are known', () => {
   t.click('[data-act=wordFilter][data-s=l1]');
   assert.deepStrictEqual([...t.d.querySelectorAll('#wlist b')].map(b => b.textContent), ['goodbye']);
   t.click('[data-act=wordFilter][data-s=""]');
-  assert.strictEqual(t.d.querySelectorAll('#wlist li').length, t.app.W.length);
+  assert.strictEqual(t.d.querySelectorAll('#wlist li').length, Math.min(60, t.app.W.length));
+  assert.match(t.d.getElementById('wcount').textContent, new RegExp('^' + t.app.W.length + ' '));
 });
 
 test('the sentence being read aloud is marked, and tapping a sentence reads it', () => {
@@ -1337,4 +1339,18 @@ test('a grammar lesson done before asks mostly new questions, still out of the s
     t.click('#nextBtn');
   }
   assert.match(t.text(), /4\/4/);
+});
+
+test('the word list grows a page at a time and goes back to one page after a search', () => {
+  const t = load();
+  t.click('#tabs [data-v=words]');
+  const rows = () => t.d.querySelectorAll('#wlist li').length;
+  assert.strictEqual(rows(), 60);
+  t.click('[data-act=wordMore]');
+  assert.strictEqual(rows(), 120);
+  assert.strictEqual(new Set([...t.d.querySelectorAll('#wlist li .w > b')].map(b => b.textContent)).size, 120);
+  const inp = t.d.getElementById('wsearch');
+  inp.value = 'hungry';
+  inp.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  assert.strictEqual(t.d.querySelector('[data-act=wordMore]'), null);
 });

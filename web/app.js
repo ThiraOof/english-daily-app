@@ -416,6 +416,8 @@ function wordMatches(q){
  q=q.trim().toLowerCase();const all=V.f?W.filter(w=>level(w.id)[1]===V.f):W;if(!q)return all;
  return all.filter(w=>w.en.toLowerCase().includes(q)||w.th.includes(q)||w.ex.toLowerCase().includes(q));
 }
+// A long list is built a page at a time, so the tab opens fast on slow phones.
+const PAGE=60,rowsHtml=l=>l.slice(0,V.n||PAGE).map(wordRow).join(''),moreHtml=l=>l.length>(V.n||PAGE)?`<button class="cta soft" data-act="wordMore">แสดงเพิ่ม (เหลือ ${l.length-(V.n||PAGE)} คำ)</button>`:'';
 function words(){
  const list=wordMatches(V.q||''),st=[['','ทั้งหมด'],['l0','ยังไม่เรียน'],['l1','กำลังจำ'],['l2','จำแม่นแล้ว']];
  return `<div class="panel">
@@ -425,7 +427,7 @@ function words(){
  <input id="wsearch" class="inp" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="เช่น hungry หรือ หิว" value="${esc(V.q||'')}" style="margin-top:6px">
  <div class="seg" role="group" aria-label="กรองตามสถานะ">${st.map(([v,l])=>`<button data-act="wordFilter" data-s="${v}" aria-pressed="${(V.f||'')===v}">${l}</button>`).join('')}</div>
  <p class="note" id="wcount" role="status" style="font-size:14px">${list.length} คำ</p>
- <ul class="wlist" id="wlist">${list.map(wordRow).join('')}</ul>
+ <ul class="wlist" id="wlist">${rowsHtml(list)}</ul><div class="row" id="wmore" style="margin-top:12px">${moreHtml(list)}</div>
  </div>`;
 }
 function nextDueText(){
@@ -442,6 +444,8 @@ function badges(){
   ['ถึงเป้าหมาย','ได้ XP ถึงเป้าหมายใน 1 วัน',goalHit],
   ['50 คำ','เรียนครบ 50 คำ',ln>=50],
   ['100 คำ','เรียนครบ 100 คำ',ln>=100],
+  ['250 คำ','เรียนครบ 250 คำ',ln>=250],
+  ['500 คำ','เรียนครบ 500 คำ',ln>=500],
   ['ครบทุกคำ',`เรียนครบ ${W.length} คำ`,ln>=W.length],
   ['จำแม่น 50','จำแม่น 50 คำ',ms>=50],
   ['7 วันติด','ฝึกต่อเนื่อง 7 วัน',bs>=7],
@@ -466,9 +470,10 @@ function levelParts(lv){
  return{parts,pct:Math.floor(parts.reduce((s,p)=>s+p[1]/p[2],0)/parts.length*100)};
 }
 function levelBox(){
- const at=Math.max(0,LEVELS.findIndex(l=>l.id===(S.lv||'A1'))),next=LEVELS[at+1];
+ const at=Math.max(0,LEVELS.findIndex(l=>l.id===(S.lv||'A1'))),next=LEVELS[at+1],[,done,all]=levelParts(LEVELS[at].id).parts[0],days=Math.ceil((all-done)/setSize());
  return `<div class="box"><b>เส้นทางตามระดับ</b> <span class="note">ตอนนี้เรียนระดับ ${LEVELS[at].id}</span>
  <ul class="tprog lvprog">${LEVELS.map(l=>{const p=levelParts(l.id);return `<li><span><span class="lvb">${l.id}</span> ${esc(l.th)}</span><span class="bar"><b style="width:${p.pct}%"></b></span><span class="note">${p.pct}%</span><small>${p.parts.map(x=>`${x[0]} ${x[1]}/${x[2]}`).join(' · ')}</small></li>`}).join('')}</ul>
+ ${days>1?`<p class="note" style="margin-top:10px">เหลือคำใหม่ระดับ ${LEVELS[at].id} อีก ${all-done} คำ ถ้าเรียนคำใหม่วันละ ${setSize()} คำ จะครบในประมาณ ${days} วัน</p>`:''}
  ${next&&levelParts(LEVELS[at].id).pct>=80?`<div class="row" style="margin-top:12px"><button class="cta" data-act="setLevel" data-lv="${next.id}">ไประดับ ${next.id} ${esc(next.th)}</button></div>`:''}</div>`;
 }
 function progressExtras(){
@@ -1085,7 +1090,8 @@ const A={
  listen(){const it=V.items[V.i];hear(speakTarget(it),it.kind,ok=>grade(it.id,ok?2:1))},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
- wordFilter(el){V.f=el.dataset.s;V.q=document.getElementById('wsearch').value;rerender()},
+ wordMore(){const l=wordMatches(V.q||''),at=V.n||PAGE,ul=document.getElementById('wlist');V.n=at+PAGE;ul.insertAdjacentHTML('beforeend',l.slice(at,V.n).map(wordRow).join(''));document.getElementById('wmore').innerHTML=moreHtml(l);markLang();const b=ul.children[at]&&ul.children[at].querySelector('button');if(b)b.focus()},
+ wordFilter(el){V.n=0;V.f=el.dataset.s;V.q=document.getElementById('wsearch').value;rerender()},
  // The list in the same form it is typed in, to send to a friend or paste back later.
  async mineCopy(){const t=S.mine.map(m=>m.en+' = '+m.th+(m.ex?' | '+m.ex:'')).join('\n');try{await navigator.clipboard.writeText(t);V.msg='คัดลอกแล้ว '+S.mine.length+' คำ วางส่งให้เพื่อนหรือเก็บในโน้ตได้'}catch(e){V.msg='คัดลอกไม่ได้ในเบราว์เซอร์นี้'}rerender()},
  mineOpen(){leave();V={view:'mine'};render()},
@@ -1188,8 +1194,8 @@ function restoreFrom(o){
 document.addEventListener('click',e=>{const s=e.target.closest('.lvl>summary,.more>summary');if(s)openLv[s.parentNode.dataset.lv]=!s.parentNode.open});
 document.addEventListener('input',e=>{
  if(e.target.id!=='wsearch')return;
- V.q=e.target.value;const list=wordMatches(V.q);
- document.getElementById('wlist').innerHTML=list.map(wordRow).join('');
+ V.q=e.target.value;V.n=0;const list=wordMatches(V.q);
+ document.getElementById('wlist').innerHTML=rowsHtml(list);document.getElementById('wmore').innerHTML=moreHtml(list);
  document.getElementById('wcount').textContent=list.length?list.length+' คำ':'ไม่พบคำนี้ ลองพิมพ์คำอื่น';
  markLang();
 });
