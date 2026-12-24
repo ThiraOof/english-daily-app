@@ -43,3 +43,9 @@ test('a word is found in its other forms, not inside longer words', () => {
   assert.match('I went home.', T.wordRx('go', 'v.', ['went', 'gone']));
   for (const [w, pos, s] of [['art', 'n.', 'We start at nine.'], ['happy', 'adj.', 'I am unhappy.'], ['can', 'v.', "I can't go."]]) assert.doesNotMatch(s, T.wordRx(w, pos), w);
 });
+
+test('longer verbs double their last letter only where English does', () => {
+  const has = (w, f) => T.wordForms(w, 'v.').includes(f);
+  for (const [w, f] of [['admit', 'admitted'], ['prefer', 'preferring'], ['begin', 'beginning'], ['die', 'dying'], ['tie', 'tied'], ['offer', 'offered'], ['visit', 'visiting']]) assert.ok(has(w, f), f);
+  for (const [w, f] of [['offer', 'offerred'], ['visit', 'visitting'], ['die', 'diing']]) assert.ok(!has(w, f), f);
+});

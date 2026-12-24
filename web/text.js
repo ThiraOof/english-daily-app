@@ -40,13 +40,15 @@ function editDist(a,b){
 const SYL=/aɪ|aʊ|ɔɪ|eɪ|oʊ|[iuɑɔɜ]ː|[iuɪʊeɛæʌəɑɔɜɚɝao]/g;
 const syllables=s=>(s.match(SYL)||[]).length+(/[bdfɡgkptszʃʒθðv][ln]$/.test(s)?1:0);
 // The usual forms of a word: plural, -s, -ed, -ing, and the irregular ones passed in.
+// Longer verbs that double their last letter: admitted, preferred, beginning.
+const DOUBLES=/^(admit|permit|commit|submit|prefer|refer|transfer|occur|regret|begin|forget|control|equip|plan|shop|stop|drop)$/;
 function wordForms(w,pos,irregular){
  const f=new Set([w]);
  if(/^(n|v)\./.test(pos)&&/^[a-z]{2,}$/.test(w)){
   f.add(/(s|x|z|ch|sh|o)$/.test(w)?w+'es':/[^aeiou]y$/.test(w)?w.slice(0,-1)+'ies':w+'s');
   if(/^v/.test(pos)){
-   const e=/e$/.test(w),stem=/[^aeiou][aeiou][bdgmnprt]$/.test(w)&&w.length<5?w+w.slice(-1):w;
-   f.add(e?w+'d':/[^aeiou]y$/.test(w)?w.slice(0,-1)+'ied':stem+'ed');f.add(e&&!/ee$/.test(w)?w.slice(0,-1)+'ing':stem+'ing');
+   const e=/e$/.test(w),stem=/[^aeiou][aeiou][bdgmnprt]$/.test(w)&&w.length<5||DOUBLES.test(w)?w+w.slice(-1):w;
+   f.add(e?w+'d':/[^aeiou]y$/.test(w)?w.slice(0,-1)+'ied':stem+'ed');f.add(/ie$/.test(w)?w.slice(0,-2)+'ying':e&&!/ee$/.test(w)?w.slice(0,-1)+'ing':stem+'ing');
   }
  }
  for(const x of irregular||[])f.add(x.toLowerCase());

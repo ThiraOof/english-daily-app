@@ -1792,3 +1792,13 @@ test('opposites: one right choice from another subject, remembered, and shown on
   assert.strictEqual(Object.keys(load({ saved: { opp: { 'hot>cold': 1, nope: 1 } } }).app.S.opp).join(), 'hot>cold');
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('every example sentence really uses its word, and no two words share one', () => {
+  const t = load(), seen = {};
+  const apart = ['try on', 'look for', 'pick up', 'run out of', 'grow up', 'call back', 'break down']; // split up or irregular in their sentence
+  for (const w of t.app.W) {
+    if (!apart.includes(w.en)) assert.ok(t.app.gapOf(w), w.en + ': ' + w.ex);
+    assert.ok(!seen[w.ex], w.en + ' and ' + seen[w.ex] + ': ' + w.ex);
+    seen[w.ex] = w.en;
+  }
+});
