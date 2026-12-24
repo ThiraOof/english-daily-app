@@ -504,7 +504,7 @@ function drill(){
 // One question about a verb: its past form or its participle, against the usual wrong guesses.
 function verbQ(v){
  const[b,p2,p3,th]=v,k=b==='be'?2:1+(Math.random()*2|0),ans=v[k];
- const pool=[guessEd(b),v[3-k].split('/')[0],b,b+'en',b+'t'].filter((x,i,a)=>x!==ans&&a.indexOf(x)===i);
+ const pool=[guessEd(b),v[3-k].split('/')[0],b,b+'en',b+'t'].filter((x,i,a)=>x!==ans&&a.indexOf(x)===i&&!(/get$/.test(b)&&/got$/.test(x)&&k===2)); // British English also says "have got"
  return{id:b,label:`กริยาช่องที่ ${k+1} ของคำนี้คือ`,en:b,prompt:th,opts:shuffle([ans,pool[0],pool[1]]),ans,full:`${b}, ${p2.replace('/',' or ')}, ${p3}`,why:b==='read'?'เขียนเหมือนกันทั้งสามช่อง แต่ช่องที่ 2 และ 3 ออกเสียงว่า เรด':''};
 }
 function vlist(){

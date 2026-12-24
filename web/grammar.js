@@ -41,6 +41,15 @@ const GRAMMAR=[
    ['She is ___ teacher.',['a','an','the'],'a','บอกอาชีพของคนคนหนึ่ง และ teacher ขึ้นต้นด้วยเสียงพยัญชนะ จึงใช้ a'],
    ['We waited for ___ hour.',['a','an','the'],'an','ตัว h ใน hour ไม่ออกเสียง คำนี้จึงขึ้นต้นด้วยเสียงสระ'],
    ['It is cold. Please close ___ window in this room.',['a','an','the'],'the','ทั้งสองคนรู้ว่าหมายถึงหน้าต่างบานไหน จึงใช้ the']]},
+ {id:'this',lv:'A1',en:"this / that / these / those",th:"นี่ นั่น เหล่านี้ เหล่านั้น",
+  points:[
+   ["this ใช้กับของชิ้นเดียวที่อยู่ใกล้ และ these ใช้กับหลายชิ้นที่อยู่ใกล้", "This is my phone. These are my keys."],
+   ["that ใช้กับของชิ้นเดียวที่อยู่ไกล และ those ใช้กับหลายชิ้นที่อยู่ไกล", "That is my house. Those are my dogs."]],
+  qs:[
+   ["___ shoes are new. I am wearing them today.", ["This", "These", "That"], "These", "shoes มีสองข้าง และใส่อยู่ จึงอยู่ใกล้ ใช้ These"],
+   ["What is ___ over there?", ["that", "this", "these"], "that", "over there บอกว่าอยู่ไกล และถามถึงของชิ้นเดียว จึงใช้ that"],
+   ["___ is my brother. He is standing next to me.", ["This", "These", "Those"], "This", "คนเดียวและอยู่ใกล้ จึงใช้ This"],
+   ["Look at ___ birds high in the sky.", ["this", "that", "those"], "those", "นกหลายตัวและอยู่ไกล จึงใช้ those"]]},
  {id:'present',lv:'A1',en:'Present simple and continuous',th:'ทำเป็นประจำ กับ กำลังทำอยู่',
   points:[
    ['Present simple ใช้กับสิ่งที่ทำเป็นประจำ หรือความจริงทั่วไป','I work in Bangkok.'],
@@ -51,6 +60,16 @@ const GRAMMAR=[
    ['Look! It ___ outside.',['rains','is raining','rain'],'is raining','Look! บอกว่ากำลังเกิดขึ้นตอนนี้ จึงใช้ is + ing'],
    ['I usually ___ the bus to work.',['take','takes','am taking'],'take','usually บอกว่าทำเป็นประจำ และประธานคือ I จึงไม่เติม s'],
    ['Please be quiet. The baby ___ .',['sleeps','is sleeping','sleep'],'is sleeping','เด็กกำลังหลับอยู่ตอนนี้ จึงใช้ is + ing']]},
+ {id:'conj',lv:'A1',en:"and / but / so / because",th:"เชื่อมประโยค",
+  points:[
+   ["and แปลว่าและ ส่วน but แปลว่าแต่", "I like tea and coffee. I like tea, but I do not like milk."],
+   ["so แปลว่าดังนั้น ตามด้วยผล", "It was late, so I went home."],
+   ["because แปลว่าเพราะ ตามด้วยเหตุผล", "I went home because it was late."]],
+  qs:[
+   ["I was tired, ___ I went to bed.", ["so", "but", "because"], "so", "การไปนอนเป็นผลของความเหนื่อย จึงใช้ so"],
+   ["She likes tea, ___ she doesn't like coffee.", ["but", "so", "because"], "but", "สองส่วนขัดแย้งกัน จึงใช้ but"],
+   ["He stayed home ___ he was sick.", ["because", "so", "but"], "because", "การป่วยเป็นเหตุผล จึงใช้ because"],
+   ["I bought milk ___ bread.", ["and", "so", "because"], "and", "เชื่อมของสองอย่าง จึงใช้ and"]]},
  {id:'past',lv:'A1',en:'Past simple',th:'เล่าเรื่องที่จบไปแล้ว',
   points:[
    ['เล่าเรื่องที่เกิดขึ้นและจบไปแล้ว ใช้กริยาช่องที่ 2','I watched a movie last night.'],
@@ -111,6 +130,16 @@ const GRAMMAR=[
    ['My birthday is ___ Friday.',['in','on','at'],'on','บอกวันในสัปดาห์ใช้ on'],
    ['I was born ___ 1999.',['in','on','at'],'in','บอกปีใช้ in'],
    ['I drink coffee ___ the morning.',['in','on','at'],'in','ช่วงของวัน เช่น the morning ใช้ in']]},
+ {id:'freq',lv:'A2',en:"always, often, never",th:"บอกว่าทำบ่อยแค่ไหน",
+  points:[
+   ["เรียงจากบ่อยที่สุดไปน้อยที่สุด: always, usually, often, sometimes, never", "I sometimes cook at home."],
+   ["วางไว้หน้ากริยาหลัก", "I always drink coffee in the morning."],
+   ["ถ้ามี am, is, are ให้วางไว้ข้างหลัง", "She is never late."]],
+  qs:[
+   ["He ___ late for work.", ["is never", "never is", "never"], "is never", "ประโยคนี้ใช้ is และ never ต้องอยู่หลัง is"],
+   ["I ___ breakfast at home.", ["usually eat", "eat usually", "am usually eat"], "usually eat", "usually อยู่หน้ากริยาหลัก eat"],
+   ["Sam doesn't like fish. He ___ eats it.", ["never", "always", "often"], "never", "ไม่ชอบปลา จึงไม่เคยกินเลย ใช้ never"],
+   ["My friends ___ to the gym on Fridays.", ["often go", "often goes", "are often go"], "often go", "ประธานเป็นหลายคน กริยาจึงไม่เติม s และ often อยู่หน้ากริยา"]]},
  {id:'compare',lv:'A2',en:'Comparatives',th:'การเปรียบเทียบ มากกว่า น้อยกว่า',
   points:[
    ['คำสั้นเติม -er แล้วตามด้วย than','tall → taller than'],
@@ -141,6 +170,16 @@ const GRAMMAR=[
    ['You look tired. You ___ go to bed early.',['should','can\'t','are'],'should','แนะนำว่าควรทำ จึงใช้ should'],
    ['___ I use your pen, please?',['Can','Am','Do'],'Can','ขออนุญาตใช้ Can'],
    ['He should ___ more water.',['drinks','drink','to drink'],'drink','หลัง should ใช้กริยาช่องที่ 1 ไม่เติม s และไม่มี to']]},
+ {id:'haveto',lv:'A2',en:"have to / mustn't",th:"ต้องทำ ไม่ต้องทำ และห้ามทำ",
+  points:[
+   ["have to แปลว่าต้อง ถ้าประธานเป็น he, she, it ใช้ has to", "I have to work today. She has to work today."],
+   ["don't have to แปลว่าไม่จำเป็นต้องทำ", "You don't have to pay. It is free."],
+   ["mustn't แปลว่าห้ามทำ", "You mustn't park here."]],
+  qs:[
+   ["She ___ wear a uniform at work.", ["has to", "have to", "having to"], "has to", "ประธานคือ she จึงใช้ has to"],
+   ["It is a holiday. I ___ go to work today.", ["don't have to", "have to", "mustn't"], "don't have to", "วันหยุดไม่จำเป็นต้องไปทำงาน แต่ไม่ได้ห้ามไป"],
+   ["You ___ smoke here. It is not allowed.", ["mustn't", "don't have to", "have to"], "mustn't", "not allowed แปลว่าไม่อนุญาต จึงใช้ mustn't (ห้าม)"],
+   ["We have to ___ early tomorrow.", ["leave", "leaves", "leaving"], "leave", "หลัง have to ใช้กริยาช่องที่ 1"]]},
  {id:'pastcont',lv:'A2',en:'Past continuous',th:'กำลังทำอยู่ในตอนนั้น',
   points:[
    ['was หรือ were + กริยาเติม -ing ใช้กับสิ่งที่กำลังทำอยู่ ณ เวลาหนึ่งในอดีต','I was sleeping at ten.'],
@@ -161,6 +200,16 @@ const GRAMMAR=[
    ['I don\'t have ___ time today.',['many','much','a few'],'much','time นับไม่ได้ จึงใช้ much'],
    ['She has ___ friends at work.',['a lot of','much','a lot'],'a lot of','a lot of ใช้กับคำนามนับได้อย่าง friends ได้'],
    ['How ___ is this shirt?',['many','much','lot'],'much','ถามราคาใช้ How much']]},
+ {id:'someany',lv:'A2',en:"some / any",th:"บ้าง และ เลย",
+  points:[
+   ["some ใช้ในประโยคบอกเล่า", "I have some money."],
+   ["any ใช้ในประโยคปฏิเสธและคำถาม", "I don't have any money. Do you have any pens?"],
+   ["ตอนเสนอหรือขอของ ใช้ some ในคำถามได้", "Would you like some tea?"]],
+  qs:[
+   ["There isn't ___ milk in the fridge.", ["any", "some", "many"], "any", "isn't เป็นประโยคปฏิเสธ จึงใช้ any"],
+   ["I bought ___ apples at the market.", ["some", "any", "much"], "some", "เป็นประโยคบอกเล่า จึงใช้ some"],
+   ["Would you like ___ more rice?", ["some", "many", "a"], "some", "เป็นการเสนอให้ จึงใช้ some"],
+   ["Do you have ___ questions?", ["any", "much", "a"], "any", "เป็นคำถาม และ questions เป็นพหูพจน์ จึงใช้ any"]]},
  {id:'tooenough',lv:'A2',en:'Too and enough',th:'มากเกินไป และ พอ',
   points:[
    ['too + คำคุณศัพท์ แปลว่ามากเกินไป มักมีความหมายในทางไม่ดี','This bag is too heavy.'],
@@ -231,6 +280,16 @@ const GRAMMAR=[
    ['This temple ___ 200 years ago.',['built','was built','is built'],'was built','วัดถูกสร้างในอดีต (200 years ago) จึงใช้ was + built'],
    ['The letters ___ yesterday.',['were sent','was sent','sent'],'were sent','letters เป็นพหูพจน์และเป็นอดีต จึงใช้ were + sent'],
    ['The cake was made ___ my mother.',['by','from','with'],'by','บอกว่าใครเป็นคนทำในประโยคถูกกระทำใช้ by']]},
+ {id:'reported',lv:'B1',en:"He said (that) ...",th:"เล่าคำพูดของคนอื่น",
+  points:[
+   ["เวลาเล่าต่อ กริยามักถอยไปเป็นอดีตหนึ่งขั้น", "\"I am tired.\" → He said he was tired."],
+   ["will เปลี่ยนเป็น would และ can เปลี่ยนเป็น could", "\"I will help.\" → She said she would help."],
+   ["tell ต้องมีคนฟังตามหลัง ส่วน say ไม่ต้อง", "He told me he was busy. He said he was busy."]],
+  qs:[
+   ["\"I am busy.\" → Mai said she ___ busy.", ["was", "been", "be"], "was", "am ถอยเป็นอดีต คือ was"],
+   ["\"I will call you.\" → Ton said he ___ call me.", ["would", "was", "did"], "would", "will เปลี่ยนเป็น would"],
+   ["\"I can help.\" → Fah said she ___ help.", ["could", "was", "had"], "could", "can เปลี่ยนเป็น could"],
+   ["He ___ me that he was tired.", ["told", "said", "spoke"], "told", "มีคนฟัง (me) ตามหลังทันที จึงใช้ told"]]},
  {id:'relative',lv:'B1',en:'who, which, that',th:'คำเชื่อมขยายคำนาม',
   points:[
    ['who ใช้ขยายคน','The woman who lives next door is a nurse.'],
