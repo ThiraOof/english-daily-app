@@ -70,6 +70,16 @@ const GRAMMAR=[
    ['You look tired. You ___ go to bed early.',['should','can\'t','are'],'should','แนะนำว่าควรทำ จึงใช้ should'],
    ['___ I use your pen?',['Can','Should','Do'],'Can','ขออนุญาตใช้ Can'],
    ['He should ___ more water.',['drinks','drink','to drink'],'drink','หลัง should ใช้กริยาช่องที่ 1 ไม่เติม s และไม่มี to']]},
+ {id:'tooenough',lv:'A2',en:'Too and enough',th:'มากเกินไป และ พอ',
+  points:[
+   ['too + คำคุณศัพท์ แปลว่ามากเกินไป มักมีความหมายในทางไม่ดี','This bag is too heavy.'],
+   ['คำคุณศัพท์ + enough แปลว่าพอ (enough อยู่หลังคำคุณศัพท์)','He is tall enough.'],
+   ['enough + คำนาม แปลว่ามีพอ (enough อยู่หน้าคำนาม)','We have enough time.']],
+  qs:[
+   ['I can\'t drink this coffee. It is ___ hot.',['too','enough','very much'],'too','ร้อนมากจนดื่มไม่ได้ จึงใช้ too'],
+   ['She is old ___ to drive.',['enough','too','much'],'enough','enough อยู่หลังคำคุณศัพท์ old'],
+   ['We don\'t have ___ chairs for everyone.',['enough','too','too many'],'enough','enough อยู่หน้าคำนาม chairs'],
+   ['These shoes are ___ small. I need a bigger size.',['too','enough','so much'],'too','เล็กเกินไปจนใส่ไม่ได้ จึงใช้ too']]},
  {id:'future',lv:'B1',en:'will / going to',th:'พูดถึงอนาคต',
   points:[
    ['will ใช้เมื่อตัดสินใจตอนที่พูด หรือคาดเดา','I will help you. It will rain.'],
