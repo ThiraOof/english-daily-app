@@ -1139,3 +1139,18 @@ test('verbs can be practised in sentences', () => {
   assert.strictEqual(Object.keys(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).vsent).length, 8);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('a phrase from a story can be kept and comes up in the next lesson', () => {
+  const t = load({ query: '?go=rlist' });
+  t.click('[data-act=readOpen][data-r=trip]');
+  t.click('[data-act=gloss][data-w="at the top"]');
+  t.click('[data-act=glossKeep]');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(t.app.S.mine)), [{ en: 'at the top', th: 'ข้างบนสุด', ex: 'It was cold at the top, and they did not have jackets.' }]);
+  assert.strictEqual(t.d.querySelector('[data-act=glossKeep]'), null, 'offered once');
+  t.click('[data-act=gloss][data-w=temple]');
+  assert.strictEqual(t.d.querySelector('[data-act=glossKeep]'), null, 'the course already has this word');
+  t.click('#tabs [data-v=home]');
+  t.app.A.daily();
+  assert.strictEqual(t.app.V.list[0], 'my:at the top');
+  assert.deepStrictEqual(t.errors, []);
+});

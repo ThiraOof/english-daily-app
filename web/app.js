@@ -927,13 +927,15 @@ function rlist(){
  ${byLevel(READINGS,r=>{const b=S.read[r.id],n=r.qs.length;return `<li><span class="lvb">${esc(r.lv)}</span><span class="w"><b lang="en">${esc(r.en)}</b><span>${esc(r.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="readOpen" data-r="${r.id}" aria-label="${b===undefined?'อ่าน':'อ่านอีกครั้ง'} ${esc(r.th)}">${b===undefined?'อ่าน':'อ่านอีกครั้ง'}</button></li>`},x=>S.read[x.id]!==undefined)}
  </div>`;
 }
+// Is this word already in the course or among the learner's own words?
+const hasWord=en=>{const k=en.toLowerCase();return W.some(w=>w.en.toLowerCase()===k)};
 // The story text. Phrases from the word list become buttons that show their meaning.
 function story(r){
  const list=Object.keys(r.words);
  const line=en=>{
   const w=list.find(k=>en.includes(k));if(!w)return esc(en);
   const i=en.indexOf(w),open=V.open&&V.open[w];
-  return line(en.slice(0,i))+`<button class="gw" data-act="gloss" data-w="${esc(w)}" aria-expanded="${!!open}">${esc(w)}</button>${open?`<span class="gth" lang="th">${esc(r.words[w])}</span>`:''}`+line(en.slice(i+w.length));
+  return line(en.slice(0,i))+`<button class="gw" data-act="gloss" data-w="${esc(w)}" aria-expanded="${!!open}">${esc(w)}</button>${open?`<span class="gth" lang="th">${esc(r.words[w])}${hasWord(w)?'':` <button class="keepw" data-act="glossKeep" data-w="${esc(w)}">+ เก็บไว้ฝึก</button>`}</span>`:''}`+line(en.slice(i+w.length));
  };
  return `<div class="story${V.th?' two':''}" lang="en">${r.lines.map(([en,th],i)=>`<p data-line="${i}" data-act="line" data-t="${esc(en)}">${line(en)}${V.th?`<em lang="th">${esc(th)}</em>`:''}</p>`).join(' ')}</div>`;
 }
@@ -1099,6 +1101,11 @@ const A={
  dlgNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;V.pick=null;if(V.i>=pos.length){V.finished=true;S.dlg[d.id]=Math.max(S.dlg[d.id]||0,V.score);mark('t');persist()}else V.order=dlgOrder(d,pos[V.i]);render()},
  readOpen(el){leave();V={view:'read',r:el.dataset.r,i:-1,score:0,open:{}};render()},
  line(el){if(canSpeak()){say(el.dataset.t);followLine(+el.dataset.line)}},
+ // Puts a phrase from a story, with its sentence, among the learner's own words.
+ glossKeep(el){
+  const r=curR(),k=el.dataset.w,d=el.closest('details'),line=r.lines.find(l=>l[0].includes(k));if(hasWord(k))return;
+  S.mine=(S.mine||[]).concat(cleanMine([{en:k[0].toLowerCase()+k.slice(1),th:r.words[k],ex:line?line[0]:''}]));
+  syncMine();persist();rerender();if(d)app.querySelector('details.again').open=true;toast('เก็บแล้ว จะอยู่ในบทเรียนวันนี้ครั้งถัดไป')},
  gloss(el){const w=el.dataset.w,d=el.closest('details');V.open[w]=!V.open[w];rerender();if(d)app.querySelector('details.again').open=true;if(V.open[w])say(w)},
  readTh(){V.th=!V.th;rerender()},
  readHide(){V.hide=!V.hide;stopSay();render();if(V.hide)A.readPlay()},
