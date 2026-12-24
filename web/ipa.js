@@ -43,4 +43,14 @@ const IPA={
 "priority":"praɪˈɔːrəti","agree":"əˈɡriː","suggest":"səɡˈdʒest","explain":"ɪkˈspleɪn","subject":"ˈsʌbdʒɪkt",
 "reply":"rɪˈplaɪ","forward":"ˈfɔːrwərd","regards":"rɪˈɡɑːrdz","request":"rɪˈkwest","urgent":"ˈɜːrdʒənt",
 "remind":"rɪˈmaɪnd","invite":"ɪnˈvaɪt","inform":"ɪnˈfɔːrm","apologize":"əˈpɑːlədʒaɪz","receive":"rɪˈsiːv",
-"details":"ˈdiːteɪlz"};
+"details":"ˈdiːteɪlz",
+"beach":"biːtʃ","mountain":"ˈmaʊntn","river":"ˈrɪvər","island":"ˈaɪlənd","forest":"ˈfɔːrɪst",
+"tree":"triː","flower":"ˈflaʊər","bird":"bɜːrd","dog":"dɔːɡ","elephant":"ˈelɪfənt",
+"insect":"ˈɪnsekt","sky":"skaɪ","tall":"tɔːl","short":"ʃɔːrt","young":"jʌŋ",
+"old":"oʊld","friendly":"ˈfrendli","shy":"ʃaɪ","funny":"ˈfʌni","smart":"smɑːrt",
+"polite":"pəˈlaɪt","lazy":"ˈleɪzi","honest":"ˈɑːnɪst","quiet":"ˈkwaɪət","government":"ˈɡʌvərnmənt",
+"law":"lɔː","economy":"ɪˈkɑːnəmi","environment":"ɪnˈvaɪrənmənt","pollution":"pəˈluːʃn","population":"ˌpɑːpjuˈleɪʃn",
+"education":"ˌedʒuˈkeɪʃn","culture":"ˈkʌltʃər","tradition":"trəˈdɪʃn","community":"kəˈmjuːnəti","increase":"ɪnˈkriːs",
+"reduce":"rɪˈduːs","grow up":"ɡroʊ ˈʌp","get up":"ɡet ˈʌp","put on":"pʊt ˈɑːn","throw away":"θroʊ əˈweɪ",
+"fill in":"fɪl ˈɪn","figure out":"fɪɡjər ˈaʊt","call back":"kɔːl ˈbæk","come back":"kʌm ˈbæk","slow down":"sloʊ ˈdaʊn",
+"break down":"breɪk ˈdaʊn","calm down":"kɑːm ˈdaʊn","work out":"wɜːrk ˈaʊt"};

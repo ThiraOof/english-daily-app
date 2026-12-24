@@ -631,3 +631,16 @@ test("today's plan ticks off words, grammar and a story or conversation, and sta
   assert.strictEqual(t2.d.querySelectorAll('.plan .tick.on').length, 0);
   assert.deepStrictEqual(load({ saved: { plan: 'x', words: saved.words } }).errors, []);
 });
+
+test('choices never hold two words with the same meaning', () => {
+  const t = load();
+  const main = th => th.replace(/\(.*?\)/g, '').split(',')[0].trim();
+  for (let n = 0; n < 60; n++) {
+    t.app.A.quizType({ dataset: { q: n % 2 ? 'en2th' : 'th2en' } });
+    for (const q of t.app.V.qs) {
+      const key = q.ty === 'en2th' ? 'th' : 'en';
+      const m = [...q.opts].map(o => main(t.app.W.find(w => w[key] === o).th));
+      assert.strictEqual(new Set(m).size, 4, q.opts.join(' | '));
+    }
+  }
+});

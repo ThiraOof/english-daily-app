@@ -417,9 +417,11 @@ function tokScore(got,want){
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
  return dp[a.length][b.length]/Math.max(b.length,a.length);
 }
+// The main Thai meaning, without notes. Words that share it would both be right, so they never appear together.
+const mainTh=w=>w.th.replace(/\(.*?\)/g,'').split(',')[0].trim();
 function pickOpts(w,key){
  const same=shuffle(W.filter(x=>x.t===w.t&&x.id!==w.id)),other=shuffle(W.filter(x=>x.t!==w.t));
- const d=[];for(const x of same.concat(other)){if(d.length===3)break;if(x[key]!==w[key]&&!d.some(y=>y[key]===x[key]))d.push(x)}
+ const d=[];for(const x of same.concat(other)){if(d.length===3)break;if(mainTh(x)!==mainTh(w)&&!d.some(y=>mainTh(y)===mainTh(x)))d.push(x)}
  return shuffle(d.concat(w)).map(x=>x[key]);
 }
 function startQuiz(pool,type,label){
