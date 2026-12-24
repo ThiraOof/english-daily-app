@@ -338,3 +338,13 @@ test('progress page lists finished grammar lessons and conversations', () => {
   assert.match(t.text(), /ทำแล้ว 1\/\d+ บท · 1\/\d+ บทสนทนา/);
   assert.match(t.text(), /การใช้ a, an และ the\s*3\/4/);
 });
+
+test('a phone that refuses to save gets one clear warning', async () => {
+  const t = load();
+  t.w.Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); };
+  t.click('[data-act=tab][data-v=stats]');
+  t.click('[data-act=goal][data-g="30"]');
+  t.click('[data-act=goal][data-g="100"]');
+  await new Promise(r => setTimeout(r, 10));
+  assert.match(t.d.getElementById('toast').textContent, /บันทึกความคืบหน้าไม่ได้/);
+});

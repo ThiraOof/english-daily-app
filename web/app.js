@@ -29,9 +29,13 @@ try{const l=clean(JSON.parse(localStorage.getItem(KEY)||'null'));if(l)S=l}catch(
 
 /* ---------- saving ---------- */
 let docRef=null,dbReady=false,writing=false,again=false;
+let saveWarned=false;
 function persist(){
  S.updated=Date.now();
- try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){
+  // Private browsing or a full phone can refuse to save. Say so once, so nobody loses a week of work unaware.
+  if(!saveWarned&&!window.claude){saveWarned=true;setTimeout(()=>toast('เครื่องนี้บันทึกความคืบหน้าไม่ได้ ลองปิดโหมดไม่ระบุตัวตน หรือคัดลอกรหัสสำรองในหน้าความคืบหน้า'),0)}
+ }
  push();
 }
 function push(){
