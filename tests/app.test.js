@@ -1323,3 +1323,18 @@ test('a first visit shows no empty numbers, and the word of the day fits the lev
   assert.strictEqual(lv(b.d.querySelector('.wod .en').textContent), 'B1');
   assert.deepStrictEqual(t.errors.concat(b.errors), []);
 });
+
+test('a grammar lesson done before asks mostly new questions, still out of the same total', () => {
+  const t = load({ saved: { xp: 1, days: {}, words: {}, gram: { be: 4 }, updated: 1 } });
+  t.click('[data-act=tab][data-v=glist]');
+  t.click('[data-act=gramOpen][data-g=be]');
+  t.click('[data-act=gramStart]');
+  const first = t.w.eval('GRAMMAR').find(g => g.id === 'be').qs.map(q => q[0]), set = t.app.V.set;
+  assert.strictEqual(set.length, 4);
+  assert.strictEqual(set.filter(q => !first.includes(q[0])).length, 3);
+  for (const q of [...set]) {
+    t.click([...t.d.querySelectorAll('[data-act=gramAns]')][t.app.V.order.indexOf(q[2])]);
+    t.click('#nextBtn');
+  }
+  assert.match(t.text(), /4\/4/);
+});

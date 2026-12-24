@@ -56,7 +56,10 @@ test('every grammar question has one blank and its answer among three different 
   assert.ok(G.length >= 8);
   for (const g of G) {
     assert.ok(g.points.length >= 2 && g.qs.length >= 4, g.id);
-    for (const [q, opts, ans, why] of g.qs) {
+    const more = w.eval('MOREQ')[g.id];
+    assert.strictEqual(more.length, 4, g.id);
+    assert.strictEqual(new Set(g.qs.concat(more).map(q => q[0])).size, g.qs.length + 4, g.id + ': question repeated');
+    for (const [q, opts, ans, why] of g.qs.concat(more)) {
       assert.strictEqual(q.split('___').length, 2, g.id + ': ' + q);
       assert.strictEqual(new Set(opts).size, 3, g.id + ': ' + q);
       assert.ok(opts.includes(ans), g.id + ': answer missing for ' + q);
