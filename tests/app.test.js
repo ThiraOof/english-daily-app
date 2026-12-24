@@ -1650,3 +1650,14 @@ test('missed questions are kept until answered right', () => {
   assert.strictEqual(t.app.S.gq, undefined);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('ready-to-use sentences: everyday and service-job groups are one tap apart', () => {
+  const t = load({ query: '?go=phrases' });
+  const all = [...t.w.eval('PHRASES')], n = () => t.d.querySelectorAll('.pgrp').length;
+  assert.strictEqual(n(), all.filter(g => !g.job).length);
+  t.click('[data-act=phrTab][data-job="1"]');
+  assert.strictEqual(n(), all.filter(g => g.job).length);
+  t.app.A.phrOpen({ dataset: { p: 'jhotel' } });
+  assert.strictEqual(t.d.querySelector('.pgrp[open]').dataset.p, 'jhotel');
+  assert.deepStrictEqual(t.errors, []);
+});

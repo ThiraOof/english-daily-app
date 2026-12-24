@@ -978,12 +978,14 @@ function gram(){
 
 /* ready-to-use sentences */
 function phrases(){
+ const at=PHRASES.find(g=>g.id===V.open),job=V.job===undefined?!!(at&&at.job):V.job;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">ประโยคพร้อมใช้</h1><p class="note" style="font-size:15px;margin:4px 0 14px">เปิดดูได้ทันทีเวลาต้องใช้จริง หรือฝึกไว้ก่อนออกเดินทาง ใช้ได้แม้ไม่มีเน็ต</p>
- ${[['ทั่วไป',0],['สำหรับงานบริการ',1]].map(([h,job])=>`<h2 class="grp">${h}</h2>`+PHRASES.filter(g=>!!g.job===!!job).map(g=>{const n=g.lines.filter(x=>passed('phr',x[0])).length;return `<details class="again pgrp" data-p="${g.id}"${V.open===g.id?' open':''}><summary><b>${esc(g.th)}</b> <span class="note" lang="en">${esc(g.en)}</span>${n?` <span class="note">จำได้ ${n}/${g.lines.length}</span>`:''}</summary>
+ <div class="seg" role="group" aria-label="เลือกกลุ่ม" style="margin:0 0 14px">${[['ใช้ทั่วไป',false],['สำหรับงานบริการ',true]].map(([l,j])=>`<button data-act="phrTab" data-job="${j?1:''}" aria-pressed="${job===j}">${l}</button>`).join('')}</div>
+ ${PHRASES.filter(g=>!!g.job===job).map(g=>{const n=g.lines.filter(x=>passed('phr',x[0])).length;return `<details class="again pgrp" data-p="${g.id}"${V.open===g.id?' open':''}><summary><b>${esc(g.th)}</b> <span class="note" lang="en">${esc(g.en)}</span>${n?` <span class="note">จำได้ ${n}/${g.lines.length}</span>`:''}</summary>
  <ul class="wlist">${g.lines.map(([en,th])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span></li>`).join('')}</ul>
- <div class="row" style="margin-top:12px"><button class="cta" data-act="phrStart" data-p="${g.id}">ฝึกจำ 8 ข้อ</button><button class="cta soft spkonly" data-act="phrShadow" data-p="${g.id}">พูดตามทีละประโยค</button></div></details>`}).join('')).join('')}
+ <div class="row" style="margin-top:12px"><button class="cta" data-act="phrStart" data-p="${g.id}">ฝึกจำ 8 ข้อ</button><button class="cta soft spkonly" data-act="phrShadow" data-p="${g.id}">พูดตามทีละประโยค</button></div></details>`}).join('')}
  </div>`;
 }
 
@@ -1348,6 +1350,7 @@ const A={
  shadow(){
   const st=V.view==='read',o=st?curR():DIALOGUES.find(x=>x.id===V.d);leave();
   V={view:'shadow',lines:o.lines.map(l=>st?l:[l[1],l[2]]),title:o.th,from:st?{view:'read',r:o.id,i:-1,score:0,open:{}}:{view:'dlg',d:o.id,mode:'read',i:0,score:0},i:0};render();A.shadowSay()},
+ phrTab(el){V.job=!!el.dataset.job;V.open=null;rerender()},
  phrOpen(el){V={view:'phrases',open:el.dataset.p};render();const d=app.querySelector('.pgrp[open]');if(d)try{d.scrollIntoView({block:'start'})}catch(e){}},
  phrShadow(el){const g=PHRASES.find(x=>x.id===el.dataset.p);leave();V={view:'shadow',lines:g.lines,title:g.th,from:{view:'phrases',open:g.id},i:0};render();A.shadowSay()},
  phrStart(el){
