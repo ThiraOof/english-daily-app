@@ -12,7 +12,7 @@ function norm(s){
  return s.replace(/\d{1,5}/g,n=>' '+NUMS.words(+n)+' ').replace(/-/g,' ').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
 }
 // Words that sound the same as ours: speech recognition may write either one.
-const SAME={eye:['i','aye'],hour:['our'],buy:['by','bye'],write:['right'],flower:['flour'],week:['weak'],red:['read'],blue:['blew'],know:['no'],see:['sea','c'],tea:['tee','t'],bread:['bred'],plane:['plain'],road:['rode'],bored:['board'],new:['knew'],nose:['knows'],read:['reed'],loan:['lone'],wear:['where'],tax:['tacks']};
+const SAME={eye:['i','aye'],hour:['our'],buy:['by','bye'],write:['right'],flower:['flour'],week:['weak'],red:['read'],blue:['blew'],know:['no'],see:['sea','c'],tea:['tee','t'],bread:['bred'],plane:['plain'],road:['rode'],bored:['board'],new:['knew'],nose:['knows'],read:['reed'],loan:['lone'],wear:['where'],tax:['tacks'],son:['sun'],sun:['son'],meat:['meet'],meet:['meat'],hear:['here'],here:['hear'],sea:['see','c'],there:['their'],night:['knight'],aunt:['ant'],wait:['weight'],wife:['waif'],horse:['hoarse'],one:['won'],win:['when']};
 // How much of a sentence someone got right, word by word, in order (0 to 1).
 function tokScore(got,want){
  const a=norm(got).split(' ').filter(Boolean),b=norm(want).split(' ').filter(Boolean);if(!b.length)return 0;
