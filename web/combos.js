@@ -163,3 +163,25 @@ const FAMILIES=[
 ["organized", "Her desk is always very ___.", ["organized", "organize", "organization"], "โต๊ะของเธอเป็นระเบียบเสมอ", "หลัง is always very ใช้คำคุณศัพท์ organized"],
 ["person", "He has a warm ___.", ["personality", "personal", "personally"], "เขามีบุคลิกอบอุ่น", "หลัง a warm ต้องเป็นคำนาม personality"],
 ["responsible", "Who is ___ for this project?", ["responsible", "responsibility", "responsibly"], "ใครรับผิดชอบโปรเจกต์นี้", "รับผิดชอบเรื่องใด ใช้ be responsible for"]];
+
+// Words that mean the opposite of each other, by subject. Two pairs on one subject are never mixed in a question.
+const OPPOSITES=[
+["hot","cold","temp"],["summer","winter","temp"],["big","small","size"],["tiny","huge","size"],["tall","short","height"],["high","low","height"],
+["long","short","len"],["old","new","age"],["old","young","age"],["modern","ancient","age"],["adult","child","age"],["happy","sad","mood"],
+["laugh","cry","mood"],["relaxed","nervous","mood"],["good","bad","good"],["better","worse","good"],["positive","negative","good"],["advantage","disadvantage","good"],
+["fast","slow","speed"],["early","late","when"],["start","finish","when"],["before","after","when"],["sunrise","sunset","when"],["morning","evening","when"],
+["day","night","when"],["first","last","when"],["open","closed","open"],["turn on","turn off","open"],["enter","leave","open"],["arrive","leave","open"],
+["entrance","exit","open"],["buy","sell","trade"],["give","take","trade"],["borrow","lend","trade"],["save","spend","trade"],["income","expense","trade"],
+["love","hate","love"],["remember","forget","mind"],["find","lose","mind"],["ask","answer","mind"],["win","lose","game"],["pass","fail","game"],
+["push","pull","move"],["put on","take off","move"],["get on","get off","move"],["pick up","drop off","move"],["cheap","expensive","cost"],["rich","poor","cost"],
+["clean","dirty","clean"],["easy","difficult","hard"],["easy","hard","hard"],["possible","impossible","hard"],["simple","complicated","hard"],["simple","complex","hard"],
+["full","empty","full"],["heavy","light","weight"],["safe","dangerous","risk"],["careful","careless","risk"],["lucky","unlucky","risk"],["right","wrong","right"],
+["honest","dishonest","right"],["legal","illegal","right"],["innocent","guilty","right"],["quiet","loud","sound"],["quiet","noisy","sound"],["polite","rude","people"],
+["generous","selfish","people"],["patient","impatient","people"],["confident","shy","people"],["sweet","sour","taste"],["healthy","unhealthy","body"],["alive","dead","body"],
+["asleep","awake","body"],["life","death","body"],["thick","thin","shape"],["tight","loose","shape"],["soft","hard","shape"],["light","dark","look"],
+["bright","dark","look"],["appear","disappear","look"],["hide","show","look"],["always","never","count"],["often","rarely","count"],["minimum","maximum","count"],
+["increase","decrease","count"],["accept","refuse","say"],["agree","disagree","say"],["build","destroy","make"],["inside","outside","where"],["upstairs","downstairs","where"],
+["near","far","where"],["above","below","where"],["top","bottom","where"],["up","down","where"],["left","right","where"],["north","south","where"],
+["east","west","where"],["urban","rural","where"],["husband","wife","kin"],["boy","girl","kin"],["man","woman","kin"],["uncle","aunt","kin"],
+["king","queen","kin"],["prince","princess","kin"],["son","daughter","kin"],["brother","sister","kin"],["mom","dad","kin"],["mother","father","kin"],
+["teacher","student","role"],["married","single","role"],["peace","war","world"],["public","private","world"],["problem","solution","world"],["flexible","strict","rule"]];

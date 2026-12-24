@@ -11,6 +11,7 @@ const ipa=w=>IPA[w.id]?`<span class="ipa" aria-hidden="true">/${esc(IPA[w.id])}/
 const topicPos=Object.fromEntries(TOPICS.map((t,i)=>[t.id,i]));
 const W=RAW.map(([t,en,pos,th,ex,exth])=>({id:en,t,en,pos,th,ex,exth})).sort((a,b)=>topicPos[a.t]-topicPos[b.t]);
 const byId=Object.fromEntries(W.map(w=>[w.id,w]));
+const OPPS=OPPOSITES.flatMap(([a,b,f])=>[[a+'>'+b,a,b,f],[b+'>'+a,b,a,f]]).filter(x=>byId[x[1]]&&byId[x[2]]);
 const CORE=W.slice(); // the app's own words, without the ones a learner adds
 /* Words the learner adds. They live in S.mine and join W as topic "mine", so every exercise can use them. */
 const MINE={id:'mine',lv:'',en:'My words',th:'คำของฉัน'};
@@ -58,7 +59,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
- for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['fam',FAMILIES],['stress',STRESS],['ends',ENDS],['phr',PHRASES.flatMap(g=>g.lines)]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
+ for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['fam',FAMILIES],['stress',STRESS],['ends',ENDS],['opp',OPPS],['phr',PHRASES.flatMap(g=>g.lines)]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('pat' in f){const m={};if(f.pat&&typeof f.pat==='object')for(const p of PATTERNS)if(+f.pat[p.id]>=0)m[p.id]=Math.min(p.lines.length,+f.pat[p.id]);f.pat=m}
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
@@ -316,7 +317,7 @@ const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
 // Over five days the third step is two stories, a conversation, a sentence pattern and one of the short drills, so they are not forgotten.
 function shortDrill(){
  if(slips().length>=8)return{t:'แก้ข้อที่เคยตอบผิด',s:'10 ข้อ',b:'data-act="slipStart"'};
- const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'},{t:'เลือกรูปของคำ',s:'8 ข้อ',b:'data-act="famStart"'},{t:'เขียนวันละนิด',s:'2 ถึง 3 ประโยค',b:'data-act="diaryOpen"'}];
+ const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'},{t:'เลือกรูปของคำ',s:'8 ข้อ',b:'data-act="famStart"'},{t:'คำตรงข้าม',s:'10 ข้อ',b:'data-act="oppStart"'},{t:'เขียนวันละนิด',s:'2 ถึง 3 ประโยค',b:'data-act="diaryOpen"'}];
  if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'},{t:'เน้นเสียงพยางค์ไหน',s:'8 ข้อ',b:'data-act="stressStart"'},{t:'ฟังแล้วจดตามที่สะกด',s:'10 ข้อ',b:'data-act="abcStart"'},{t:'ฟังตัวเลข',s:'10 ข้อ',b:'data-act="numsStart"'},{t:'เสียงท้าย -ed และ -s',s:'10 ข้อ',b:'data-act="endsStart"'});
  return list[(today()/5|0)%list.length];
 }
@@ -387,6 +388,7 @@ function homeModes(){
   ['อ่านและไวยากรณ์',true,'V1-3','กริยา 3 ช่อง',`${VERBS.length} คำที่ต้องจำ เช่น go went gone`,go('vlist')],
   ['อ่านและไวยากรณ์',true,'คู่','คำที่ใช้คู่กัน',`${COMBOS.length} ประโยค เช่น ทำการบ้านใช้ do หรือ make`,'data-act="comboStart"'],
   ['อ่านและไวยากรณ์',true,'?','คำที่มักสับสน',`${MIXUPS.length} ประโยค เช่น borrow กับ lend, fun กับ funny`,'data-act="mixupStart"'],
+  ['อ่านและไวยากรณ์',true,'< >','คำตรงข้าม',`${OPPOSITES.length} คู่ เช่น cheap กับ expensive`,'data-act="oppStart"'],
   ['อ่านและไวยากรณ์',true,'ly','เลือกรูปของคำ',`${FAMILIES.length} ประโยค เช่น danger, dangerous หรือ dangerously`,'data-act="famStart"'],
   ['เขียนและทดสอบ',true,'__','เติมคำในประโยค','ดูคำแปล แล้วเลือกคำที่หายไป',quiz('gap')],
   ['เขียนและทดสอบ',true,'ภาพ','ดูภาพแล้วเลือกคำ',`${Object.keys(PICS).length} คำที่เห็นเป็นภาพได้ เหมาะกับผู้เริ่มต้น`,quiz('pic')],
@@ -448,6 +450,7 @@ function mine(){
  </div>`;
 }
 // The example sentence with its sound and Thai. Words the learner added may have none.
+const oppLine=w=>{const l=w.t==='mine'?[]:OPPS.filter(x=>x[1]===w.id).map(x=>byId[x[2]]);return l.length?`<p class="note" style="font-size:15px">ตรงข้าม: ${l.map(o=>`<span lang="en">${esc(o.en)}</span> (${esc(mainTh(o))})`).join(', ')}</p>`:''};
 const exLine=w=>w.ex?`<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${esc(w.exth)}</em></p>`:'';
 // Other sentences in the app that use a word: from stories, conversations and other words' examples, shortest first.
 let corpus=null,byWord=null; // every sentence once, and which sentences hold each word
@@ -674,7 +677,12 @@ function verbSentQ([b,s,ans,th,why]){
 // Every kind of question the app can ask again after a miss: its items and how to make a question of one.
 const mistQ=m=>({id:m[0],label:'ประโยคไหนถูก',prompt:m[1],opts:shuffle(m.slice(2,4)),ans:m[2],full:m[2],why:m[4]});
 const gramQ=q=>({id:q[0],sent:1,label:'เลือกคำที่เติมในช่องว่างได้ถูกต้อง',prompt:'',en:q[0].replace('___','_____'),opts:shuffle(q[1]),ans:q[2],full:q[0].replace('___',q[2]),why:q[3]});
-const AGAIN={mist:()=>[MISTAKES,mistQ],verb:()=>[VERBS,verbQ],vsent:()=>[VERB_SENTS,verbSentQ],combo:()=>[COMBOS,gapQ('คำไหนใช้คู่กัน')],mixup:()=>[MIXUPS,gapQ('คำไหนถูก')],fam:()=>[FAMILIES,gapQ('เลือกรูปที่ถูกของคำ')],gq:()=>[GRAMMAR.flatMap(allQs),gramQ]};
+// Every pair both ways: [id, word, its opposite, subject].
+const oppQ=([id,a,b,f])=>{
+ const p=byId[b].pos[0],also=OPPS.filter(x=>x[1]===a).map(x=>x[2]),pool=OPPS.filter(x=>x[3]!==f&&!also.includes(x[1])&&!alike(byId[x[1]],byId[b])&&!alike(byId[x[1]],byId[a])),wrong=[];
+ for(const x of shuffle(pool.filter(x=>byId[x[1]].pos[0]===p)).concat(shuffle(pool)))if(wrong.length<3&&!wrong.includes(x[1]))wrong.push(x[1]);
+ return {id,label:'คำไหนตรงข้ามกับคำนี้',en:a,prompt:byId[a].th,opts:shuffle([b,...wrong]),ans:b,full:a+', '+b,why:`${b} แปลว่า ${byId[b].th}`}};
+const AGAIN={opp:()=>[OPPS,oppQ],mist:()=>[MISTAKES,mistQ],verb:()=>[VERBS,verbQ],vsent:()=>[VERB_SENTS,verbSentQ],combo:()=>[COMBOS,gapQ('คำไหนใช้คู่กัน')],mixup:()=>[MIXUPS,gapQ('คำไหนถูก')],fam:()=>[FAMILIES,gapQ('เลือกรูปที่ถูกของคำ')],gq:()=>[GRAMMAR.flatMap(allQs),gramQ]};
 // Keeps a missed question until it is answered right; the oldest go first when there are too many.
 function slip(st,id,ok){
  if(!AGAIN[st])return;const k=st+'|'+id,m=S.slip=S.slip||{};delete m[k];
@@ -792,7 +800,7 @@ function flash(){
  <div class="flash" data-act="flip">
   ${th1&&!V.shown?`<div class="thq">${esc(w.th)}</div><div class="pos">${esc(w.pos)}</div>`:`${spk(w.en)}
   <div class="en">${esc(w.en)}</div><div class="pos">${ipa(w)} ${esc(w.pos)}</div>`}
-  ${V.shown?`<div class="reveal" tabindex="-1">${picOf(w)?`<div class="pic" aria-hidden="true">${picOf(w)}</div>`:''}<div class="th">${esc(w.th)}</div>${exLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
+  ${V.shown?`<div class="reveal" tabindex="-1">${picOf(w)?`<div class="pic" aria-hidden="true">${picOf(w)}</div>`:''}<div class="th">${esc(w.th)}</div>${exLine(w)}${oppLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
  </div>
  ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">${th1?'ดูคำตอบ':'ดูคำแปล'}</button></div>`}
  ${V.shown&&moreEx(w).length?`<p style="margin:10px 0 0"><button class="lnk" data-act="exMore" data-id="${esc(w.id)}">ดูประโยคอื่นที่มีคำนี้</button></p>`:''}
@@ -1262,6 +1270,7 @@ const A={
   startDrill('ends',ENDS,([w,at,th])=>({id:w,hear:1,label:'ท้ายคำนี้ออกเสียงแบบไหน',prompt:th,en:w,opts:ed.includes(at)?ed:s,ans:at,full:w,
    why:{'/t/':'-ed ตามหลังเสียงไม่ก้อง จึงเป็น /t/','/d/':'-ed ตามหลังสระหรือเสียงก้อง จึงเป็น /d/','/ɪd/':'-ed ตามหลัง t หรือ d จึงเพิ่มเป็นอีกพยางค์ /ɪd/','/s/':'-s ตามหลังเสียงไม่ก้อง จึงเป็น /s/','/z/':'-s ตามหลังสระหรือเสียงก้อง จึงเป็น /z/','/ɪz/':'ตามหลังเสียง s z sh ch หรือ j จึงเพิ่มเป็นอีกพยางค์ /ɪz/'}[at]}),10,ENDS.length,'endsStart');say(V.items[0].en)},
  comboStart(){startDrill('combo',COMBOS,gapQ('คำไหนใช้คู่กัน'),8,COMBOS.length,'comboStart')},
+ oppStart(){startDrill('opp',OPPS,oppQ,10,OPPS.length,'oppStart')},
  famStart(){startDrill('fam',FAMILIES,gapQ('เลือกรูปที่ถูกของคำ'),8,FAMILIES.length,'famStart')},
  mixupStart(){startDrill('mixup',MIXUPS,gapQ('คำไหนถูก'),8,MIXUPS.length,'mixupStart')},
  vsentStart(){startDrill('vsent',VERB_SENTS,verbSentQ,8,VERB_SENTS.length,'vsentStart')},

@@ -1770,3 +1770,25 @@ test('sentence patterns: open one, build its five sentences, keep the best score
   }
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('opposites: one right choice from another subject, remembered, and shown on the card', () => {
+  const t = load();
+  const L = t.w.eval('OPPOSITES');
+  for (const [a, b] of L) for (const x of [a, b]) assert.ok(t.app.W.some(w => w.en === x), x);
+  assert.strictEqual(new Set(L.map(x => x[0] + x[1])).size, L.length);
+  const subject = Object.fromEntries(L.flatMap(([a, b, f]) => [[a, f], [b, f]]));
+  t.click('[data-act=oppStart]');
+  for (let i = 0; i < 10; i++) {
+    const q = t.app.V.items[i];
+    assert.strictEqual(new Set(q.opts).size, 4);
+    assert.ok(L.some(([a, b]) => a === q.en && b === q.ans || b === q.en && a === q.ans), q.id);
+    assert.strictEqual(q.opts.filter(o => L.some(([a, b]) => a === q.en && b === o || b === q.en && a === o)).length, 1, q.id + ': ' + q.opts);
+    assert.ok(subject[q.ans]);
+    t.click(`[data-act=drillAns][data-i="${q.opts.indexOf(q.ans)}"]`);
+    assert.strictEqual(t.app.S.opp[q.id], 1);
+    t.click('#nextBtn');
+  }
+  assert.match(t.text(), /10\/10/);
+  assert.strictEqual(Object.keys(load({ saved: { opp: { 'hot>cold': 1, nope: 1 } } }).app.S.opp).join(), 'hot>cold');
+  assert.deepStrictEqual(t.errors, []);
+});
