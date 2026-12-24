@@ -306,6 +306,7 @@ function homeModes(){
   ['อ่านและเขียน',true,'Gr','ไวยากรณ์',`${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย`,go('glist')],
   ['อ่านและเขียน',true,'V1-3','กริยา 3 ช่อง',`${VERBS.length} คำที่ต้องจำ เช่น go went gone`,go('vlist')],
   ['อ่านและเขียน',true,'ผิด?','จุดที่คนไทยมักผิด',`${MISTAKES.length} ประโยค เลือกแบบที่ถูก แล้วดูเหตุผล`,'data-act="mistStart"'],
+  ['อ่านและเขียน',true,'__','เติมคำในประโยค','ดูคำแปล แล้วเลือกคำที่หายไป',quiz('gap')],
   ['อ่านและเขียน',true,'ABC','สะกดคำ','ดูความหมายไทย แล้วพิมพ์คำอังกฤษ',quiz('spell')],
   ['อ่านและเขียน',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
   ['อ่านและเขียน',true,'10','แบบทดสอบรวม','10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว','data-act="quizAll"']].filter(m=>m[1]);
@@ -604,15 +605,21 @@ function pickOpts(w,key){
  const d=[];for(const x of same.concat(other)){if(d.length===3)break;if(mainTh(x)!==mainTh(w)&&!d.some(y=>mainTh(y)===mainTh(x)))d.push(x)}
  return shuffle(d.concat(w)).map(x=>x[key]);
 }
+// The example sentence with the word taken out, as [before, after]; null when the sentence uses another form of it.
+function gapOf(w){
+ const m=w.ex&&new RegExp('(^|[^A-Za-z])'+w.en.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','i').exec(w.ex);if(!m)return null;
+ return[w.ex.slice(0,m.index+m[1].length),w.ex.slice(m.index+m[0].length)];
+}
 function startQuiz(pool,type,label){
- if(type==='dict')pool=pool.filter(w=>w.ex);
- if(!pool.length)pool=W.filter(w=>w.t==='basic');
+ const fits=w=>type==='dict'?w.ex:type==='gap'?gapOf(w):true;
+ pool=pool.filter(fits);
+ if(!pool.length)pool=W.filter(w=>w.t==='basic'&&fits(w));
  // Words that are due, new or often missed come up more often.
  const weight=w=>{const s=S.words[w.id];if(!s)return 3;return 1+Math.max(0,5-s.box)+(s.due<=today()?4:0)+Math.min(s.x,4)};
  const bag=pool.map(w=>({w,k:Math.random()**(1/weight(w))})).sort((a,b)=>b.k-a.k).map(x=>x.w);
  let picks=bag.slice();while(picks.length<10&&pool.length)picks=picks.concat(shuffle(pool));picks=picks.slice(0,10);
  const types=['en2th','th2en','spell'].concat(canSpeak()?['listen']:[]);
- const qs=picks.map(w=>{const ty=type||types[Math.random()*types.length|0];
+ const qs=picks.map(w=>{const mix=gapOf(w)?types.concat('gap'):types,ty=type||mix[Math.random()*mix.length|0];
   return {id:w.id,ty,opts:ty==='spell'||ty==='dict'?null:pickOpts(w,ty==='en2th'?'th':'en')}});
  V={view:'quiz',qs,i:0,score:0,answered:false,label,miss:[]};render();
  playQ(qs[0]);
@@ -623,6 +630,7 @@ function quiz(){
  let body='';
  if(q.ty==='en2th')body=`<div class="label">คำนี้แปลว่าอะไร</div><div class="row" style="justify-content:space-between"><div class="en">${esc(w.en)}</div>${spk(w.en)}</div>`;
  if(q.ty==='th2en')body=`<div class="label">คำภาษาอังกฤษของคำนี้คือ</div><div class="thq">${esc(w.th)}</div>`;
+ if(q.ty==='gap'){const[a,b]=gapOf(w);body=`<div class="label">เติมคำที่หายไป</div><div class="thq" lang="en" style="font-family:Prompt,sans-serif;font-size:24px">${esc(a)}<span class="blank">${V.answered?esc(w.en):'_____'}</span>${esc(b)}</div><div class="note" style="font-size:15px;margin-top:6px">${esc(w.exth||w.th)}</div>`}
  if(q.ty==='listen')body=`<div class="label">ฟังแล้วเลือกคำที่ได้ยิน</div><div class="listen">${spkQ(w.en)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>`;
  if(q.ty==='dict')body=`<div class="label">ฟังประโยคแล้วพิมพ์ให้ครบ</div><div class="listen">${spkQ(w.ex)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
   <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์ประโยคที่ได้ยิน" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
@@ -740,13 +748,14 @@ function glist(){
  <ul class="wlist">${GRAMMAR.map(g=>{const b=S.gram[g.id];return `<li><span class="lvb">${esc(g.lv)}</span><span class="w"><b lang="en">${esc(g.en)}</b><span>${esc(g.th)}</span></span>${b===undefined?'':`<span class="lv ${b===4?'l2':'l1'}">ได้ ${b}/4</span>`}<button class="back" data-act="gramOpen" data-g="${g.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(g.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
  </div>`;
 }
+const gpoints=g=>`<ul class="gpoints">${g.points.map(([th,ex])=>`<li><span>${esc(th)}</span><span class="gex" lang="en">${esc(ex)} ${spk(ex.replace(/\(.*?\)/g,'').replace(/→/g,','))}</span></li>`).join('')}</ul>`;
 function gram(){
  const g=curG();
  const head=`<div class="head"><button class="back" data-act="tab" data-v="glist">กลับ</button>${V.i>=0&&!V.finished?`<div class="prog bar"><b style="width:${V.i/g.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${g.qs.length}</span>`:''}</div>`;
  if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(g.th)}</h2><div class="big">${V.score}/${g.qs.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="${V.mix?'gramMix':'gramOpen'}" data-g="${g.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="glist">บทอื่น</button>${planBtn()}</div></div></div>`;
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(g.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(g.th)} · ระดับ ${esc(g.lv)}</p>
- <div class="q"><ul class="gpoints">${g.points.map(([th,ex])=>`<li><span>${esc(th)}</span><span class="gex" lang="en">${esc(ex)} ${spk(ex.replace(/\(.*?\)/g,'').replace(/→/g,','))}</span></li>`).join('')}</ul>
+ <div class="q">${gpoints(g)}
  <div class="row" style="margin-top:16px"><button class="cta" data-act="gramStart">เริ่มแบบฝึก</button></div></div></div>`;
  const [q,opts,ans,why]=g.qs[V.i];
  const parts=esc(q).split('___');
@@ -755,7 +764,7 @@ function gram(){
  <div class="thq" lang="en" style="font-family:Prompt,sans-serif">${parts[0]}<span class="blank">${V.pick?esc(V.pick):'_____'}</span>${parts[1]||''}</div>
  <div class="opts">${V.order.map((o,i)=>{let c='';if(V.pick){if(o===ans)c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="gramAns" data-i="${i}" ${V.pick?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>
  ${V.pick?`<div class="fb ${V.pick===ans?'ok':'no'}"><b>${V.pick===ans?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(ans)}</b><p>${esc(why)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="gramNext" id="nextBtn">${V.i+1<g.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:''}
- </div></div>`;
+ </div>${V.mix?'':`<details class="again"><summary>ดูหลักของบทนี้อีกครั้ง</summary>${gpoints(g)}</details>`}</div>`;
 }
 
 /* conversations */
@@ -775,7 +784,7 @@ function dlg(){
  if(V.mode==='role')return role(d,pos,head);
  if(V.mode==='read')return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
- <div class="row" style="margin-bottom:14px"><button class="cta soft" data-act="dlgPlay">ฟังทั้งบท</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button></div>
+ <div class="row" style="margin-bottom:14px"><button class="cta soft spkonly" data-act="dlgPlay">ฟังทั้งบท</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button></div>
  <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map((l,i)=>bubble(l,false,i)).join('')}</div></div>`;
  const at=pos[V.i],ans=d.lines[at][1];
  return `<div class="panel">${head}
@@ -906,7 +915,7 @@ const A={
  flashOpt(el){const k=el.dataset.k;S[k]=!S[k];persist();rerender();if(k==='auto')cardVoice()},
  startReview(){startFlash(shuffle(due()).slice(0,20),'ทบทวนคำที่ถึงกำหนด')},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
- quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์'}[ty]];startQuiz(...lastQuiz)},
+ quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์',gap:'เติมคำในประโยค'}[ty]];startQuiz(...lastQuiz)},
  quizTopic(el){const t=el.dataset.t;lastQuiz=[W.filter(w=>w.t===t),null,'แบบทดสอบ · '+topicOf(t).th];startQuiz(...lastQuiz)},
  quizReview(){lastQuiz=[due(),null,'แบบทดสอบจากคำที่ถึงกำหนด'];startQuiz(...lastQuiz)},
  quizList(){lastQuiz=[[...new Set(V.list)].map(id=>byId[id]),null,'แบบทดสอบจากคำชุดนี้'];startQuiz(...lastQuiz)},

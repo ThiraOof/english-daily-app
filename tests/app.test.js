@@ -899,3 +899,29 @@ test('the progress page compares this week with the one before', () => {
   t.click('#tabs [data-v=stats]');
   assert.match(t.text(), /ฝึก 2 จาก 7 วัน ได้ 70 XP มากกว่า 7 วันก่อนหน้า 40 XP/);
 });
+
+test('fill in the missing word: the sentence never shows the answer, and the right word counts', () => {
+  const t = load();
+  t.click('[data-act=quizType][data-q=gap]');
+  for (let i = 0; i < 10; i++) {
+    const thai = t.d.querySelector('.q .note').textContent;
+    const w = t.app.W.find(x => x.exth === thai);
+    assert.ok(w, thai);
+    assert.strictEqual(t.d.querySelector('.thq').textContent.toLowerCase(), w.ex.toLowerCase().replace(w.en.toLowerCase(), '_____'));
+    const opts = [...t.d.querySelectorAll('.opt')];
+    assert.strictEqual(opts.length, 4);
+    t.click(opts.find(o => o.textContent.slice(1) === w.en));
+    assert.match(t.text(), /ถูกต้อง \+10 XP/);
+    t.click('#nextBtn');
+  }
+  assert.match(t.text(), /10\/10/);
+  assert.deepStrictEqual(t.errors, []);
+});
+
+test('the rules of a grammar lesson can be opened again while answering', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=glist]');
+  t.click('[data-act=gramOpen]');
+  t.click('[data-act=gramStart]');
+  assert.ok(t.d.querySelector('details.again .gpoints li'));
+});
