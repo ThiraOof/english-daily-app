@@ -1399,3 +1399,19 @@ test('saved writing in a wrong shape is dropped', () => {
   const t = load({ saved: { xp: 1, days: {}, words: {}, diary: [{ d: '2026-01-01', p: 'me', t: 'Hello there.' }, { d: 'x', p: 'me', t: 'a' }, { d: '2026-01-01', p: 'nope', t: 'a' }, 5], updated: 1 } });
   assert.strictEqual(t.app.S.diary.length, 1);
 });
+
+test('more sentences with a word: on a turned card and in the word list', () => {
+  const t = load();
+  t.click('#tabs [data-v=words]');
+  const row = t.d.querySelector('#wlist li');
+  t.click(row.querySelector('[data-act=exMore]'));
+  assert.ok(row.querySelector('.moreex'));
+  assert.strictEqual(row.querySelector('[data-act=exMore]'), null);
+  t.click('#tabs [data-v=home]');
+  t.app.A.daily();
+  assert.strictEqual(t.d.querySelector('[data-act=exMore]'), null, 'not before the answer shows');
+  t.click('.grades [data-act=flip]');
+  t.click('[data-act=exMore]');
+  assert.ok(t.d.querySelector('.moreex'));
+  assert.deepStrictEqual(t.errors, []);
+});

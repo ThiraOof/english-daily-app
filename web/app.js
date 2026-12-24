@@ -1,5 +1,5 @@
 {
-const {esc,norm,tokScore,missedWords,editDist,syllables,SAME,writeTips}=TEXT;
+const {esc,norm,tokScore,missedWords,editDist,syllables,SAME,writeTips,wordRx}=TEXT;
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 // [topic, english, part of speech, thai, example, example in thai]
 
@@ -414,8 +414,17 @@ function mine(){
 }
 // The example sentence with its sound and Thai. Words the learner added may have none.
 const exLine=w=>w.ex?`<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${esc(w.exth)}</em></p>`:'';
+// Other sentences in the app that use a word: from stories, conversations and other words' examples, shortest first.
+let corpus=null;
+function moreEx(w){
+ corpus=corpus||READINGS.flatMap(r=>r.lines).concat(DIALOGUES.flatMap(d=>d.lines.map(l=>[l[1],l[2]])),CORE.map(x=>[x.ex,x.exth]));
+ const v=/^v/.test(w.pos)&&VERBS.find(x=>x[0]===w.en.split(' ')[0].toLowerCase()),rx=wordRx(w.en,w.pos,v?v.slice(1,3).join('/').split('/'):[]);
+ const used=new Set([w.ex]);
+ return corpus.filter(([en])=>rx.test(en)&&!used.has(en)&&used.add(en)).sort((a,b)=>a[0].length-b[0].length).slice(0,3);
+}
+const moreExHtml=w=>`<div class="moreex" tabindex="-1"><b>ประโยคอื่นที่มีคำนี้</b>${moreEx(w).map(([en,th])=>`<p><span lang="en">${esc(en)}</span> ${spk(en)}<em>${esc(th)}</em></p>`).join('')}</div>`;
 /* all words, searchable */
-function wordRow(w){const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${ipa(w)} ${esc(w.pos)}</small><span>${esc(w.th)}</span>${w.ex?`<span class="ex"><span lang="en">${esc(w.ex)}</span>${w.exth?' · '+esc(w.exth):''}</span>`:''}</span><span class="lv ${c}">${l}</span></li>`}
+function wordRow(w){const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${ipa(w)} ${esc(w.pos)}</small><span>${esc(w.th)}</span>${w.ex?`<span class="ex"><span lang="en">${esc(w.ex)}</span>${w.exth?' · '+esc(w.exth):''}</span>`:''}${moreEx(w).length?`<button class="lnk" data-act="exMore" data-id="${esc(w.id)}" aria-label="ประโยคอื่นที่มีคำว่า ${esc(w.en)}">ประโยคอื่น</button>`:''}</span><span class="lv ${c}">${l}</span></li>`}
 function wordMatches(q){
  q=q.trim().toLowerCase();const all=V.f?W.filter(w=>level(w.id)[1]===V.f):W;if(!q)return all;
  return all.filter(w=>w.en.toLowerCase().includes(q)||w.th.includes(q)||w.ex.toLowerCase().includes(q));
@@ -694,6 +703,7 @@ function flash(){
   ${V.shown?`<div class="reveal" tabindex="-1"><div class="th">${esc(w.th)}</div>${exLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
  </div>
  ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">${th1?'ดูคำตอบ':'ดูคำแปล'}</button></div>`}
+ ${V.shown&&moreEx(w).length?`<p style="margin:10px 0 0"><button class="lnk" data-act="exMore" data-id="${esc(w.id)}">ดูประโยคอื่นที่มีคำนี้</button></p>`:''}
  <div class="row fopts">${V.undo&&V.i>0?'<button class="back" data-act="flashUndo">แก้ใบที่แล้ว</button>':''}<button class="back spkonly" data-act="flashOpt" data-k="auto" aria-pressed="${!!S.auto}">อ่านคำให้ฟังเอง</button><button class="back" data-act="flashOpt" data-k="rev" aria-pressed="${!!S.rev}">ถามจากไทยเป็นอังกฤษ</button></div>
  </div>`;
 }
@@ -1124,6 +1134,7 @@ const A={
  listen(){const it=V.items[V.i];hear(speakTarget(it),it.kind,ok=>grade(it.id,ok?2:1))},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
+ exMore(el){const w=byId[el.dataset.id];if(!w)return;el.insertAdjacentHTML('afterend',moreExHtml(w));const b=el.nextElementSibling;el.remove();b.focus({preventScroll:true})},
  wordMore(){const l=wordMatches(V.q||''),at=V.n||PAGE,ul=document.getElementById('wlist');V.n=at+PAGE;ul.insertAdjacentHTML('beforeend',l.slice(at,V.n).map(wordRow).join(''));document.getElementById('wmore').innerHTML=moreHtml(l);markLang();const b=ul.children[at]&&ul.children[at].querySelector('button');if(b)b.focus()},
  wordFilter(el){V.n=0;V.f=el.dataset.s;V.q=document.getElementById('wsearch').value;rerender()},
  // The list in the same form it is typed in, to send to a friend or paste back later.

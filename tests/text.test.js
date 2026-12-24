@@ -36,3 +36,10 @@ test('writing tips catch clear slips and stay quiet about good sentences', () =>
   assert.ok(D.DIARY.length >= 20);
   for (const l of ['A1', 'A2', 'B1']) assert.ok(D.DIARY.filter(p => p.lv === l).length >= 5, l);
 });
+
+test('a word is found in its other forms, not inside longer words', () => {
+  const yes = [['walk', 'v.', 'She walked home.'], ['study', 'v.', 'He studies hard.'], ['stop', 'v.', 'They stopped.'], ['make', 'v.', 'I am making tea.'], ['box', 'n.', 'Two boxes.'], ['baby', 'n.', 'The babies sleep.'], ['wake up', 'v.', 'He wakes up late.'], ['happy', 'adj.', 'I am happy.']];
+  for (const [w, pos, s] of yes) assert.match(s, T.wordRx(w, pos), w);
+  assert.match('I went home.', T.wordRx('go', 'v.', ['went', 'gone']));
+  for (const [w, pos, s] of [['art', 'n.', 'We start at nine.'], ['happy', 'adj.', 'I am unhappy.'], ['can', 'v.', "I can't go."]]) assert.doesNotMatch(s, T.wordRx(w, pos), w);
+});
