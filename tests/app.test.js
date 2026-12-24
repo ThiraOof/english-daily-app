@@ -1181,7 +1181,7 @@ test('a focused button is kept clear of the bars at the top and bottom', () => {
 
 test('words that go together are practised in sentences and remembered', () => {
   const t = load();
-  const L = t.w.eval('COMBOS');
+  const L = [...t.w.eval('COMBOS'), ...t.w.eval('MIXUPS')];
   for (const [id, s, o, th, why] of L) {
     assert.strictEqual(s.split('___').length, 2, id);
     assert.strictEqual(new Set(o).size, 3, id);
@@ -1193,6 +1193,9 @@ test('words that go together are practised in sentences and remembered', () => {
   assert.strictEqual(t.app.S.combo[q.id], 1);
   assert.match(t.d.querySelector('.fb').textContent, /ถูกต้อง/);
   assert.strictEqual(Object.keys(load({ saved: { combo: { homework: 1, nope: 1 } } }).app.S.combo).join(), 'homework');
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=mixupStart]');
+  assert.strictEqual(t.app.V.items.length, 8);
   assert.deepStrictEqual(t.errors, []);
 });
 
