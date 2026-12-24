@@ -159,7 +159,14 @@ function render(){
  window.scrollTo(0,0);
  const inp=document.getElementById('spell');if(inp)inp.focus();else try{app.focus({preventScroll:true})}catch(e){}
 }
-function rerender(){setTabs();const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg}[V.view];app.innerHTML=f();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
+// Redrawing replaces every button. Put the keyboard and screen reader back on the same one.
+function focusSpot(){const e=document.activeElement;return e&&app.contains(e)&&e.dataset.act?{act:e.dataset.act,key:JSON.stringify(e.dataset)}:null}
+function focusBack(at){
+ if(!at)return;
+ const same=[...app.querySelectorAll(`button[data-act="${at.act}"]:not(:disabled)`)],el=same.find(e=>JSON.stringify(e.dataset)===at.key)||same[0]||app;
+ try{el.focus({preventScroll:true})}catch(e){}
+}
+function rerender(){const at=focusSpot();setTabs();const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg}[V.view];app.innerHTML=f();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus();else focusBack(at)}
 
 function home(){
  const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
@@ -172,7 +179,7 @@ function home(){
  return `<div class="hero"><div class="wrap">
  <div>
   <h1>${esc(title)}</h1><p>${esc(sub)}</p>
-  <div class="row">${cta}${d||!ln?'':''}</div>
+  <div class="row">${cta}</div>
   <div style="margin-top:22px"><div class="goal-l">เป้าหมายวันนี้ ${xpToday} / ${S.goal} XP</div>
   <div class="goal"><b style="width:${Math.min(100,xpToday/S.goal*100)}%"></b></div></div>
   <div class="stats">
@@ -189,12 +196,20 @@ function home(){
   <div class="ex"><span lang="en">${esc(wod.ex)}</span> ${spk(wod.ex,'spk sm')}<em>${esc(wod.exth)}</em></div>
  </div>
  </div></div>
- <section><div class="wrap"><h2>หมวดคำศัพท์</h2>
- ${LEVELS.map(lv=>{const list=TOPICS.filter(t=>t.lv===lv.id);if(!list.length)return '';return `<h3 class="lvh"><span class="lvb">${lv.id}</span>${esc(lv.th)}<small>${esc(lv.note)}</small></h3><div class="topics">
+ ${ln?homeModes()+homeTopics():homeTopics()+homeModes()}`;
+}
+// Topics by level. The level being studied is open, the others fold away so the page stays short on a phone.
+const openLv={}; // levels the learner opened or closed by hand, kept until the app is closed
+function homeTopics(){
+ const cur=(courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)))||TOPICS[0]).lv;
+ return `<section><div class="wrap"><h2>หมวดคำศัพท์</h2>
+ ${LEVELS.map(lv=>{const list=TOPICS.filter(t=>t.lv===lv.id);if(!list.length)return '';const all=W.filter(w=>list.some(t=>t.id===w.t));return `<details class="lvl" data-lv="${lv.id}"${(lv.id in openLv?openLv[lv.id]:lv.id===cur)?' open':''}><summary><h3 class="lvh"><span class="lvb">${lv.id}</span>${esc(lv.th)}<small>${esc(lv.note)} · เรียนแล้ว ${all.filter(w=>seen(w.id)).length}/${all.length} คำ</small></h3></summary><div class="topics">
  ${list.map(t=>{const all=W.filter(w=>w.t===t.id),n=all.filter(w=>seen(w.id)).length;return `<button class="topic" data-act="topic" data-t="${t.id}"><span class="en">${esc(t.en)}</span><span class="th">${esc(t.th)}</span><span class="meta">เรียนแล้ว ${n}/${all.length} คำ</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span></button>`}).join('')}
- </div>`}).join('')}
- </div></section>
- <section style="padding-bottom:50px"><div class="wrap"><h2>แบบฝึก</h2><div class="modes">
+ </div></details>`}).join('')}
+ </div></section>`;
+}
+function homeModes(){
+ return `<section><div class="wrap"><h2>แบบฝึก</h2><div class="modes">
   <button class="mode" data-act="quizAll"><span class="ic">10</span><span><b>แบบทดสอบรวม</b><span>10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว</span></span></button>
   ${canSpeak()?`<button class="mode" data-act="quizType" data-q="listen"><span class="ic">ฟัง</span><span><b>ฟังแล้วเลือก</b><span>ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน</span></span></button>`:''}
   <button class="mode" data-act="quizType" data-q="spell"><span class="ic">ABC</span><span><b>สะกดคำ</b><span>ดูความหมายภาษาไทย แล้วพิมพ์คำอังกฤษ</span></span></button>
@@ -321,7 +336,7 @@ function flash(){
  <div class="flash" data-act="flip">
   ${spk(w.en)}
   <div class="en">${esc(w.en)}</div><div class="pos">${esc(w.pos)}</div>
-  ${V.shown?`<div class="reveal"><div class="th">${esc(w.th)}</div><p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex,'spk')}<em>${esc(w.exth)}</em></p></div>`:`<div class="hint">ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล</div>`}
+  ${V.shown?`<div class="reveal" tabindex="-1"><div class="th">${esc(w.th)}</div><p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex,'spk')}<em>${esc(w.exth)}</em></p></div>`:`<div class="hint">ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล</div>`}
  </div>
  ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">ดูคำแปล</button></div>`}
  </div>`;
@@ -507,8 +522,7 @@ function dlg(){
  </div>`;
 }
 function dlgOrder(d,at){
- const others=shuffle(DIALOGUES.filter(x=>x.id!==d.id).flatMap(x=>x.lines.filter(l=>l[0]==='B').map(l=>l[1])));
- return shuffle([d.lines[at][1],others[0],others[1]]);
+ return shuffle([d.lines[at][1],...d.wrong[bPos(d).indexOf(at)]]);
 }
 
 function finish(inner,btns){
@@ -538,7 +552,7 @@ const A={
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
  learn(el){if(el.dataset.lv){S.lv=el.dataset.lv;persist()}learnTopic(el.dataset.t)},
  say(el,e){e.stopPropagation();say(el.dataset.t)},
- flip(){if(!V.shown){V.shown=true;rerender()}},
+ flip(){if(!V.shown){V.shown=true;rerender();const r=app.querySelector('.reveal');if(r)r.focus({preventScroll:true})}},
  grade(el,e){e.stopPropagation();const q=+el.dataset.q,id=V.list[V.i];V.rep=V.rep||{};grade(id,q);
   // A card marked "not yet" comes back once at the end of this session, so it is seen again while fresh.
   if(!V.rep[id]){V.res[q]++;addXP(5);if(q===0){V.rep[id]=true;V.list.push(id)}}
@@ -604,6 +618,7 @@ function restoreFrom(o){
  if(!c||(!Object.keys(c.words).length&&!c.xp)){V.msg='อ่านข้อมูลสำรองไม่ได้ ลองตรวจว่าคัดลอกมาครบ';rerender();return}
  S=c;persist();V={view:'stats',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
 }
+document.addEventListener('click',e=>{const s=e.target.closest('.lvl>summary');if(s)openLv[s.parentNode.dataset.lv]=!s.parentNode.open});
 document.addEventListener('input',e=>{
  if(e.target.id!=='wsearch')return;
  V.q=e.target.value;const list=wordMatches(V.q);

@@ -460,3 +460,27 @@ test('progress saved in another tab is picked up', () => {
   t.w.dispatchEvent(new t.w.StorageEvent('storage', { key: 'eng-app-v1', newValue: JSON.stringify({ xp: 1, updated: 2 }) }));
   assert.strictEqual(t.app.S.xp, 90);
 });
+
+test('keyboard focus stays in place when a page redraws', () => {
+  const t = load();
+  t.click('[data-act=learn][data-t=basic]');
+  const show = t.d.querySelector('.grades [data-act=flip]'); show.focus(); t.click(show);
+  assert.ok(t.d.activeElement.classList.contains('reveal'), 'the meaning gets focus, so it is read out');
+  t.click('#tabs [data-v=stats]');
+  const b = t.d.querySelector('[data-act=goal][data-g="100"]'); b.focus(); t.click(b);
+  assert.strictEqual(t.d.activeElement.dataset.g, '100');
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=sentence]');
+  const tile = t.d.querySelector('[data-act=pickTile]'); tile.focus(); t.click(tile);
+  assert.notStrictEqual(t.d.activeElement, t.d.body);
+});
+
+test('home page: only the level being studied is open, and exercises come first once words are learned', () => {
+  const t = load();
+  assert.deepStrictEqual([...t.d.querySelectorAll('.lvl')].map(x => x.open), [true, false, false]);
+  const order = x => [...x.d.querySelectorAll('main h2')].map(h => h.textContent);
+  assert.deepStrictEqual(order(t), ['หมวดคำศัพท์', 'แบบฝึก']);
+  const t2 = load({ saved: { lv: 'B1', words: { confirm: { box: 1, due: 99999, r: 1, x: 0 } } } });
+  assert.deepStrictEqual([...t2.d.querySelectorAll('.lvl')].map(x => x.open), [false, false, true]);
+  assert.deepStrictEqual(order(t2), ['แบบฝึก', 'หมวดคำศัพท์']);
+});

@@ -69,6 +69,12 @@ test('every conversation alternates speakers and has Thai for each line', () => 
   const { w } = load();
   for (const d of w.eval('DIALOGUES')) {
     assert.ok(d.lines.length >= 4, d.id);
+    const b = d.lines.filter(l => l[0] === 'B').map(l => l[1]);
+    assert.strictEqual(d.wrong.length, b.length, d.id + ': wrong replies for every line');
+    d.wrong.forEach((w, i) => {
+      assert.strictEqual(new Set([b[i], ...w]).size, 3, d.id + ': three different choices');
+      for (const x of w) assert.match(x, /^[A-Z].*[.?!]$/, d.id + ': ' + x);
+    });
     d.lines.forEach((l, i) => {
       assert.ok(['A', 'B'].includes(l[0]), d.id);
       if (i) assert.notStrictEqual(l[0], d.lines[i - 1][0], d.id + ': same speaker twice at line ' + i);

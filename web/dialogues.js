@@ -1,41 +1,54 @@
 // Short conversations. Each line: [speaker A or B, English, Thai]. Learners practise B's lines.
+// wrong: two replies that do not fit, for each of B's lines in order. Neither may also be a good answer.
 const DIALOGUES=[
- {id:'cafe',lv:'A1',en:'At a café',th:'สั่งเครื่องดื่มที่ร้านกาแฟ',lines:[
+ {id:'cafe',lv:'A1',en:'At a café',th:'สั่งเครื่องดื่มที่ร้านกาแฟ',
+  wrong:[["I am fine, and you?", "It is next to the bank."], ["It is very hot today.", "With my friends."], ["No, I am not thirsty.", "At nine o'clock."]],
+  lines:[
   ['A','Hi, what can I get for you?','สวัสดีค่ะ รับอะไรดีคะ'],
   ['B','Can I have an iced latte, please?','ขอลาเต้เย็นแก้วหนึ่งครับ'],
   ['A','Sure. What size would you like?','ได้ค่ะ เอาขนาดไหนคะ'],
   ['B','A large one, please.','ขอแก้วใหญ่ครับ'],
   ['A','That is ninety baht.','ทั้งหมดเก้าสิบบาทค่ะ'],
   ['B','Here you are. Thank you.','นี่ครับ ขอบคุณครับ']]},
- {id:'directions',lv:'A1',en:'Asking for directions',th:'ถามทาง',lines:[
+ {id:'directions',lv:'A1',en:'Asking for directions',th:'ถามทาง',
+  wrong:[["Yes, I won the game.", "No, I am not hungry."], ["How much is it?", "I would like a table for two."], ["My foot hurts.", "I am five years old."]],
+  lines:[
   ['A','Hello. Are you lost?','สวัสดีค่ะ หลงทางหรือเปล่าคะ'],
   ['B','Yes. How do I get to the train station?','ใช่ครับ ไปสถานีรถไฟยังไงครับ'],
   ['A','Go straight and turn left at the traffic lights.','ตรงไปแล้วเลี้ยวซ้ายที่ไฟแดงค่ะ'],
   ['B','Is it far from here?','ไกลจากที่นี่ไหมครับ'],
   ['A','No, it is about five minutes on foot.','ไม่ไกลค่ะ เดินประมาณห้านาที'],
   ['B','Great, thank you very much.','ดีเลย ขอบคุณมากครับ']]},
- {id:'restaurant',lv:'A1',en:'At a restaurant',th:'ที่ร้านอาหาร',lines:[
+ {id:'restaurant',lv:'A1',en:'At a restaurant',th:'ที่ร้านอาหาร',
+  wrong:[["Yes, I have two brothers.", "The table is made of wood."], ["Thank you. Is this your bag?", "Thank you. See you tomorrow."], ["Great. We will go by train.", "Great. I will try it on."]],
+  lines:[
   ['A','Good evening. A table for two?','สวัสดีตอนเย็นค่ะ สองที่ใช่ไหมคะ'],
   ['B','Yes, please. Can we sit by the window?','ใช่ครับ ขอนั่งริมหน้าต่างได้ไหมครับ'],
   ['A','Of course. Here is the menu.','ได้เลยค่ะ นี่เมนูค่ะ'],
   ['B','Thank you. Is this dish spicy?','ขอบคุณครับ จานนี้เผ็ดไหมครับ'],
   ['A','Yes, a little. We can make it mild.','เผ็ดนิดหน่อยค่ะ ทำแบบไม่เผ็ดให้ได้ค่ะ'],
   ['B','Great. We will have two of those, please.','ดีครับ ขอจานนี้สองที่ครับ']]},
- {id:'taxi',lv:'A1',en:'Taking a taxi',th:'นั่งแท็กซี่',lines:[
+ {id:'taxi',lv:'A1',en:'Taking a taxi',th:'นั่งแท็กซี่',
+  wrong:[["At seven o'clock, please.", "I would like some tea."], ["No, I do not have a car.", "Yes, the train is late."], ["Here is my passport.", "Turn left at the corner."]],
+  lines:[
   ['A','Hello. Where would you like to go?','สวัสดีครับ จะไปไหนครับ'],
   ['B','To the airport, please.','ไปสนามบินค่ะ'],
   ['A','Sure. Do you want to use the expressway?','ได้ครับ จะขึ้นทางด่วนไหมครับ'],
   ['B','Yes, please. I am in a hurry.','ขึ้นค่ะ ฉันรีบอยู่'],
   ['A','We are here. That is three hundred baht.','ถึงแล้วครับ สามร้อยบาทครับ'],
   ['B','Here you are. Keep the change.','นี่ค่ะ ไม่ต้องทอนค่ะ']]},
- {id:'plans',lv:'A1',en:'Making plans with a friend',th:'นัดเพื่อนไปเที่ยว',lines:[
+ {id:'plans',lv:'A1',en:'Making plans with a friend',th:'นัดเพื่อนไปเที่ยว',
+  wrong:[["Yes, it is free. You do not have to pay.", "No, it was on Sunday."], ["You are welcome. Goodbye.", "It is a small one."], ["I am eleven years old.", "Good night. Sleep well."]],
+  lines:[
   ['A','Are you free on Saturday?','วันเสาร์ว่างไหม'],
   ['B','Yes, I am. What do you want to do?','ว่างนะ อยากทำอะไรเหรอ'],
   ['A','Let\'s go to the new mall.','ไปห้างใหม่กันเถอะ'],
   ['B','Good idea. What time?','ความคิดดี กี่โมงดี'],
   ['A','How about eleven in the morning?','สิบเอ็ดโมงเช้าดีไหม'],
   ['B','Perfect. See you there.','ได้เลย เจอกันที่นั่นนะ']]},
- {id:'hotel',lv:'A2',en:'Checking in at a hotel',th:'เช็กอินโรงแรม',lines:[
+ {id:'hotel',lv:'A2',en:'Checking in at a hotel',th:'เช็กอินโรงแรม',
+  wrong:[["Yes, I can help you tomorrow.", "Hi, the food was great. Goodbye."], ["Sure, I can see it.", "No, I came by taxi."], ["What is your job?", "I have five rooms."]],
+  lines:[
   ['A','Good evening. How can I help you?','สวัสดีตอนเย็นค่ะ มีอะไรให้ช่วยไหมคะ'],
   ['B','Hi, I have a reservation. My name is Ken.','สวัสดีครับ ผมจองห้องไว้ ชื่อเคนครับ'],
   ['A','Let me check. Can I see your passport, please?','ขอตรวจสอบสักครู่นะคะ ขอดูหนังสือเดินทางด้วยค่ะ'],
@@ -43,56 +56,72 @@ const DIALOGUES=[
   ['A','Thank you. Your room is on the fifth floor.','ขอบคุณค่ะ ห้องของคุณอยู่ชั้นห้าค่ะ'],
   ['B','What time is breakfast?','อาหารเช้ากี่โมงครับ'],
   ['A','From six to ten in the morning.','ตั้งแต่หกโมงถึงสิบโมงเช้าค่ะ']]},
- {id:'doctor',lv:'A2',en:'At the doctor',th:'ไปหาหมอ',lines:[
+ {id:'doctor',lv:'A2',en:'At the doctor',th:'ไปหาหมอ',
+  wrong:[["I have a new car and a bike.", "There is no problem with your order."], ["About two kilometres.", "Next Friday afternoon."], ["Okay. Keep the change.", "You are welcome, doctor."]],
+  lines:[
   ['A','What seems to be the problem?','เป็นอะไรมาคะ'],
   ['B','I have a fever and a bad cough.','ผมมีไข้และไอหนักครับ'],
   ['A','How long have you felt like this?','เป็นแบบนี้มานานแค่ไหนแล้วคะ'],
   ['B','Since yesterday morning.','ตั้งแต่เมื่อวานตอนเช้าครับ'],
   ['A','You should rest and drink a lot of water.','คุณควรพักผ่อนและดื่มน้ำเยอะๆ นะคะ'],
   ['B','Okay. Thank you, doctor.','ครับ ขอบคุณครับคุณหมอ']]},
- {id:'return',lv:'A2',en:'Returning an item',th:'ขอคืนสินค้า',lines:[
+ {id:'return',lv:'A2',en:'Returning an item',th:'ขอคืนสินค้า',
+  wrong:[["Today is Monday, and I am busy.", "I like your shirt. It looks great."], ["Yes, I have two sisters.", "No, it is not raining."], ["Yes, I would.", "No, it is bigger than mine."]],
+  lines:[
   ['A','Hi, how can I help you today?','สวัสดีค่ะ วันนี้มีอะไรให้ช่วยคะ'],
   ['B','I bought this shirt yesterday, but it is too small.','ผมซื้อเสื้อตัวนี้เมื่อวาน แต่มันเล็กเกินไปครับ'],
   ['A','I see. Do you have the receipt?','เข้าใจแล้วค่ะ มีใบเสร็จไหมคะ'],
   ['B','Yes, here it is.','มีครับ นี่ครับ'],
   ['A','Would you like a bigger size or a refund?','ต้องการเปลี่ยนไซซ์ใหญ่ขึ้นหรือขอคืนเงินคะ'],
   ['B','A bigger size, please.','ขอเปลี่ยนเป็นไซซ์ใหญ่ขึ้นครับ']]},
- {id:'pharmacy',lv:'A2',en:'At the pharmacy',th:'ที่ร้านขายยา',lines:[
+ {id:'pharmacy',lv:'A2',en:'At the pharmacy',th:'ที่ร้านขายยา',
+  wrong:[["I have a meeting at ten. Are you ready?", "I am looking for a new apartment."], ["No, I do not.", "Yes, I can."], ["Thank you. How old are you?", "Thank you. What floor is it?"]],
+  lines:[
   ['A','Hello. How can I help you?','สวัสดีค่ะ มีอะไรให้ช่วยคะ'],
   ['B','I have a sore throat. Do you have anything for it?','ฉันเจ็บคอค่ะ มียาแก้ไหมคะ'],
   ['A','Are you allergic to any medicine?','แพ้ยาอะไรไหมคะ'],
   ['B','No, I am not.','ไม่แพ้ค่ะ'],
   ['A','Take one tablet three times a day after meals.','กินครั้งละหนึ่งเม็ด วันละสามครั้งหลังอาหารนะคะ'],
   ['B','Thank you. How much is it?','ขอบคุณค่ะ ราคาเท่าไหร่คะ']]},
- {id:'bank',lv:'A2',en:'At the bank',th:'ที่ธนาคาร',lines:[
+ {id:'bank',lv:'A2',en:'At the bank',th:'ที่ธนาคาร',
+  wrong:[["I would like to order a salad.", "I would like a window seat."], ["I am sorry, I cannot see it.", "It is a very nice card."], ["Okay. Can I also get some rice?", "Okay. I will get off here."]],
+  lines:[
   ['A','Good morning. How can I help you?','สวัสดีตอนเช้าครับ มีอะไรให้ช่วยครับ'],
   ['B','I would like to open a savings account.','ฉันอยากเปิดบัญชีออมทรัพย์ค่ะ'],
   ['A','Sure. Can I see your ID card, please?','ได้ครับ ขอดูบัตรประชาชนด้วยครับ'],
   ['B','Here it is. Do I need to deposit money today?','นี่ค่ะ วันนี้ต้องฝากเงินเลยไหมคะ'],
   ['A','Yes, at least five hundred baht.','ครับ อย่างน้อยห้าร้อยบาทครับ'],
   ['B','Okay. Can I also get a debit card?','ได้ค่ะ ขอบัตรเดบิตด้วยได้ไหมคะ']]},
- {id:'checkin',lv:'A2',en:'Checking in at the airport',th:'เช็กอินที่สนามบิน',lines:[
+ {id:'checkin',lv:'A2',en:'Checking in at the airport',th:'เช็กอินที่สนามบิน',
+  wrong:[["For two weeks. It was fun.", "By bus. It is cheaper."], ["Yes, the hotel is full.", "No, I checked the time."], ["Please close the window.", "Yes, please."]],
+  lines:[
   ['A','Good morning. Where are you flying to today?','สวัสดีค่ะ วันนี้บินไปไหนคะ'],
   ['B','To Tokyo. Here is my passport.','ไปโตเกียวครับ นี่หนังสือเดินทางครับ'],
   ['A','Thank you. Do you have any bags to check in?','ขอบคุณค่ะ มีกระเป๋าโหลดใต้เครื่องไหมคะ'],
   ['B','Yes, just one suitcase.','มีครับ กระเป๋าเดินทางใบเดียวครับ'],
   ['A','Would you like a window or an aisle seat?','ต้องการที่นั่งริมหน้าต่างหรือริมทางเดินคะ'],
   ['B','A window seat, please.','ขอริมหน้าต่างครับ']]},
- {id:'interview',lv:'B1',en:'Job interview',th:'สัมภาษณ์งาน',lines:[
+ {id:'interview',lv:'B1',en:'Job interview',th:'สัมภาษณ์งาน',
+  wrong:[["Sure. You look tired today.", "Sure. The weather has been nice."], ["Because I missed the bus this morning.", "I wanted it last year, but it was closed."], ["I am stronger than my brother.", "I usually get up at six."]],
+  lines:[
   ['A','Can you tell me a little about yourself?','ช่วยเล่าเกี่ยวกับตัวคุณสั้นๆ ได้ไหมคะ'],
   ['B','Sure. I have worked in sales for three years.','ได้ครับ ผมทำงานด้านการขายมาสามปีแล้วครับ'],
   ['A','Why do you want this job?','ทำไมคุณถึงอยากได้งานนี้คะ'],
   ['B','I want to improve my skills and grow with your team.','ผมอยากพัฒนาทักษะและเติบโตไปกับทีมของคุณครับ'],
   ['A','What is your biggest strength?','จุดแข็งที่สุดของคุณคืออะไรคะ'],
   ['B','I am good at solving problems for customers.','ผมเก่งเรื่องแก้ปัญหาให้ลูกค้าครับ']]},
- {id:'phone',lv:'B1',en:'A work phone call',th:'โทรศัพท์เรื่องงาน',lines:[
+ {id:'phone',lv:'B1',en:'A work phone call',th:'โทรศัพท์เรื่องงาน',
+  wrong:[["Hi Mai, I am not for sale.", "Goodbye Mai, sleep well."], ["No, I do not like phones.", "Yes, it was yesterday."], ["No problem. I finished it last Friday.", "Of course. Today is Wednesday."]],
+  lines:[
   ['A','Hello, this is Mai from the sales team.','สวัสดีค่ะ ไหมจากทีมขายค่ะ'],
   ['B','Hi Mai, how can I help you?','สวัสดีครับคุณไหม มีอะไรให้ช่วยครับ'],
   ['A','I am calling about the meeting tomorrow.','ไหมโทรมาเรื่องการประชุมพรุ่งนี้ค่ะ'],
   ['B','Yes, is everything okay?','ครับ ทุกอย่างเรียบร้อยดีไหมครับ'],
   ['A','Can we postpone it to Friday?','เราเลื่อนเป็นวันศุกร์ได้ไหมคะ'],
   ['B','No problem. I will send a new invitation.','ได้เลยครับ เดี๋ยวผมส่งนัดใหม่ให้ครับ']]},
- {id:'meeting',lv:'B1',en:'A team meeting',th:'ประชุมทีม',lines:[
+ {id:'meeting',lv:'B1',en:'A team meeting',th:'ประชุมทีม',
+  wrong:[["It is going to the airport by bus.", "I am going on holiday next week."], ["No, the road is open today.", "Yes, the meeting room is blue."], ["Thank you. I will design a team.", "No, I did not ask you yesterday."]],
+  lines:[
   ['A','Let\'s start. How is the new website going?','เริ่มกันเลยนะคะ เว็บไซต์ใหม่ไปถึงไหนแล้วคะ'],
   ['B','It is almost ready. We need two more days.','ใกล้เสร็จแล้วครับ ขออีกสองวันครับ'],
   ['A','Is anything blocking you?','มีอะไรติดขัดไหมคะ'],
