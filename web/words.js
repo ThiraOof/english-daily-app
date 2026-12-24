@@ -18,7 +18,8 @@ const TOPICS=[
  {id:'tech',lv:'A2',en:'Games & tech',th:'เกมและเทคโนโลยี'},
  {id:'work',lv:'A2',en:'Work & study',th:'การทำงานและการเรียน'},
  {id:'phrasal',lv:'B1',en:'Phrasal verbs',th:'กริยาวลีที่ใช้บ่อย'},
- {id:'worktalk',lv:'B1',en:'Work talk',th:'ภาษาที่ใช้ในที่ทำงาน'}];
+ {id:'worktalk',lv:'B1',en:'Work talk',th:'ภาษาที่ใช้ในที่ทำงาน'},
+ {id:'email',lv:'B1',en:'Emails & messages',th:'อีเมลและข้อความงาน'}];
 const RAW=[
 ['basic','hello','คำทักทาย','สวัสดี','Hello, my name is Ken.','สวัสดี ฉันชื่อเคน'],
 ['basic','goodbye','คำทักทาย','ลาก่อน','Goodbye, see you tomorrow.','ลาก่อน แล้วเจอกันพรุ่งนี้'],
@@ -199,4 +200,16 @@ const RAW=[
 ['worktalk','priority','n.','เรื่องสำคัญอันดับแรก','Safety is our first priority.','ความปลอดภัยเป็นเรื่องสำคัญอันดับแรกของเรา'],
 ['worktalk','agree','v.','เห็นด้วย','I agree with you.','ฉันเห็นด้วยกับคุณ'],
 ['worktalk','suggest','v.','เสนอ, แนะนำ','I suggest we start early.','ฉันเสนอให้เราเริ่มเร็วหน่อย'],
-['worktalk','explain','v.','อธิบาย','Can you explain it again?','ช่วยอธิบายอีกครั้งได้ไหม']];
+['worktalk','explain','v.','อธิบาย','Can you explain it again?','ช่วยอธิบายอีกครั้งได้ไหม'],
+['email','subject','n.','หัวเรื่อง (อีเมล)','What is the subject of the email?','อีเมลนี้หัวเรื่องว่าอะไร'],
+['email','reply','v.','ตอบกลับ','Please reply by Monday.','กรุณาตอบกลับภายในวันจันทร์'],
+['email','forward','v.','ส่งต่อ (อีเมล ข้อความ)','Can you forward me the email?','ช่วยส่งต่ออีเมลนั้นให้ฉันได้ไหม'],
+['email','regards','n.','ด้วยความนับถือ (คำลงท้าย)','I end my emails with Best regards.','ฉันลงท้ายอีเมลด้วยคำว่า Best regards'],
+['email','request','n.','คำขอ','I have a small request.','ฉันมีเรื่องอยากขอเล็กน้อย'],
+['email','urgent','adj.','ด่วน','This is urgent, so please call me.','เรื่องนี้ด่วน กรุณาโทรหาฉัน'],
+['email','remind','v.','เตือน (ให้นึกได้)','Please remind me tomorrow.','ช่วยเตือนฉันพรุ่งนี้ด้วย'],
+['email','invite','v.','เชิญ','I would like to invite you to the meeting.','ฉันขอเชิญคุณเข้าร่วมประชุม'],
+['email','inform','v.','แจ้งให้ทราบ','Please inform the team about the change.','กรุณาแจ้งทีมเรื่องการเปลี่ยนแปลง'],
+['email','apologize','v.','ขออภัย, ขอโทษ (สุภาพ)','I apologize for the late reply.','ขออภัยที่ตอบกลับช้า'],
+['email','receive','v.','ได้รับ','Did you receive my message?','คุณได้รับข้อความของฉันไหม'],
+['email','details','n.','รายละเอียด','Please see the details below.','กรุณาดูรายละเอียดด้านล่าง']];
