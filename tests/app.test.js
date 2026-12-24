@@ -126,11 +126,11 @@ test('speaking practice: saying the word passes, saying something else does not'
   const target = t.app.W.find(x => x.id === it.id).en;
   t.w.__heard = ['something else entirely'];
   t.click('[data-act=listen]');
-  await new Promise(r => setTimeout(r, 5));
+  await until(() => /ยังไม่ตรง/.test(t.text()));
   assert.match(t.text(), /ยังไม่ตรง/);
   t.w.__heard = [target];
   t.click('[data-act=listen]');
-  await new Promise(r => setTimeout(r, 5));
+  await until(() => /ออกเสียงถูกต้อง/.test(t.text()));
   assert.match(t.text(), /ออกเสียงถูกต้อง/);
   assert.strictEqual(t.app.S.xp, 10);
   for (let i = 0; i < 8; i++) { const b = t.d.querySelector('[data-act=speakNext]') || t.d.querySelector('[data-act=speakSkip]'); if (!b) break; t.click(b); }

@@ -93,4 +93,9 @@ const IPA={
 "scam":"skæm","fake":"feɪk","source":"sɔːrs","subscribe":"səbˈskraɪb","device":"dɪˈvaɪs",
 "actually":"ˈæktʃuəli","probably":"ˈprɑːbəbli","especially":"ɪˈspeʃəli","almost":"ˈɔːlmoʊst","instead":"ɪnˈsted",
 "recently":"ˈriːsntli","finally":"ˈfaɪnəli","suddenly":"ˈsʌdənli","exactly":"ɪɡˈzæktli","unfortunately":"ʌnˈfɔːrtʃənətli",
-"together":"təˈɡeðər","even":"ˈiːvn"};
+"together":"təˈɡeðər","even":"ˈiːvn",
+"no worries":"noʊ ˈwɜːriz","never mind":"ˌnevər ˈmaɪnd","sounds good":"saʊndz ˈɡʊd","take your time":"teɪk jʊr ˈtaɪm","hang on":"hæŋ ˈɑːn",
+"by the way":"baɪ ðə ˈweɪ","it depends":"ɪt dɪˈpendz","keep in touch":"kiːp ɪn ˈtʌtʃ","good luck":"ɡʊd ˈlʌk","no idea":"noʊ aɪˈdiːə",
+"how come":"haʊ ˈkʌm","see you later":"siː juː ˈleɪtər","piece of cake":"ˌpiːs əv ˈkeɪk","under the weather":"ˌʌndər ðə ˈweðər","call it a day":"ˌkɔːl ɪt ə ˈdeɪ",
+"in the same boat":"ɪn ðə ˌseɪm ˈboʊt","on the same page":"ɑːn ðə ˌseɪm ˈpeɪdʒ","break the ice":"ˌbreɪk ði ˈaɪs","once in a while":"ˌwʌns ɪn ə ˈwaɪl","keep an eye on":"ˌkiːp ən ˈaɪ ɑːn",
+"make up your mind":"ˌmeɪk ʌp jʊr ˈmaɪnd","out of the blue":"ˌaʊt əv ðə ˈbluː","get the hang of":"ˌɡet ðə ˈhæŋ əv","cost a fortune":"ˌkɔːst ə ˈfɔːrtʃən"};
