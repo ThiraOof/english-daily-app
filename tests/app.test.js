@@ -989,3 +989,19 @@ test('grammar: missed questions can be tried again on their own', () => {
   assert.strictEqual(t.app.S.gram.be, 2, 'the lesson keeps its own score');
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('telling similar sounds apart: the word played is the right answer', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=plist]');
+  t.click('[data-act=pairStart][data-p=rl]');
+  for (let i = 0; i < 10; i++) {
+    const it = t.app.V.items[i], opts = [...t.d.querySelectorAll('[data-act=numsAns]')];
+    assert.strictEqual(t.said[t.said.length - 1], it.say);
+    assert.strictEqual(opts.length, 2);
+    t.click(opts[it.opts.findIndex(o => (o === it.say) === (i > 0))]);
+    assert.strictEqual(t.d.querySelectorAll('.pairs .spk').length, 2);
+    t.click('#nextBtn');
+  }
+  assert.match(t.text(), /แยกเสียงถูก 9\/10|แยกเสียงถูก9\/10/);
+  assert.deepStrictEqual(t.errors, []);
+});

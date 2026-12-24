@@ -140,3 +140,18 @@ test('common mistakes: two different sentences, a Thai meaning and a reason each
     for (const s of [good, bad]) assert.match(s, /^[A-Z].*[.?!]$/, s);
   }
 });
+
+test('sound pairs: two different words with Thai, and a tip for each sound', () => {
+  const { w } = load();
+  const P = w.eval('PAIRS');
+  assert.strictEqual(new Set([...P].map(g => g.id)).size, P.length);
+  for (const g of P) {
+    assert.match(g.tip, THAI, g.id);
+    assert.ok(g.pairs.length >= 4, g.id);
+    for (const [a, ta, b, tb] of g.pairs) {
+      assert.notStrictEqual(a, b);
+      for (const x of [a, b]) assert.match(x, /^[a-z]+$/);
+      for (const x of [ta, tb]) assert.match(x, THAI, a + ' ' + b);
+    }
+  }
+});

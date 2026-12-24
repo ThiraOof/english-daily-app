@@ -209,7 +209,7 @@ let shownDay=today();
 const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill'].includes(V.view)&&!V.finished;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -219,7 +219,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -312,6 +312,7 @@ function homeModes(){
  const list=[
   ['ฟังและพูด',snd,'ฟัง','ฟังแล้วเลือก','ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน',quiz('listen')],
   ['ฟังและพูด',snd,'123','ฟังตัวเลข','ราคา เวลา เบอร์โทร และคู่ที่ฟังสับสน เช่น 13 กับ 30','data-act="numsStart"'],
+  ['ฟังและพูด',snd,'r l','แยกเสียงที่คล้ายกัน',`${PAIRS.length} คู่เสียงที่คนไทยมักสับสน เช่น right กับ light`,go('plist')],
   ['ฟังและพูด',snd,'พิมพ์','ฟังแล้วพิมพ์','ฟังประโยค แล้วพิมพ์ตามที่ได้ยิน',quiz('dict')],
   ['ฟังและพูด',!!SR,'พูด','ฝึกพูด','พูดใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม','data-act="speakStart"'],
   ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
@@ -550,16 +551,27 @@ function vlist(){
  <div class="row" style="margin-bottom:14px"><button class="cta" data-act="verbStart">ฝึก 10 ข้อ</button><span class="note" style="font-size:14px">ผ่านแล้ว ${Object.keys(S.verb||{}).length}/${VERBS.length}</span></div>
  <ul class="wlist verbs">${VERBS.map(([b,p,q,th])=>`<li>${spk(b==='read'?'read, red, red':`${b}, ${p.replace('/',' or ')}, ${q}`)}<span class="w"><b lang="en">${b} · ${p.replace('/',' / ')} · ${q}</b><span>${esc(th)}</span></span>${passed('verb',b)?'<span class="lv l2">ผ่านแล้ว</span>':''}</li>`).join('')}</ul></div>`;
 }
+/* sounds that are easy to mix up */
+const pairWord=([w,th])=>`<span>${spk(w)}<b lang="en">${esc(w)}</b> ${esc(th)}</span>`;
+function plist(){
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">แยกเสียงที่คล้ายกัน</h1><p class="note" style="font-size:15px;margin:4px 0 14px">แตะฟังทีละคู่ก่อน แล้วฝึกฟังว่าได้ยินคำไหน ตอบถูกข้อละ 10 XP</p>
+ <div class="row" style="margin-bottom:14px"><button class="cta" data-act="pairStart" data-p="all">ฝึกรวมทุกเสียง 10 ข้อ</button></div>
+ ${PAIRS.map(g=>`<details class="box"><summary><b lang="en">${esc(g.en)}</b> <span class="note">${esc(g.th)}</span></summary><p style="margin:8px 0 12px">${esc(g.tip)}</p>
+ ${g.pairs.map(([a,ta,b,tb])=>`<div class="pairs">${pairWord([a,ta])}${pairWord([b,tb])}</div>`).join('')}
+ <button class="cta" data-act="pairStart" data-p="${g.id}">ฝึกเสียงนี้</button></details>`).join('')}</div>`;
+}
 /* listening for numbers */
 function nums(){
- if(V.finished)return finish(`<h2>ฟังตัวเลขถูก</h2><div class="big">${V.score}/${V.items.length}</div><p>+${V.score*10} XP</p>`,[`<button class="cta" data-act="numsStart">ฟังอีกรอบ</button>`]);
+ if(V.finished)return finish(`<h2>${V.pairs?'แยกเสียงถูก':'ฟังตัวเลขถูก'}</h2><div class="big">${V.score}/${V.items.length}</div><p>+${V.score*10} XP</p>`,[V.pairs?`<button class="cta" data-act="pairStart" data-p="${V.pairs}">ฟังอีกรอบ</button><button class="cta soft" data-act="tab" data-v="plist">เสียงอื่น</button>`:`<button class="cta" data-act="numsStart">ฟังอีกรอบ</button>`]);
  const it=V.items[V.i],n=V.items.length;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
  <div class="q"><div class="label">${it.label}</div><div class="listen">${spkQ(it.say)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
  ${it.opts?`<div class="opts two">${it.opts.map((o,i)=>`<button class="opt ${V.answered?(o===it.ans?'right':o===V.pick?'wrong':''):''}" data-act="numsAns" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${o}</button>`).join('')}</div>`
  :`<form data-form="nums"><input class="inp" id="spell" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-label="${it.label}" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="numsSkip">ไม่รู้</button>'}</div></form>`}
- ${V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(numShow(it))}</b><p lang="en">${esc(it.say)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="numsNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
+ ${V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(numShow(it))}</b>${it.both?`<div class="pairs">${it.both.map(pairWord).join('')}</div>${V.ok?'':`<p>${esc(it.tip)}</p>`}`:`<p lang="en">${esc(it.say)}</p>`}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="numsNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
 }
 const numShow=it=>it.k==='price'?(+it.ans).toLocaleString('en-US'):it.k==='phone'?it.ans.replace(/(...)(...)(....)/,'$1-$2-$3'):it.ans;
 function numCheck(ok){
@@ -905,6 +917,11 @@ const A={
   if(ok){V.score++;addXP(10);m[q.id]=1}else delete m[q.id];
   persist();rerender();feedback(ok,(ok?'ถูกต้อง ':'ยังไม่ถูก คำตอบคือ ')+q.ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
  drillNext(){V.i++;V.pick=null;if(V.i>=V.items.length)V.finished=true;render()},
+ pairStart(el){
+  const p=el.dataset.p,all=PAIRS.filter(g=>p==='all'||g.id===p).flatMap(g=>g.pairs.map(x=>[g,x]));
+  let picks=shuffle(all);while(picks.length<10)picks=picks.concat(shuffle(all));
+  const items=picks.slice(0,10).map(([g,[a,ta,b,tb]])=>{const say=Math.random()<.5?a:b;return{label:'ได้ยินคำไหน',say,ans:say,opts:shuffle([a,b]),both:[[a,ta],[b,tb]],tip:g.tip}});
+  V={view:'nums',pairs:p,items,i:0,score:0};render();say(items[0].say)},
  numsStart(){V={view:'nums',items:NUMS.round(),i:0,score:0};render();say(V.items[0].say)},
  numsAns(el){V.pick=V.items[V.i].opts[+el.dataset.i];numCheck(V.pick===V.items[V.i].ans)},
  numsSkip(){V.typed='';numCheck(false)},
@@ -1111,7 +1128,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','settings','vlist','glist','dlist','rlist'].includes(go))V={view:go};
+  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist'].includes(go))V={view:go};
  }
  render();
 }

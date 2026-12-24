@@ -252,3 +252,6 @@ h2+.grp{margin-top:-4px}
 .story p.now{background:light-dark(#ffe6d2,#4a2a10);box-shadow:0 0 0 4px light-dark(#ffe6d2,#4a2a10)}
 .bub.now{outline:3px solid var(--acc);outline-offset:1px}
 #wlist li{content-visibility:auto;contain-intrinsic-size:auto 92px}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:0 0 10px}
+.pairs span{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:15px}
+.pairs b{font-family:Prompt,sans-serif;font-size:18px}
