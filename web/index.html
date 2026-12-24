@@ -38,6 +38,11 @@
 </claude-header>
 <div id="live" class="sr" role="status" aria-live="polite"></div>
 <main id="app" tabindex="-1"><div class="panel"><p>กำลังโหลดบทเรียน...</p></div></main>
+<noscript><p style="padding:20px">แอปนี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์ก่อนจึงจะใช้งานได้</p></noscript>
+<script>
+// If part of the app did not arrive (weak signal), say so instead of loading for ever.
+addEventListener('load',()=>setTimeout(()=>{if(window.__app)return;const a=document.getElementById('app');a.innerHTML='<div class="panel"><h1 style="font-size:28px">โหลดบทเรียนไม่ครบ</h1><p>สัญญาณอาจอ่อน ลองใหม่อีกครั้ง ความคืบหน้าของคุณยังอยู่ในเครื่องนี้</p><button class="cta" id="reloadBtn">ลองใหม่</button></div>';document.getElementById('reloadBtn').onclick=()=>location.reload()},500));
+</script>
 
 <script src="words.js?v=__BUILD__"></script>
 <script src="ipa.js?v=__BUILD__"></script>

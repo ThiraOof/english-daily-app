@@ -255,3 +255,5 @@ h2+.grp{margin-top:-4px}
 .pairs{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:0 0 10px}
 .pairs span{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:15px}
 .pairs b{font-family:Prompt,sans-serif;font-size:18px}
+.lvh{font-size:20px;margin:22px 0 0}
+.lvh .note{font-size:14px;font-weight:400}

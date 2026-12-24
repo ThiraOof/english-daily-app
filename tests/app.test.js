@@ -1005,3 +1005,21 @@ test('telling similar sounds apart: the word played is the right answer', () => 
   assert.match(t.text(), /แยกเสียงถูก 9\/10|แยกเสียงถูก9\/10/);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('lesson lists are grouped by level with the number done', () => {
+  const t = load({ saved: { xp: 1, days: {}, words: {}, gram: { be: 4 }, updated: 1 } });
+  t.click('[data-act=tab][data-v=glist]');
+  const heads = [...t.d.querySelectorAll('.lvh')].map(h => h.textContent.replace(/\s+/g, ' '));
+  assert.strictEqual(heads.length, 3);
+  assert.match(heads[0], /^A1 .*ทำแล้ว 1\/\d+/);
+  assert.strictEqual(t.d.querySelectorAll('.wlist li').length, t.w.eval('GRAMMAR').length);
+  t.click('[data-act=tab][data-v=dlist]');
+  assert.strictEqual(t.d.querySelectorAll('.wlist li').length, t.w.eval('DIALOGUES').length);
+});
+
+test('a page that did not load completely offers to try again', async () => {
+  const t = load();
+  delete t.w.__app;
+  await until(() => t.d.getElementById('reloadBtn'));
+  assert.match(t.text(), /โหลดบทเรียนไม่ครบ/);
+});

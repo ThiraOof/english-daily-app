@@ -132,12 +132,17 @@ async function say(text){
  if(hasSS){try{speechSynthesis.cancel();speechSynthesis.speak(utter(text))}catch(e){}}
 }
 // Read a whole conversation, one line after another.
-let reading=false;
+let reading=false,awake=null;
+// Long reading would stop if the phone put its screen to sleep, so hold it on until the end.
+function keepAwake(on){
+ try{if(on&&!awake&&navigator.wakeLock)awake=navigator.wakeLock.request('screen').catch(()=>null);
+ else if(!on&&awake){awake.then(l=>l&&l.release()).catch(()=>{});awake=null}}catch(e){}
+}
 function sayAll(lines){
- reading=true;
+ reading=true;if(hasSS&&!tts)keepAwake(true);
  if(AND){try{AND.speak(lines.map(l=>l[1]).join(' '),S.rate)}catch(e){}return}
  if(tts){try{tts.speak(lines.map(l=>({text:l[1],voice:l[0]==='A'?'airy':'rounded',language:'en'})))}catch(e){}return}
- if(hasSS){try{speechSynthesis.cancel();const from=V;lines.forEach((l,i)=>{const u=utter(l[1],l[0]==='A'?1.15:0.9);u.onstart=()=>{if(V===from)followLine(i)};if(i===lines.length-1)u.onend=()=>followLine(-1);speechSynthesis.speak(u)})}catch(e){}}
+ if(hasSS){try{speechSynthesis.cancel();const from=V;lines.forEach((l,i)=>{const u=utter(l[1],l[0]==='A'?1.15:0.9);u.onstart=()=>{if(V===from)followLine(i)};if(i===lines.length-1)u.onend=()=>{followLine(-1);keepAwake(false)};speechSynthesis.speak(u)})}catch(e){}}
 }
 // Marks the line being read, and keeps it on screen.
 function followLine(i){
@@ -147,7 +152,7 @@ function followLine(i){
 }
 // Stop whatever is being read aloud.
 function stopSay(){
- reading=false;followLine(-1);
+ reading=false;followLine(-1);keepAwake(false);
  if(AND){try{AND.speak(' ',S.rate)}catch(e){}return}
  if(tts){try{if(tts.stop)tts.stop();else if(tts.cancel)tts.cancel()}catch(e){}return}
  if(hasSS){try{speechSynthesis.cancel()}catch(e){}}
@@ -770,6 +775,8 @@ function speak(){
  </div></div>`;
 }
 
+// A list of lessons under a heading for each level, with how many are done.
+const byLevel=(list,row,done)=>LEVELS.map(l=>{const a=list.filter(x=>x.lv===l.id);return a.length?`<h2 class="lvh">${l.id} ${esc(l.th)} <span class="note">ทำแล้ว ${a.filter(done).length}/${a.length}</span></h2><ul class="wlist">${a.map(row).join('')}</ul>`:''}).join('');
 /* grammar lessons */
 // The lesson on screen: a real lesson, or a mixed review built from several.
 const curG=()=>V.mix||GRAMMAR.find(x=>x.id===V.g);
@@ -779,7 +786,7 @@ function glist(){
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">ไวยากรณ์</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านหลักสั้นๆ แล้วลองตอบ 4 ข้อ ตอบถูกข้อละ 10 XP</p>
  ${done>=2?`<div class="row" style="margin:0 0 16px"><button class="cta" data-act="gramMix">ทบทวนไวยากรณ์รวม 8 ข้อ</button><span class="note" style="align-self:center">สุ่มจากบทที่ทำไปแล้ว</span></div>`:''}
- <ul class="wlist">${GRAMMAR.map(g=>{const b=S.gram[g.id];return `<li><span class="lvb">${esc(g.lv)}</span><span class="w"><b lang="en">${esc(g.en)}</b><span>${esc(g.th)}</span></span>${b===undefined?'':`<span class="lv ${b===4?'l2':'l1'}">ได้ ${b}/4</span>`}<button class="back" data-act="gramOpen" data-g="${g.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(g.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
+ ${byLevel(GRAMMAR,g=>{const b=S.gram[g.id];return `<li><span class="lvb">${esc(g.lv)}</span><span class="w"><b lang="en">${esc(g.en)}</b><span>${esc(g.th)}</span></span>${b===undefined?'':`<span class="lv ${b===4?'l2':'l1'}">ได้ ${b}/4</span>`}<button class="back" data-act="gramOpen" data-g="${g.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(g.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`},x=>S.gram[x.id]!==undefined)}
  </div>`;
 }
 const gpoints=g=>`<ul class="gpoints">${g.points.map(([th,ex])=>`<li><span>${esc(th)}</span><span class="gex" lang="en">${esc(ex)} ${spk(ex.replace(/\(.*?\)/g,'').replace(/→/g,','))}</span></li>`).join('')}</ul>`;
@@ -807,7 +814,7 @@ function dlist(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">บทสนทนา</h1><p class="note" style="font-size:15px;margin:4px 0 16px">ฟังบทสนทนาทั้งบท แล้วฝึกเลือกสิ่งที่ควรพูดตอบ ตอบถูกข้อละ 10 XP</p>
- <ul class="wlist">${DIALOGUES.map(d=>{const b=S.dlg[d.id],n=bPos(d).length;return `<li><span class="lvb">${esc(d.lv)}</span><span class="w"><b lang="en">${esc(d.en)}</b><span>${esc(d.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="dlgOpen" data-d="${d.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(d.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
+ ${byLevel(DIALOGUES,d=>{const b=S.dlg[d.id],n=bPos(d).length;return `<li><span class="lvb">${esc(d.lv)}</span><span class="w"><b lang="en">${esc(d.en)}</b><span>${esc(d.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="dlgOpen" data-d="${d.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(d.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`},x=>S.dlg[x.id]!==undefined)}
  </div>`;
 }
 function bubble(l,hideTh,i){return `<div class="bub ${l[0]==='A'?'ba':'bb'}"${i===undefined?'':` data-line="${i}"`} role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
@@ -853,7 +860,7 @@ function rlist(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">อ่านเรื่องสั้น</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านเรื่อง แตะคำที่ขีดเส้นใต้เพื่อดูความหมาย แตะประโยคเพื่อฟังเสียง แล้วตอบคำถาม 3 ข้อ ตอบถูกข้อละ 10 XP</p>
- <ul class="wlist">${READINGS.map(r=>{const b=S.read[r.id],n=r.qs.length;return `<li><span class="lvb">${esc(r.lv)}</span><span class="w"><b lang="en">${esc(r.en)}</b><span>${esc(r.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="readOpen" data-r="${r.id}" aria-label="${b===undefined?'อ่าน':'อ่านอีกครั้ง'} ${esc(r.th)}">${b===undefined?'อ่าน':'อ่านอีกครั้ง'}</button></li>`}).join('')}</ul>
+ ${byLevel(READINGS,r=>{const b=S.read[r.id],n=r.qs.length;return `<li><span class="lvb">${esc(r.lv)}</span><span class="w"><b lang="en">${esc(r.en)}</b><span>${esc(r.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="readOpen" data-r="${r.id}" aria-label="${b===undefined?'อ่าน':'อ่านอีกครั้ง'} ${esc(r.th)}">${b===undefined?'อ่าน':'อ่านอีกครั้ง'}</button></li>`},x=>S.read[x.id]!==undefined)}
  </div>`;
 }
 // The story text. Phrases from the word list become buttons that show their meaning.
