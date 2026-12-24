@@ -7,6 +7,12 @@ const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 // The sounds of a word, for people who read them. Screen readers skip it; the speaker button says the word.
 /* Word stress, read off the sounds: [word, syllables, the stressed one]. Words such as "hour" are left out, because people count them differently. */
 const STRESS=RAW.map(r=>r[1]).filter(w=>/^[A-Za-z]+$/.test(w)&&(IPA[w]||'').includes('ˈ')&&!/a[ɪʊ]ər/.test(IPA[w])).map(w=>[w,syllables(IPA[w]),syllables(IPA[w].split('ˈ')[0])+1]).filter(x=>x[1]>1);
+// Words that sound just like this one: "two" and "to". Never offered against each other when listening, and either counts when speaking.
+let sounds=null;
+function twins(en){
+ if(!sounds){sounds={};for(const k of Object.keys(IPA)){const s=IPA[k].replace(/[ˈˌ. ]/g,'');(sounds[s]=sounds[s]||[]).push(k)}}
+ const s=(IPA[en]||'').replace(/[ˈˌ. ]/g,'');return[...new Set((sounds[s]||[]).concat(SAME[en]||[]))].filter(x=>x!==en);
+}
 const ipa=w=>IPA[w.id]?`<span class="ipa" aria-hidden="true">/${esc(IPA[w.id])}/</span>`:'';
 const topicPos=Object.fromEntries(TOPICS.map((t,i)=>[t.id,i]));
 const W=RAW.map(([t,en,pos,th,ex,exth])=>({id:en,t,en,pos,th,ex,exth})).sort((a,b)=>topicPos[a.t]-topicPos[b.t]);
@@ -467,6 +473,7 @@ function mine(){
  </div>`;
 }
 // The example sentence with its sound and Thai. Words the learner added may have none.
+const twinLine=w=>{const l=w.t==='mine'?[]:twins(w.en).filter(x=>byId[x]);return l.length?`<p class="note" style="font-size:15px">ออกเสียงเหมือน: ${l.map(x=>`<span lang="en">${esc(x)}</span> (${esc(mainTh(byId[x]))})`).join(', ')}</p>`:''};
 const oppLine=w=>{const l=w.t==='mine'?[]:OPPS.filter(x=>x[1]===w.id).map(x=>byId[x[2]]);return l.length?`<p class="note" style="font-size:15px">ตรงข้าม: ${l.map(o=>`<span lang="en">${esc(o.en)}</span> (${esc(mainTh(o))})`).join(', ')}</p>`:''};
 const exLine=(w,keep)=>w.ex?`<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}${keep&&w.t!=='mine'?star(w.ex):''}<em>${esc(w.exth)}</em></p>`:'';
 // Other sentences in the app that use a word: from stories, conversations and other words' examples, shortest first.
@@ -825,7 +832,7 @@ function flash(){
  <div class="flash" data-act="flip">
   ${th1&&!V.shown?`<div class="thq">${esc(w.th)}</div><div class="pos">${esc(w.pos)}</div>`:`${spk(w.en)}
   <div class="en">${esc(w.en)}</div><div class="pos">${ipa(w)} ${esc(w.pos)}</div>`}
-  ${V.shown?`<div class="reveal" tabindex="-1">${picOf(w)?`<div class="pic" aria-hidden="true">${picOf(w)}</div>`:''}<div class="th">${esc(w.th)}</div>${exLine(w,true)}${oppLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
+  ${V.shown?`<div class="reveal" tabindex="-1">${picOf(w)?`<div class="pic" aria-hidden="true">${picOf(w)}</div>`:''}<div class="th">${esc(w.th)}</div>${exLine(w,true)}${oppLine(w)}${twinLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
  </div>
  ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">${th1?'ดูคำตอบ':'ดูคำแปล'}</button></div>`}
  ${V.shown&&moreEx(w).length?`<p style="margin:10px 0 0"><button class="lnk" data-act="exMore" data-id="${esc(w.id)}">ดูประโยคอื่นที่มีคำนี้</button></p>`:''}
@@ -863,7 +870,7 @@ function startQuiz(pool,type,label){
  let picks=bag.slice();while(picks.length<10&&pool.length)picks=picks.concat(shuffle(pool));picks=picks.slice(0,10);
  const types=['en2th','th2en','spell'].concat(canSpeak()?['listen']:[]);
  const qs=picks.map(w=>{const mix=types.concat(gapOf(w)?'gap':[],picOf(w)?'pic':[]),ty=type||mix[Math.random()*mix.length|0];
-  return {id:w.id,ty,opts:['spell','dict','write'].includes(ty)?null:pickOpts(w,ty==='en2th'?'th':'en',ty==='pic'?PIC_LIKE.filter(l=>l.includes(w.en)).flat():[])}});
+  return {id:w.id,ty,opts:['spell','dict','write'].includes(ty)?null:pickOpts(w,ty==='en2th'?'th':'en',ty==='pic'?PIC_LIKE.filter(l=>l.includes(w.en)).flat():ty==='listen'?twins(w.en):[])}});
  V={view:'quiz',qs,i:0,score:0,answered:false,label,miss:[]};render();
  playQ(qs[0]);
 }
@@ -940,7 +947,7 @@ function startSpeak(pool,label){
 }
 function speakTarget(it){const w=byId[it.id];return it.kind==='word'?w.en:w.ex}
 function speakCheck(alts,t,kind){
- return alts.some(a=>kind==='word'?[t].concat(SAME[t]||[]).some(x=>(' '+norm(a)+' ').includes(' '+norm(x)+' ')):tokScore(a,t)>=(kind==='line'?0.6:0.75));
+ return alts.some(a=>kind==='word'?[t].concat(twins(t)).some(x=>(' '+norm(a)+' ').includes(' '+norm(x)+' ')):tokScore(a,t)>=(kind==='line'?0.6:0.75));
 }
 // Listen once and compare with the target. After three tries the exercise moves on. result(passed) saves the outcome.
 function hear(target,kind,result){
@@ -1613,5 +1620,5 @@ function start(d){
 if(hot&&hot.snapshot)hot.snapshot(()=>({view:busy()?'home':V.view==='flash'||V.view==='quiz'||V.view==='sent'?'home':V.view,topic:V.topic||null}));
 hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
 initDb();initTts().then(()=>{if(V.view==='home')rerender()});
-window.__app={get S(){return S},get V(){return V},A,W,TOPICS,grade,clean,restoreFrom,today,gapOf,pics:{PICS,LIKE:PIC_LIKE}};
+window.__app={get S(){return S},get V(){return V},A,W,TOPICS,grade,clean,restoreFrom,today,gapOf,twins,pics:{PICS,LIKE:PIC_LIKE}};
 }

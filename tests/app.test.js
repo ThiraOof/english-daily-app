@@ -1853,3 +1853,17 @@ test('progress that cannot be read is set aside, and taken back once it can be',
   const v = load({ saved: { xp: 900 }, unread: JSON.stringify({ xp: 500 }) });
   assert.strictEqual(v.app.S.xp, 900);
 });
+
+test('words that sound the same are never both offered when listening', () => {
+  const t = load();
+  for (let k = 0; k < 40; k++) {
+    t.app.A.quizType({ dataset: { q: 'listen' } });
+    for (const q of t.app.V.qs) {
+      const like = t.app.twins(q.id);
+      assert.ok(!q.opts.some(o => like.includes(o)), q.id + ': ' + q.opts);
+    }
+  }
+  assert.ok(t.app.twins('two').includes('to'));
+  assert.ok(t.app.twins('eye').includes('I'));
+  assert.deepStrictEqual([...t.app.twins('hello')], []);
+});
