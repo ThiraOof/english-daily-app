@@ -704,3 +704,46 @@ test('listening for numbers: right answers by choice and by typing', () => {
   assert.match(t.text(), /10\/10/);
   assert.strictEqual(t.app.S.xp, 100);
 });
+
+test('own words: add several at once, study them, keep them after a reload and in a backup, delete one', () => {
+  const t = load();
+  t.click('#tabs [data-v=words]');
+  t.click('[data-act=mineOpen]');
+  t.d.getElementById('mineText').value = 'homework = การบ้าน\nhang out - ไปเที่ยวเล่น | We hang out on Sundays.\ncheck-in counter เคาน์เตอร์เช็กอิน\nhello = สวัสดี\nภาษาไทยล้วน\n<b>bold</b> = ตัวหนา';
+  t.click('[data-act=mineAdd]');
+  assert.match(t.text(), /เพิ่มแล้ว 4 คำ/);
+  assert.match(t.text(), /มีอยู่แล้ว: hello/);
+  assert.match(t.text(), /อ่านไม่ออก 1 บรรทัด/);
+  assert.strictEqual(t.d.querySelector('.wlist b b'), null, 'typed text is never read as page code');
+  const m = t.app.S.mine.map(x => [x.en, x.th, x.ex].join('/'));
+  assert.deepStrictEqual([...m].slice(0, 3), ['homework/การบ้าน/', 'hang out/ไปเที่ยวเล่น/We hang out on Sundays.', 'check-in counter/เคาน์เตอร์เช็กอิน/']);
+  t.click('[data-act=learn][data-t=mine]');
+  while (!t.app.V.finished) { t.click('.flash'); t.click('[data-act=grade][data-q="2"]'); }
+  t.click('[data-act=quizTopic]');
+  for (let i = 0; i < 10; i++) {
+    const q = t.app.V.qs[t.app.V.i];
+    if (q.opts) t.click('[data-act=ans]'); else t.click('[data-act=skip]');
+    t.click('[data-act=next]');
+  }
+  const saved = t.w.localStorage.getItem('eng-app-v1');
+  const again = load({ saved });
+  assert.ok(again.app.S.words['my:homework']);
+  assert.ok(again.app.W.some(w => w.en === 'hang out'));
+  again.click('#tabs [data-v=words]');
+  again.click('[data-act=mineOpen]');
+  again.click('[data-act=mineDel][data-id="my:homework"]');
+  assert.strictEqual(again.app.S.mine.length, 4, 'asks first');
+  again.click('[data-act=mineDel][data-id="my:homework"]');
+  assert.strictEqual(again.app.S.mine.length, 3);
+  assert.ok(!again.app.S.words['my:homework']);
+  assert.deepStrictEqual(t.errors.concat(again.errors), []);
+  // sentence exercises skip words without an example
+  for (const act of ['sentence', 'speakStart']) { const x = load({ saved, speech: true }); x.click(`[data-act=${act}]`); assert.deepStrictEqual(x.errors, []); }
+  assert.deepStrictEqual(load({ saved: { mine: 'x', words: { 'my:zzz': { box: 1 } } } }).errors, []);
+});
+
+test("own words come first in today's lesson", () => {
+  const t = load({ saved: { mine: [{ en: 'homework', th: 'การบ้าน' }], words: { hello: { box: 1, due: 99999, r: 1, x: 0 } } } });
+  t.click('.hero [data-act=daily]');
+  assert.strictEqual(t.app.V.list[0], 'my:homework');
+});

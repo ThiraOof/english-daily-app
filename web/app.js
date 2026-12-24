@@ -8,6 +8,30 @@ const ipa=w=>IPA[w.id]?`<span class="ipa" aria-hidden="true">/${esc(IPA[w.id])}/
 const topicPos=Object.fromEntries(TOPICS.map((t,i)=>[t.id,i]));
 const W=RAW.map(([t,en,pos,th,ex,exth])=>({id:en,t,en,pos,th,ex,exth})).sort((a,b)=>topicPos[a.t]-topicPos[b.t]);
 const byId=Object.fromEntries(W.map(w=>[w.id,w]));
+const CORE=W.slice(); // the app's own words, without the ones a learner adds
+/* Words the learner adds. They live in S.mine and join W as topic "mine", so every exercise can use them. */
+const MINE={id:'mine',lv:'',en:'My words',th:'คำของฉัน'};
+const topicOf=id=>id==='mine'?MINE:TOPICS.find(t=>t.id===id);
+const mineId=en=>'my:'+en.toLowerCase();
+const cleanMine=a=>Array.isArray(a)?a.filter(m=>m&&typeof m.en==='string'&&typeof m.th==='string'&&m.en.trim()&&m.th.trim()).slice(0,1000).map(m=>({en:m.en.trim().slice(0,60),th:m.th.trim().slice(0,120),ex:typeof m.ex==='string'?m.ex.trim().slice(0,200):''})):[];
+function syncMine(){
+ for(let i=W.length-1;i>=0;i--)if(W[i].t==='mine')W.splice(i,1);
+ for(const m of S.mine||[]){const w={id:mineId(m.en),t:'mine',en:m.en,pos:'คำของฉัน',th:m.th,ex:m.ex,exth:''};if(!W.some(x=>x.id===w.id)){W.push(w);byId[w.id]=w}}
+}
+// One word per line: English, then Thai, then an example after | if there is one.
+// "homework = การบ้าน", "homework การบ้าน" and "homework, การบ้าน | I do my homework." all work.
+function parseMine(text){
+ const add=[],bad=[],dup=[];
+ for(const raw of text.split(/\n/)){
+  const line=raw.trim();if(!line)continue;
+  const[main,...ex]=line.split('|'),m=/^([^\u0E00-\u0E7F]*[A-Za-z][^\u0E00-\u0E7F]*?)\s*[=:,\-\u2013\t(]*\s*([\u0E00-\u0E7F].*)$/.exec(main.trim());
+  if(!m){bad.push(line);continue}
+  const en=m[1].trim(),low=en.toLowerCase();
+  if(CORE.some(w=>w.en.toLowerCase()===low)||(S.mine||[]).concat(add).some(x=>x.en.toLowerCase()===low)){dup.push(en);continue}
+  add.push(...cleanMine([{en,th:m[2],ex:ex.join('|')}]));
+ }
+ return{add,bad,dup};
+}
 const INT=[0,1,2,4,7,15];
 const KEY='eng-app-v1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,8 +46,9 @@ let S=fresh();
 function clean(o){
  const f=fresh();if(!o||typeof o!=='object')return null;
  f.xp=Math.max(0,+o.xp||0);f.goal=[30,50,100,150].includes(+o.goal)?+o.goal:50;f.updated=+o.updated||0;f.rate=[0.7,0.9,1].includes(+o.rate)?+o.rate:0.9;
+ if(o.mine)f.mine=cleanMine(o.mine);
  if(o.days&&typeof o.days==='object')for(const[k,v]of Object.entries(o.days))if(/^\d{4}-\d\d-\d\d$/.test(k)&&+v>0)f.days[k]=+v;
- if(o.words&&typeof o.words==='object')for(const[k,v]of Object.entries(o.words))if(byId[k]&&v&&typeof v==='object')f.words[k]={box:Math.min(5,Math.max(0,v.box|0)),due:v.due|0,r:v.r|0,x:v.x|0};
+ if(o.words&&typeof o.words==='object')for(const[k,v]of Object.entries(o.words))if((k.startsWith('my:')?f.mine&&f.mine.some(m=>mineId(m.en)===k):byId[k])&&v&&typeof v==='object')f.words[k]={box:Math.min(5,Math.max(0,v.box|0)),due:v.due|0,r:v.r|0,x:v.x|0};
  if(o.gram&&typeof o.gram==='object')for(const[k,v]of Object.entries(o.gram))if(GRAMMAR.some(g=>g.id===k)&&+v>=0&&+v<=4)f.gram[k]=+v;
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
@@ -33,6 +58,7 @@ function clean(o){
  return f;
 }
 try{const l=clean(JSON.parse(localStorage.getItem(KEY)||'null'));if(l)S=l}catch(e){}
+syncMine();
 
 /* ---------- saving ---------- */
 let docRef=null,dbReady=false,writing=false,again=false;
@@ -62,7 +88,7 @@ async function initDb(){
    if(snap.metadata&&snap.metadata.fromCache)return;
    const d=snap.exists?snap.data():null;
    if(d&&(d.updated||0)>(S.updated||0)){
-    S=clean(JSON.parse(JSON.stringify(d)))||S;
+    S=clean(JSON.parse(JSON.stringify(d)))||S;syncMine();
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
     if(!busy())render();
    }
@@ -110,7 +136,7 @@ const due=()=>W.filter(w=>seen(w.id)&&S.words[w.id].due<=today());
 // The course starts at the level the learner chose, goes on to the harder ones, then picks up the easier ones.
 const fromLevel=list=>{const p=list.findIndex(x=>x.lv===S.lv);return p>0?list.slice(p).concat(list.slice(0,p)):list};
 const courseTopics=()=>fromLevel(TOPICS);
-const newWords=()=>courseTopics().flatMap(t=>W.filter(w=>w.t===t.id&&!seen(w.id)));
+const newWords=()=>[MINE,...courseTopics()].flatMap(t=>W.filter(w=>w.t===t.id&&!seen(w.id)));
 const weak=()=>W.filter(w=>{const s=S.words[w.id];return s&&s.x>=2&&s.x>=s.r}).sort((a,b)=>(S.words[b.id].x-S.words[b.id].r)-(S.words[a.id].x-S.words[a.id].r));
 const learnedCount=()=>W.filter(w=>seen(w.id)).length;
 const mastered=()=>W.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;
@@ -146,7 +172,7 @@ let shownDay=today();
 const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums'].includes(V.view)&&!V.finished;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',review:'review',words:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -156,7 +182,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -176,7 +202,7 @@ function rerender(){const at=focusSpot();setTabs();app.innerHTML=screen();markLa
 
 // Word of the day
 function wodBox(){
- const wod=W[(today()*7)%W.length];
+ const wod=CORE[(today()*7)%CORE.length];
  return `<div class="wod">
   <small>คำประจำวัน · ${esc(wod.pos)}</small>
   ${spk(wod.en)}
@@ -232,7 +258,9 @@ function planBtn(){const x=plan().find(p=>!planDone(p.k));return x&&learnedCount
 const openLv={}; // levels the learner opened or closed by hand, kept until the app is closed
 function homeTopics(){
  const cur=(courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)))||TOPICS[0]).lv;
+ const my=W.filter(w=>w.t==='mine');
  return `<section><div class="wrap"><h2>หมวดคำศัพท์</h2>
+ ${my.length?`<div class="topics" style="margin-bottom:14px"><button class="topic" data-act="mineOpen"><span class="en">My words</span><span class="th">คำของฉัน</span><span class="meta">เรียนแล้ว ${my.filter(w=>seen(w.id)).length}/${my.length} คำ</span><span class="bar"><b style="width:${my.filter(w=>seen(w.id)).length/my.length*100}%"></b></span></button></div>`:''}
  ${LEVELS.map(lv=>{const list=TOPICS.filter(t=>t.lv===lv.id);if(!list.length)return '';const all=W.filter(w=>list.some(t=>t.id===w.t));return `<details class="lvl" data-lv="${lv.id}"${(lv.id in openLv?openLv[lv.id]:lv.id===cur)?' open':''}><summary><h3 class="lvh"><span class="lvb">${lv.id}</span>${esc(lv.th)}<small>${esc(lv.note)} · เรียนแล้ว ${all.filter(w=>seen(w.id)).length}/${all.length} คำ</small></h3></summary><div class="topics">
  ${list.map(t=>{const all=W.filter(w=>w.t===t.id),n=all.filter(w=>seen(w.id)).length;return `<button class="topic" data-act="topic" data-t="${t.id}"><span class="en">${esc(t.en)}</span><span class="th">${esc(t.th)}</span><span class="meta">เรียนแล้ว ${n}/${all.length} คำ</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span></button>`}).join('')}
  </div></details>`}).join('')}
@@ -257,7 +285,7 @@ function homeModes(){
 }
 
 function topic(){
- const t=TOPICS.find(x=>x.id===V.topic),list=W.filter(w=>w.t===t.id);
+ const t=topicOf(V.topic),list=W.filter(w=>w.t===t.id);
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">${esc(t.th)}</h1><p class="note" style="font-size:15px;margin:4px 0 16px">${esc(t.en)} · ระดับ${esc((LEVELS.find(l=>l.id===t.lv)||{th:''}).th)} (${esc(t.lv)}) · ${list.length} คำ</p>
@@ -279,8 +307,24 @@ function review(){
  <ul class="wlist">${wk.slice(0,10).map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span><span class="lv">ผิด ${S.words[w.id].x} ครั้ง</span></li>`).join('')}</ul>`:''})()}
  </div>`;
 }
+function mine(){
+ const list=W.filter(w=>w.t==='mine');
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="words">กลับ</button></div>
+ <h1 style="font-size:34px">คำของฉัน</h1><p class="note" style="font-size:15px;margin:4px 0 14px">เพิ่มคำที่เจอในหนังสือ เกม หรือที่ทำงาน แล้วฝึกด้วยบัตรคำและแบบทดสอบได้เหมือนคำอื่น</p>
+ <div class="box"><label for="mineText"><b>เพิ่มคำ บรรทัดละคำ</b></label>
+ <textarea id="mineText" class="inp" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:18px;margin-top:8px" placeholder="homework = การบ้าน&#10;hang out = ไปเที่ยวเล่น | We hang out on Sundays.">${esc(V.text||'')}</textarea>
+ <p class="note">อังกฤษ = ไทย ถ้ามีประโยคตัวอย่างให้ใส่หลังเครื่องหมาย | วางหลายบรรทัดพร้อมกันได้</p>
+ <button class="cta" data-act="mineAdd">เพิ่มคำ</button>
+ ${V.msg?`<p role="status" style="margin:10px 0 0">${esc(V.msg)}</p>`:''}</div>
+ ${list.length?`<div class="row" style="margin:14px 0"><button class="cta" data-act="learn" data-t="mine">เรียนด้วยบัตรคำ</button><button class="cta soft" data-act="quizTopic" data-t="mine">แบบทดสอบ</button></div>
+ <ul class="wlist">${list.map(w=>{const[l,c]=level(w.id),ask=V.del===w.id;return `<li>${spk(w.en)}<span class="w"><b lang="en">${esc(w.en)}</b><span>${esc(w.th)}</span>${w.ex?`<span class="ex" lang="en">${esc(w.ex)}</span>`:''}</span>${ask?'':`<span class="lv ${c}">${l}</span>`}<button class="${ask?'danger':'back'}" data-act="mineDel" data-id="${esc(w.id)}" aria-label="${ask?'ยืนยันลบ':'ลบ'} ${esc(w.en)}">${ask?'ยืนยันลบ':'ลบ'}</button></li>`}).join('')}</ul>`:''}
+ </div>`;
+}
+// The example sentence with its sound and Thai. Words the learner added may have none.
+const exLine=w=>w.ex?`<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${esc(w.exth)}</em></p>`:'';
 /* all words, searchable */
-function wordRow(w){const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${ipa(w)} ${esc(w.pos)}</small><span>${esc(w.th)}</span><span class="ex"><span lang="en">${esc(w.ex)}</span> · ${esc(w.exth)}</span></span><span class="lv ${c}">${l}</span></li>`}
+function wordRow(w){const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${ipa(w)} ${esc(w.pos)}</small><span>${esc(w.th)}</span>${w.ex?`<span class="ex"><span lang="en">${esc(w.ex)}</span>${w.exth?' · '+esc(w.exth):''}</span>`:''}</span><span class="lv ${c}">${l}</span></li>`}
 function wordMatches(q){
  q=q.trim().toLowerCase();if(!q)return W;
  return W.filter(w=>w.en.toLowerCase().includes(q)||w.th.includes(q)||w.ex.toLowerCase().includes(q));
@@ -290,6 +334,7 @@ function words(){
  return `<div class="panel">
  <h1 style="font-size:34px">คำศัพท์ทั้งหมด</h1>
  <label for="wsearch" class="note" style="font-size:15px">ค้นหาคำอังกฤษหรือความหมายภาษาไทย</label>
+ <div class="row" style="float:none;margin:10px 0"><button class="cta soft" data-act="mineOpen">${S.mine&&S.mine.length?`คำของฉัน (${S.mine.length})`:'เพิ่มคำของฉันเอง'}</button></div>
  <input id="wsearch" class="inp" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="เช่น hungry หรือ หิว" value="${esc(V.q||'')}" style="margin-top:6px">
  <p class="note" id="wcount" role="status" style="font-size:14px">${list.length} คำ</p>
  <ul class="wlist" id="wlist">${list.map(wordRow).join('')}</ul>
@@ -424,7 +469,7 @@ function numCheck(ok){
 }
 /* Finding the right level: four questions for each level, going up while three or more are right. */
 function placeSet(lv){
- const inLv=w=>TOPICS.find(t=>t.id===w.t).lv===lv;
+ const inLv=w=>topicOf(w.t).lv===lv;
  const words=shuffle(W.filter(inLv)).slice(0,2).map(w=>({w,opts:pickOpts(w,'th'),ans:w.th}));
  const gram=shuffle(GRAMMAR.filter(g=>g.lv===lv)).slice(0,2).map(g=>{const q=g.qs[Math.random()*g.qs.length|0];return {q:q[0],opts:shuffle(q[1]),ans:q[2]}});
  return shuffle([...words,...gram]);
@@ -459,7 +504,7 @@ function flash(){
  <div class="flash" data-act="flip">
   ${th1&&!V.shown?`<div class="thq">${esc(w.th)}</div><div class="pos">${esc(w.pos)}</div>`:`${spk(w.en)}
   <div class="en">${esc(w.en)}</div><div class="pos">${ipa(w)} ${esc(w.pos)}</div>`}
-  ${V.shown?`<div class="reveal" tabindex="-1"><div class="th">${esc(w.th)}</div><p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex,'spk')}<em>${esc(w.exth)}</em></p></div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
+  ${V.shown?`<div class="reveal" tabindex="-1"><div class="th">${esc(w.th)}</div>${exLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
  </div>
  ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">${th1?'ดูคำตอบ':'ดูคำแปล'}</button></div>`}
  <div class="row fopts"><button class="back spkonly" data-act="flashOpt" data-k="auto" aria-pressed="${!!S.auto}">อ่านคำให้ฟังเอง</button><button class="back" data-act="flashOpt" data-k="rev" aria-pressed="${!!S.rev}">ถามจากไทยเป็นอังกฤษ</button></div>
@@ -483,6 +528,7 @@ function pickOpts(w,key){
  return shuffle(d.concat(w)).map(x=>x[key]);
 }
 function startQuiz(pool,type,label){
+ if(type==='dict')pool=pool.filter(w=>w.ex);
  if(!pool.length)pool=W.filter(w=>w.t==='basic');
  // Words that are due, new or often missed come up more often.
  const weight=w=>{const s=S.words[w.id];if(!s)return 3;return 1+(5-s.box)+(s.due<=today()?4:0)+Math.min(s.x,4)};
@@ -506,7 +552,7 @@ function quiz(){
  if(q.ty==='spell')body=`<div class="label">พิมพ์คำภาษาอังกฤษ</div><div class="thq">${esc(w.th)}</div><div class="note" style="font-size:15px">ขึ้นต้นด้วย "${esc(w.en[0])}" · ${w.en.replace(/[^ ]/g,'_ ').trim()}</div>
   <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์คำตอบ" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
  const opts=q.opts?`<div class="opts">${q.opts.map((o,i)=>{let c='';if(V.answered){if(o===(q.ty==='en2th'?w.th:w.en))c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="ans" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>`:'';
- const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${V.ok?'':wrongNote(q,w)}${q.ty==='dict'&&V.typed?`<span class="note">คุณพิมพ์ตรง ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>`:''}${V.ok||q.ty==='dict'?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${esc(w.exth)}</em></p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
+ const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${V.ok?'':wrongNote(q,w)}${q.ty==='dict'&&V.typed?`<span class="note">คุณพิมพ์ตรง ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>`:''}${V.ok||q.ty==='dict'?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}${exLine(w)}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.qs.length}</span></div>
  <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
@@ -540,7 +586,7 @@ const norm=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
 
 /* sentence builder */
 function startSent(pool,label){
- const ok=shuffle(pool.filter(w=>w.ex.split(' ').length<=9));
+ const ok=shuffle(pool.filter(w=>w.ex&&w.ex.split(' ').length>=3&&w.ex.split(' ').length<=9));
  const rounds=ok.slice(0,5).map(w=>{const tok=w.ex.split(' ');let sh=shuffle(tok.map((t,i)=>({t,i})));let g=0;while(sh.every((x,i)=>x.t===tok[i])&&g++<10)sh=shuffle(sh);return {ex:w.ex,exth:w.exth,tok,bank:sh,ans:[]}});
  V={view:'sent',rounds,i:0,score:0,label,checked:false};render();
 }
@@ -562,7 +608,7 @@ function sent(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 let rec=null;
 function startSpeak(pool,label){
- const p=shuffle(pool),items=p.slice(0,4).map(w=>({id:w.id,kind:'word'})).concat(p.slice(4,8).map(w=>({id:w.id,kind:'sent'})));
+ const p=shuffle(pool),items=p.slice(0,4).map(w=>({id:w.id,kind:'word'})).concat(p.slice(4).filter(w=>w.ex).slice(0,4).map(w=>({id:w.id,kind:'sent'})));
  V={view:'speak',items,i:0,score:0,tries:0,heard:'',state:'idle',label};render();
 }
 function speakTarget(it){const w=byId[it.id];return it.kind==='word'?w.en:w.ex}
@@ -735,7 +781,7 @@ function nextGrammar(){return fromLevel(GRAMMAR).find(g=>(S.gram[g.id]||0)<g.qs.
 function learnTopic(t){
  const all=W.filter(w=>w.t===t);
  const list=all.filter(w=>!seen(w.id)).concat(all.filter(w=>seen(w.id)&&S.words[w.id].due<=today()),shuffle(all.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,10);
- const tp=TOPICS.find(x=>x.id===t);
+ const tp=topicOf(t);
  startFlash(list,'บัตรคำ · '+tp.th);V.topic=t;
 }
 function learnedPool(){const p=W.filter(w=>seen(w.id));return p.length>=4?p:W.filter(w=>w.t==='basic')}
@@ -768,14 +814,14 @@ const A={
  startReview(){startFlash(shuffle(due()).slice(0,20),'ทบทวนคำที่ถึงกำหนด')},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
  quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์'}[ty]];startQuiz(...lastQuiz)},
- quizTopic(el){const t=el.dataset.t;lastQuiz=[W.filter(w=>w.t===t),null,'แบบทดสอบ · '+TOPICS.find(x=>x.id===t).th];startQuiz(...lastQuiz)},
+ quizTopic(el){const t=el.dataset.t;lastQuiz=[W.filter(w=>w.t===t),null,'แบบทดสอบ · '+topicOf(t).th];startQuiz(...lastQuiz)},
  quizReview(){lastQuiz=[due(),null,'แบบทดสอบจากคำที่ถึงกำหนด'];startQuiz(...lastQuiz)},
  quizList(){lastQuiz=[[...new Set(V.list)].map(id=>byId[id]),null,'แบบทดสอบจากคำชุดนี้'];startQuiz(...lastQuiz)},
  quizAgain(){lastQuiz?startQuiz(...lastQuiz):A.quizAll()},
  ans(el){const q=V.qs[V.i],w=byId[q.id];V.pick=q.opts[+el.dataset.i];answer(V.pick===(q.ty==='en2th'?w.th:w.en))},
  skip(){V.typed='';answer(false)},
  next(){if(++V.i>=V.qs.length){V.finished=true;mark('w');persist()}V.answered=false;V.typed='';V.pick=null;render();const q=V.qs[V.i];if(!V.finished)playQ(q)},
- sentence(el){const t=el.dataset.t;lastSent=[t?W.filter(w=>w.t===t):learnedPool(),t?'เรียงประโยค · '+TOPICS.find(x=>x.id===t).th:'เรียงประโยค'];startSent(...lastSent)},
+ sentence(el){const t=el.dataset.t;lastSent=[t?W.filter(w=>w.t===t):learnedPool(),t?'เรียงประโยค · '+topicOf(t).th:'เรียงประโยค'];startSent(...lastSent)},
  sentAgain(){startSent(...lastSent)},
  dlgSent(el){const d=DIALOGUES.find(x=>x.id===el.dataset.d);if(!d)return;lastSent=[d.lines.map(l=>({ex:l[1],exth:l[2]})),'เรียงประโยค · '+d.th];startSent(...lastSent)},
  pickTile(el){const r=V.rounds[V.i];r.ans.push(r.bank.splice(+el.dataset.i,1)[0]);rerender()},
@@ -787,6 +833,18 @@ const A={
  listen(){const it=V.items[V.i];hear(speakTarget(it),it.kind,ok=>grade(it.id,ok?2:1))},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
+ mineOpen(){leave();V={view:'mine'};render()},
+ mineAdd(){
+  const t=document.getElementById('mineText').value,r=parseMine(t);
+  if(!t.trim())return;
+  if(r.add.length){S.mine=(S.mine||[]).concat(r.add);syncMine();persist()}
+  V.text=r.bad.join('\n');V.del=null;
+  V.msg=[r.add.length?`เพิ่มแล้ว ${r.add.length} คำ`:'',r.dup.length?`มีอยู่แล้ว: ${r.dup.join(', ')}`:'',r.bad.length?`อ่านไม่ออก ${r.bad.length} บรรทัด ลองพิมพ์แบบ อังกฤษ = ไทย`:''].filter(Boolean).join(' · ');
+  rerender()},
+ mineDel(el){
+  const id=el.dataset.id;V.msg='';
+  if(V.del!==id){V.del=id;V.text=document.getElementById('mineText').value;rerender();return}
+  S.mine=S.mine.filter(m=>mineId(m.en)!==id);delete S.words[id];V.del=null;syncMine();persist();rerender()},
  theme(el){S.theme=el.dataset.s;applyTheme();persist();rerender()},
  setLevel(el){S.lv=el.dataset.lv;persist();rerender()},
  textSize(el){S.big=+el.dataset.s;applySize();persist();rerender()},
@@ -801,7 +859,7 @@ const A={
  gramNext(){const g=curG();V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;if(!V.mix)S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);mark('g');persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่');V.daily=true},
  dlgOpen(el){V={view:'dlg',d:el.dataset.d,mode:'read',i:0,score:0};render()},
- topicPlay(el){sayAll(W.filter(w=>w.t===el.dataset.t).flatMap(w=>[['A',w.en+'.'],['B',w.ex]]))},
+ topicPlay(el){sayAll(W.filter(w=>w.t===el.dataset.t).flatMap(w=>[['A',w.en+'.'],['B',w.ex]]).filter(l=>l[1]))},
  stopSay(){stopSay()},
  dlgPlay(){sayAll(DIALOGUES.find(x=>x.id===V.d).lines)},
  dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.order=dlgOrder(d,bPos(d)[0]);render()},
@@ -830,7 +888,7 @@ const A={
  restoreText(){const t=document.getElementById('restoreText').value.trim();let o=null;try{o=JSON.parse(t)}catch(e){try{o=JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e2){}}restoreFrom(o)},
  askReset(){V.confirmReset=true;rerender()},
  noReset(){V.confirmReset=false;rerender()},
- doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem','theme'])if(k in old)S[k]=old[k];persist();V={view:'settings',msg:'ล้างความคืบหน้าแล้ว'};render()}
+ doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem','theme'])if(k in old)S[k]=old[k];syncMine();persist();V={view:'settings',msg:'ล้างความคืบหน้าแล้ว'};render()}
 };
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
@@ -839,7 +897,7 @@ document.addEventListener('click',e=>{
 function restoreFrom(o){
  const c=clean(o);
  if(!c||(!Object.keys(c.words).length&&!c.xp)){V.msg='อ่านข้อมูลสำรองไม่ได้ ลองตรวจว่าคัดลอกมาครบ';rerender();return}
- S=c;persist();V={view:'settings',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
+ S=c;syncMine();persist();V={view:'settings',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
 }
 document.addEventListener('click',e=>{const s=e.target.closest('.lvl>summary');if(s)openLv[s.parentNode.dataset.lv]=!s.parentNode.open});
 document.addEventListener('input',e=>{
@@ -878,7 +936,7 @@ function leave(){try{rec&&rec.abort()}catch(e){}if(reading)stopSay()}
 function goBack(){
  if(V.view==='home')return false;
  leave();
- const up={gram:'glist',dlg:'dlist',read:'rlist',settings:'stats'}[V.view];
+ const up={gram:'glist',dlg:'dlist',read:'rlist',settings:'stats',mine:'words'}[V.view];
  V=up?{view:up}:V.topic&&V.view!=='topic'?{view:'topic',topic:V.topic}:{view:'home'};
  render();return true;
 }
@@ -905,13 +963,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!=
 // The same app open in another tab saved something newer: use it, so neither tab overwrites the other.
 addEventListener('storage',e=>{
  if(e.key!==KEY||!e.newValue)return;
- try{const o=clean(JSON.parse(e.newValue));if(o&&o.updated>S.updated){S=o;refresh()}}catch(x){}
+ try{const o=clean(JSON.parse(e.newValue));if(o&&o.updated>S.updated){S=o;syncMine();refresh()}}catch(x){}
 });
 /* keep place across a new version */
 const hot=window.claude&&window.claude.hot;
 function start(d){
  if(d&&d.view&&['home','topic','review','stats'].includes(d.view))V={view:d.view,topic:d.topic};
- if(V.view==='topic'&&!TOPICS.some(t=>t.id===V.topic))V={view:'home'};
+ if(V.view==='topic'&&V.topic!=='mine'&&!TOPICS.some(t=>t.id===V.topic))V={view:'home'};
  // Shortcuts on the app's icon open straight into an activity: ?go=review, ?go=daily or a page name.
  const go=useHistory?new URLSearchParams(location.search).get('go'):null;
  if(go){
