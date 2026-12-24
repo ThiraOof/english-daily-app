@@ -1059,3 +1059,17 @@ test('typed and spoken answers: short forms, digits and British spelling count a
   t.d.querySelector('form[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
   assert.match(t.text(), /ถูกต้อง \+10 XP/);
 });
+
+test('own words can be copied as a list that can be pasted back', async () => {
+  const mine = [{ en: 'hang out', th: 'ไปเที่ยวเล่น', ex: 'We hang out on Sundays.' }, { en: 'cozy', th: 'อบอุ่นสบาย', ex: '' }];
+  const t = load({ saved: { xp: 0, days: {}, words: {}, mine, updated: 1 }, query: '?go=mine' });
+  let copied = '';
+  Object.defineProperty(t.w.navigator, 'clipboard', { value: { writeText: async x => { copied = x; } }, configurable: true });
+  t.click('[data-act=mineCopy]');
+  await until(() => copied);
+  assert.strictEqual(copied, 'hang out = ไปเที่ยวเล่น | We hang out on Sundays.\ncozy = อบอุ่นสบาย');
+  const u = load({ query: '?go=mine' });
+  u.d.getElementById('mineText').value = copied;
+  u.click('[data-act=mineAdd]');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(u.app.S.mine)), mine);
+});

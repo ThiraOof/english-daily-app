@@ -383,7 +383,7 @@ function mine(){
  <p class="note">อังกฤษ = ไทย ถ้ามีประโยคตัวอย่างให้ใส่หลังเครื่องหมาย | วางหลายบรรทัดพร้อมกันได้</p>
  <button class="cta" data-act="mineAdd">เพิ่มคำ</button>
  ${V.msg?`<p role="status" style="margin:10px 0 0">${esc(V.msg)}</p>`:''}</div>
- ${list.length?`<div class="row" style="margin:14px 0"><button class="cta" data-act="learn" data-t="mine">เรียนด้วยบัตรคำ</button><button class="cta soft" data-act="quizTopic" data-t="mine">แบบทดสอบ</button></div>
+ ${list.length?`<div class="row" style="margin:14px 0"><button class="cta" data-act="learn" data-t="mine">เรียนด้วยบัตรคำ</button><button class="cta soft" data-act="quizTopic" data-t="mine">แบบทดสอบ</button><button class="back" data-act="mineCopy">คัดลอกรายการทั้งหมด</button></div>
  <ul class="wlist">${list.map(w=>{const[l,c]=level(w.id),ask=V.del===w.id;return `<li>${spk(w.en)}<span class="w"><b lang="en">${esc(w.en)}</b><span>${esc(w.th)}</span>${w.ex?`<span class="ex" lang="en">${esc(w.ex)}</span>`:''}</span>${ask?'':`<span class="lv ${c}">${l}</span>`}<button class="${ask?'danger':'back'}" data-act="mineDel" data-id="${esc(w.id)}" aria-label="${ask?'ยืนยันลบ':'ลบ'} ${esc(w.en)}">${ask?'ยืนยันลบ':'ลบ'}</button></li>`}).join('')}</ul>`:''}
  </div>`;
 }
@@ -1007,6 +1007,8 @@ const A={
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
  wordFilter(el){V.f=el.dataset.s;V.q=document.getElementById('wsearch').value;rerender()},
+ // The list in the same form it is typed in, to send to a friend or paste back later.
+ async mineCopy(){const t=S.mine.map(m=>m.en+' = '+m.th+(m.ex?' | '+m.ex:'')).join('\n');try{await navigator.clipboard.writeText(t);V.msg='คัดลอกแล้ว '+S.mine.length+' คำ วางส่งให้เพื่อนหรือเก็บในโน้ตได้'}catch(e){V.msg='คัดลอกไม่ได้ในเบราว์เซอร์นี้'}rerender()},
  mineOpen(){leave();V={view:'mine'};render()},
  mineAdd(){
   const t=document.getElementById('mineText').value,r=parseMine(t);
@@ -1160,7 +1162,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist'].includes(go))V={view:go};
+  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine'].includes(go))V={view:go};
  }
  render();
 }
