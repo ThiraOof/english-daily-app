@@ -1044,7 +1044,7 @@ test('a page that did not load completely offers to try again', async () => {
 
 test('the plan changes from day to day and every version of it works', () => {
   const day = 864e5, base = Date.now(), seen = new Set();
-  for (let n = 0; n < 60; n++) {
+  for (let n = 0; n < 70; n++) {
     const t = load({ saved: { xp: 5, days: {}, words: { hello: { box: 1, due: 99999, r: 1, x: 0 } }, gram: { be: 4, pron: 4, plural: 4, this: 4 }, updated: 1 }, now: base + n * day });
     const rows = [...t.d.querySelectorAll('.plan li')];
     assert.strictEqual(rows.length, 3);
@@ -1054,7 +1054,7 @@ test('the plan changes from day to day and every version of it works', () => {
     assert.notStrictEqual(t.app.V.view, 'home');
     assert.deepStrictEqual(t.errors, []);
   }
-  for (const x of ['mixed', 'lesson', 'อ่านเรื่องสั้น', 'บทสนทนา', 'จุดที่คนไทยมักผิด', 'กริยา 3 ช่อง', 'แยกเสียงที่คล้ายกัน', 'ฟังจับใจความ', 'เน้นเสียงพยางค์ไหน', 'ฟังตัวเลข']) assert.ok(seen.has(x), x + ' never came up');
+  for (const x of ['mixed', 'lesson', 'อ่านเรื่องสั้น', 'บทสนทนา', 'จุดที่คนไทยมักผิด', 'กริยา 3 ช่อง', 'แยกเสียงที่คล้ายกัน', 'ฟังจับใจความ', 'เน้นเสียงพยางค์ไหน', 'ฟังตัวเลข', 'โครงประโยคใช้บ่อย', 'คำตรงข้าม', 'ฟังแล้วจดตามที่สะกด']) assert.ok(seen.has(x), x + ' never came up');
 });
 
 test('typed and spoken answers: short forms, digits and British spelling count as right', () => {
@@ -1801,4 +1801,22 @@ test('every example sentence really uses its word, and no two words share one', 
     assert.ok(!seen[w.ex], w.en + ' and ' + seen[w.ex] + ': ' + w.ex);
     seen[w.ex] = w.en;
   }
+});
+
+test('searching also finds the lesson that explains it', () => {
+  const t = load();
+  t.click('#tabs [data-v=words]');
+  const s = t.d.getElementById('wsearch'), box = () => t.d.getElementById('wles').textContent;
+  const type = q => { s.value = q; s.dispatchEvent(new t.w.Event('input', { bubbles: true })); };
+  assert.strictEqual(box(), '');
+  type('passive');
+  assert.match(box(), /Passive voice/);
+  type('(');
+  type('ที่สุด');
+  assert.match(box(), /Superlatives/);
+  type('used to');
+  assert.match(box(), /Used to/);
+  t.click('#wles [data-act=gramOpen]');
+  assert.strictEqual(t.app.V.view, 'gram');
+  assert.deepStrictEqual(t.errors, []);
 });

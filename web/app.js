@@ -314,16 +314,17 @@ function home(){
 /* Today's plan: words, one grammar lesson, one story or conversation. S.plan keeps what is done today. */
 function mark(kind){const k=dayKey(today());if(!S.plan||S.plan.k!==k)S.plan={k};S.plan[kind]=1}
 const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
-// Over five days the third step is two stories, a conversation, a sentence pattern and one of the short drills, so they are not forgotten.
+// Over ten days the third step is three stories, two conversations, two sentence patterns and three of the short drills, so they are not forgotten.
 function shortDrill(){
  if(slips().length>=8)return{t:'แก้ข้อที่เคยตอบผิด',s:'10 ข้อ',b:'data-act="slipStart"'};
  const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'},{t:'เลือกรูปของคำ',s:'8 ข้อ',b:'data-act="famStart"'},{t:'คำตรงข้าม',s:'10 ข้อ',b:'data-act="oppStart"'},{t:'เขียนวันละนิด',s:'2 ถึง 3 ประโยค',b:'data-act="diaryOpen"'}];
  if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'},{t:'เน้นเสียงพยางค์ไหน',s:'8 ข้อ',b:'data-act="stressStart"'},{t:'ฟังแล้วจดตามที่สะกด',s:'10 ข้อ',b:'data-act="abcStart"'},{t:'ฟังตัวเลข',s:'10 ข้อ',b:'data-act="numsStart"'},{t:'เสียงท้าย -ed และ -s',s:'10 ข้อ',b:'data-act="endsStart"'});
- return list[(today()/5|0)%list.length];
+ const w=today()/5|0; // which turn this is, counting both kinds of drill day
+ return list[(w+(w/2|0)+(today()%5===3?1:0))%list.length];
 }
 function plan(){
  const n=due().length,g=nextGrammar(),r=fromLevel(READINGS).find(x=>S.read[x.id]===undefined),c=fromLevel(DIALOGUES).find(x=>S.dlg[x.id]===undefined),pt=fromLevel(PATTERNS).find(x=>(S.pat||{})[x.id]===undefined);
- const day=today()%5,story=r&&(day%3===0||!c),drill=day===2&&shortDrill();
+ const day=today()%5,story=r&&(day%3===0||!c),drill=(day===2||day===3&&(today()/5|0)%2===1)&&shortDrill();
  const mixed=!g||today()%4===3&&Object.keys(S.gram).length>=4; // every fourth day goes back over old grammar
  return [
   {k:'w',t:'คำศัพท์',s:n?`ทบทวน ${n} คำที่ถึงกำหนดและคำใหม่`:'เรียนคำใหม่และทบทวน',b:'data-act="daily"'},
@@ -478,17 +479,25 @@ function foundLines(q){
  const all=PHRASES.flatMap(g=>g.lines.filter(hit).map(l=>[...l,g])),a=all.slice(0,5);if(!a.length)return '';
  return `<h2 style="margin-top:26px">ประโยคพร้อมใช้ที่ตรงกัน</h2><ul class="wlist">${a.map(([en,th,g])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span><button class="back" data-act="phrOpen" data-p="${g.id}" aria-label="เปิดหมวด ${esc(g.th)}">${esc(g.th)}</button></li>`).join('')}</ul>`;
 }
+// Lessons that explain what was typed: "since", "passive" or "ที่สุด". Titles count first, then what the lesson says.
+function foundLessons(q){
+ q=q.trim().toLowerCase();if(q.length<2)return '';
+ const thai=/[\u0E00-\u0E7F]/.test(q),rx=thai?null:new RegExp('(^|[^a-z])'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![a-z])'),hit=s=>thai?s.includes(q):rx.test(s.toLowerCase());
+ const all=GRAMMAR.map(g=>({en:g.en,th:g.th,more:g.points.map(p=>p[0]).join(' '),b:`data-act="gramOpen" data-g="${g.id}"`,k:'ไวยากรณ์'})).concat(PATTERNS.map(p=>({en:p.en,th:p.th,more:p.note,b:`data-act="patOpen" data-p="${p.id}"`,k:'โครงประโยค'})));
+ const top=all.filter(x=>hit(x.en+' '+x.th)),a=top.concat(all.filter(x=>!top.includes(x)&&hit(x.more))).slice(0,4);if(!a.length)return '';
+ return `<h2 style="margin-top:26px">บทเรียนที่ตรงกัน</h2><ul class="wlist">${a.map(x=>`<li><span class="w"><b lang="en">${esc(x.en)}</b><span>${esc(x.th)}</span></span><button class="back" ${x.b} aria-label="เปิดบทเรียน ${esc(x.th)}">${x.k}</button></li>`).join('')}</ul>`;
+}
 const PAGE=60,rowsHtml=l=>l.slice(0,V.n||PAGE).map(wordRow).join(''),moreHtml=l=>l.length>(V.n||PAGE)?`<button class="cta soft" data-act="wordMore">แสดงเพิ่ม (เหลือ ${l.length-(V.n||PAGE)} คำ)</button>`:'';
 function words(){
  const list=wordMatches(V.q||''),st=[['','ทั้งหมด'],['l0','ยังไม่เรียน'],['l1','กำลังจำ'],['l2','จำแม่นแล้ว']];
  return `<div class="panel">
  <h1 style="font-size:34px">คำศัพท์ทั้งหมด</h1>
  <div class="row" style="float:none;margin:10px 0"><button class="cta soft" data-act="mineOpen">${S.mine&&S.mine.length?`คำของฉัน (${S.mine.length})`:'เพิ่มคำของฉันเอง'}</button></div>
- <label for="wsearch" class="note" style="font-size:15px">ค้นหาคำอังกฤษหรือความหมายภาษาไทย</label>
+ <label for="wsearch" class="note" style="font-size:15px">ค้นหาคำอังกฤษ ความหมายไทย หรือเรื่องไวยากรณ์</label>
  <input id="wsearch" class="inp" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="เช่น hungry หรือ หิว" value="${esc(V.q||'')}" style="margin-top:6px">
  <div class="seg" role="group" aria-label="กรองตามสถานะ">${st.map(([v,l])=>`<button data-act="wordFilter" data-s="${v}" aria-pressed="${(V.f||'')===v}">${l}</button>`).join('')}</div>
  <p class="note" id="wcount" role="status" style="font-size:14px">${list.length} คำ</p>
- <ul class="wlist" id="wlist">${rowsHtml(list)}</ul><div class="row" id="wmore" style="margin-top:12px">${moreHtml(list)}</div><div id="wphr">${foundLines(V.q||'')}</div>
+ <ul class="wlist" id="wlist">${rowsHtml(list)}</ul><div class="row" id="wmore" style="margin-top:12px">${moreHtml(list)}</div><div id="wles">${foundLessons(V.q||'')}</div><div id="wphr">${foundLines(V.q||'')}</div>
  </div>`;
 }
 function nextDueText(){
@@ -1487,7 +1496,7 @@ document.addEventListener('input',e=>{
  if(e.target.id==='diaryText'){V.text=e.target.value;diaryDraft={p:V.p,text:V.text};return}
  if(e.target.id!=='wsearch')return;
  V.q=e.target.value;V.n=0;const list=wordMatches(V.q);
- document.getElementById('wlist').innerHTML=rowsHtml(list);document.getElementById('wmore').innerHTML=moreHtml(list);document.getElementById('wphr').innerHTML=foundLines(V.q||'');
+ document.getElementById('wlist').innerHTML=rowsHtml(list);document.getElementById('wmore').innerHTML=moreHtml(list);document.getElementById('wles').innerHTML=foundLessons(V.q||'');document.getElementById('wphr').innerHTML=foundLines(V.q||'');
  document.getElementById('wcount').textContent=list.length?list.length+' คำ':'ไม่พบคำนี้ ลองพิมพ์คำอื่น';
  markLang();
 });
