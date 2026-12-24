@@ -63,6 +63,7 @@ function clean(o){
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('diary' in f)f.diary=cleanDiary(f.diary);
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
+ if('exam' in f){const m={};if(f.exam&&typeof f.exam==='object')for(const l of LEVELS){const e=f.exam[l.id];if(e&&+e.s>=0)m[l.id]={s:Math.min(EXAM_N,+e.s|0),d:e.d|0}}f.exam=m}
  if('bak' in f)f.bak=f.bak|0;
  if('set' in f&&!SETS.includes(f.set))delete f.set;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
@@ -220,7 +221,7 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 const app=document.getElementById('app');
 let V={view:'home'};
 let shownDay=today();
-const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow'].includes(V.view)&&!V.finished||V.view==='diary'&&!V.done&&!!V.text;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow','exam'].includes(V.view)&&!V.finished||V.view==='diary'&&!V.done&&!!V.text;
 
 function setTabs(){
  const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
@@ -233,7 +234,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,shadow,diary,phrases}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -367,6 +368,7 @@ function homeModes(){
   ['เขียนและทดสอบ',true,'เขียน','เขียนประโยค','ดูคำแปล แล้วพิมพ์ทั้งประโยคเป็นอังกฤษ',quiz('write')],
   ['เขียนและทดสอบ',true,'วันนี้','เขียนวันละนิด',`หัวข้อสั้นๆ พร้อมวลีช่วยเริ่ม แล้วเทียบกับตัวอย่าง${S.diary&&S.diary.length?` เขียนแล้ว ${S.diary.length} ครั้ง`:''}`,'data-act="diaryOpen"'],
   ['เขียนและทดสอบ',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
+  ['เขียนและทดสอบ',true,'สอบ','สอบจบระดับ',`${EXAM_N} ข้อ คำศัพท์ ไวยากรณ์ ฟัง และอ่าน ของระดับ ${S.lv||'A1'}`,'data-act="examStart"'],
   ['เขียนและทดสอบ',true,'10','แบบทดสอบรวม','10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว','data-act="quizAll"']].filter(m=>m[1]);
  return `<section><div class="wrap"><h2>แบบฝึก</h2>${[...new Set(list.map(m=>m[0]))].map(g=>`<h3 class="grp">${g}</h3>${modeCards(list.filter(m=>m[0]===g),g)}`).join('')}</div></section>`;
 }
@@ -476,6 +478,7 @@ function badges(){
   ['30 วันติด','ฝึกต่อเนื่อง 30 วัน',bs>=30],
   ['นักอ่าน',`อ่านครบ ${READINGS.length} เรื่อง`,READINGS.every(r=>S.read[r.id]!==undefined)],
   ['คุยเก่ง',`ฝึกครบ ${DIALOGUES.length} บทสนทนา`,DIALOGUES.every(d=>S.dlg[d.id]!==undefined)],
+  ...LEVELS.map(l=>['ผ่าน '+l.id,`สอบจบระดับ ${l.id} ได้ ${EXAM_PASS} ข้อขึ้นไป`,!!(S.exam&&S.exam[l.id]&&S.exam[l.id].s>=EXAM_PASS)]),
   ['ไวยากรณ์ครบ','ได้คะแนนเต็มทุกบทไวยากรณ์',gramAll]];
  // A badge once earned stays, even when new lessons make the course longer.
  for(const b of all)if(S.got&&S.got[b[0]])b[2]=true;
@@ -496,7 +499,7 @@ function levelParts(lv){
 function levelBox(){
  const at=Math.max(0,LEVELS.findIndex(l=>l.id===(S.lv||'A1'))),next=LEVELS[at+1],[,done,all]=levelParts(LEVELS[at].id).parts[0],days=Math.ceil((all-done)/setSize());
  return `<div class="box"><b>เส้นทางตามระดับ</b> <span class="note">ตอนนี้เรียนระดับ ${LEVELS[at].id}</span>
- <ul class="tprog lvprog">${LEVELS.map(l=>{const p=levelParts(l.id);return `<li><span><span class="lvb">${l.id}</span> ${esc(l.th)}</span><span class="bar"><b style="width:${p.pct}%"></b></span><span class="note">${p.pct}%</span><small>${p.parts.map(x=>`${x[0]} ${x[1]}/${x[2]}`).join(' · ')}</small></li>`}).join('')}</ul>
+ <ul class="tprog lvprog">${LEVELS.map(l=>{const p=levelParts(l.id);return `<li><span><span class="lvb">${l.id}</span> ${esc(l.th)}</span><span class="bar"><b style="width:${p.pct}%"></b></span><span class="note">${p.pct}%</span><small>${p.parts.map(x=>`${x[0]} ${x[1]}/${x[2]}`).join(' · ')}</small><button class="back" data-act="examStart" data-lv="${l.id}">สอบจบระดับ ${l.id}${S.exam&&S.exam[l.id]?` · ดีที่สุด ${S.exam[l.id].s}/${EXAM_N}`:''}</button></li>`}).join('')}</ul>
  ${days>1?`<p class="note" style="margin-top:10px">เหลือคำใหม่ระดับ ${LEVELS[at].id} อีก ${all-done} คำ ถ้าเรียนคำใหม่วันละ ${setSize()} คำ จะครบในประมาณ ${days} วัน</p>`:''}
  ${next&&levelParts(LEVELS[at].id).pct>=80?`<div class="row" style="margin-top:12px"><button class="cta" data-act="setLevel" data-lv="${next.id}">ไประดับ ${next.id} ${esc(next.th)}</button></div>`:''}</div>`;
 }
@@ -695,6 +698,35 @@ function place(){
  ${q.w?`<div class="en">${esc(q.w.en)}</div>`:`<div class="thq" lang="en" style="font-family:Prompt,sans-serif">${esc(q.q).replace('___','<span class="blank">_____</span>')}</div>`}
  <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-act="placeAns" data-i="${i}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>
  <div class="row" style="margin-top:14px"><button class="back" data-act="placeAns" data-i="-1">ไม่แน่ใจ</button></div></div></div>`;
+}
+/* A test at the end of a level: twenty questions on everything in it, answers shown only at the end. */
+const EXAM_N=20,EXAM_PASS=16,PARTS={w:'คำศัพท์',g:'ไวยากรณ์',r:'ตอบในบทสนทนา',l:'ฟัง',s:'อ่าน'};
+function examSet(lv){
+ const inLv=x=>x.lv===lv,one=a=>a[Math.random()*a.length|0],words=shuffle(CORE.filter(w=>topicOf(w.t).lv===lv)),st=one(READINGS.filter(inLv));
+ const wq=words.slice(0,6).map((w,i)=>i%2?{p:'w',w,ask:'คำไหนแปลว่า',big:w.th,opts:pickOpts(w,'en'),ans:w.en,en:1}:{p:'w',w,ask:'คำนี้แปลว่าอะไร',big:w.en,bigEn:1,opts:pickOpts(w,'th'),ans:w.th});
+ const gq=shuffle(GRAMMAR.filter(inLv)).slice(0,5).map(g=>{const q=one(allQs(g));return{p:'g',ask:'เลือกคำที่เติมในช่องว่างได้ถูกต้อง',big:q[0],bigEn:1,opts:shuffle(q[1]),ans:q[2],why:q[3],en:1}});
+ const rq=shuffle(DIALOGUES.filter(inLv)).slice(0,3).map(d=>{const at=one(bPos(d).filter(i=>i>0));return{p:'r',ask:'ควรตอบว่าอะไร',big:d.lines[at-1][1],bigEn:1,opts:dlgOrder(d,at),ans:d.lines[at][1],en:1}});
+ const pool=words.filter(w=>w.ex&&w.exth),lq=pool.slice(6,9).map((w,i)=>({p:canSpeak()?'l':'r',ask:canSpeak()?'ฟังประโยค แล้วเลือกความหมาย':'ประโยคนี้แปลว่าอะไร',say:canSpeak()?w.ex:'',big:canSpeak()?'':w.ex,bigEn:1,opts:shuffle([w.exth,pool[9+i*2].exth,pool[10+i*2].exth]),ans:w.exth,line:w.ex}));
+ const sq=st.qs.map(q=>({p:'s',ask:'อ่านเรื่อง แล้วตอบคำถาม',story:st.id,big:q[0],bigEn:1,opts:shuffle(q[1]),ans:q[2],why:q[3],en:1}));
+ return[...wq,...gq,...rq,...lq,...sq];
+}
+function exam(){
+ const n=V.qs.length;
+ if(V.finished){
+  const pass=V.ok>=EXAM_PASS,next=LEVELS[LEVELS.findIndex(l=>l.id===V.lv)+1],bad=V.qs.filter(q=>q.got!==q.ans);
+  const rows=Object.keys(PARTS).map(k=>[PARTS[k],V.qs.filter(q=>q.p===k)]).filter(r=>r[1].length);
+  return `<div class="panel"><div class="q done"><h2>${pass?`สอบผ่านระดับ ${V.lv} แล้ว`:'ยังไม่ผ่าน อีกนิดเดียว'}</h2><div class="big">${V.ok}/${n}</div><p>${pass?'เก่งมาก':`ต้องได้ ${EXAM_PASS} ข้อขึ้นไป ลองทวนส่วนที่ผิดแล้วกลับมาสอบใหม่ได้เสมอ`} +${V.ok*5} XP</p>
+  <div class="row" style="justify-content:center;margin-top:18px">${pass&&next&&S.lv!==next.id?`<button class="cta" data-act="setLevel" data-lv="${next.id}">ไประดับ ${next.id} ${esc(next.th)}</button>`:''}<button class="cta${pass?' soft':''}" data-act="examStart" data-lv="${V.lv}">สอบอีกครั้ง ข้อใหม่</button><button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div>
+  <div class="box"><b>คะแนนแต่ละส่วน</b><ul class="tprog">${rows.map(([t,a])=>{const r=a.filter(q=>q.got===q.ans).length;return `<li><span>${t}</span><span class="bar"><b style="width:${r/a.length*100}%"></b></span><span class="note">${r}/${a.length}</span></li>`}).join('')}</ul></div>
+  ${bad.length?`<div class="box"><b>ข้อที่ผิด</b><ul class="exbad">${bad.map(q=>`<li><span${q.bigEn?' lang="en"':''}>${esc(q.big||q.line)}</span><b${q.en?' lang="en"':''}>${esc(q.ans)}</b>${q.why?`<small>${esc(q.why)}</small>`:''}</li>`).join('')}</ul></div>`:''}</div>`}
+ const q=V.qs[V.i],s=q.story&&READINGS.find(x=>x.id===q.story);
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
+ <p class="note" style="margin:0 0 8px">สอบจบระดับ ${V.lv} · ${PARTS[q.p]} · ดูเฉลยตอนจบ</p>
+ ${s?`<div class="q" style="margin-bottom:14px"><p class="note" style="margin:0 0 6px">${esc(s.th)}</p><p lang="en" style="margin:0;font-size:18px;line-height:1.7">${s.lines.map(l=>esc(l[0])).join(' ')}</p></div>`:''}
+ <div class="q"><div class="label">${q.ask}</div>
+ ${q.say?`<div class="listen"><button class="spk" data-act="say" data-t="${esc(q.say)}" aria-label="ฟังประโยค">${SPK}</button><span class="note" style="font-size:15px">แตะเพื่อฟังซ้ำ</span></div>`:`<div class="thq"${q.bigEn?' lang="en"':''} style="font-family:Prompt,sans-serif;font-size:26px">${esc(q.big).replace('___','<span class="blank">_____</span>')}</div>`}
+ <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-act="examAns" data-i="${i}"${q.en?' lang="en"':''}><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div></div></div>`;
 }
 /* flashcards */
 // Thai first only works for words met before; a new word always shows its English.
@@ -1129,6 +1161,13 @@ const A={
    else{V.finished=true;S.lv=LEVELS[V.st].id;persist()}
   }
   render()},
+ examStart(el){const lv=el.dataset.lv||S.lv||'A1';leave();V={view:'exam',lv,qs:examSet(lv),i:0,ok:0};render()},
+ examAns(el){
+  const q=V.qs[V.i];q.got=q.opts[+el.dataset.i];if(q.got===q.ans)V.ok++;
+  // A word already learned but missed here comes back for review today.
+  else if(q.w&&seen(q.w.id))S.words[q.w.id].due=Math.min(S.words[q.w.id].due,today());
+  if(++V.i===V.qs.length){V.finished=true;const e=S.exam=S.exam||{},b=e[V.lv];if(!b||V.ok>=b.s)e[V.lv]={s:V.ok,d:today()};addXP(V.ok*5);mark('t');persist()}
+  render();if(!V.finished&&V.qs[V.i].say)say(V.qs[V.i].say)},
  learnNext(){const t=courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)));t?learnTopic(t.id):A.quizAll()},
  learn(el){if(el.dataset.lv){S.lv=el.dataset.lv;persist()}learnTopic(el.dataset.t)},
  say(el,e){e.stopPropagation();say(el.dataset.t)},

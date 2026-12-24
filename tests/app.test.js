@@ -1480,3 +1480,25 @@ test('conversations: words can be tapped while reading, not while answering', ()
   assert.strictEqual(t.d.querySelector('.tw'), null);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('level exam: twenty questions, answers only at the end, a pass earns a badge and is kept', () => {
+  for (const lv of ['A1', 'A2', 'B1']) {
+    const t = load({ saved: { xp: 10, lv, words: {}, days: {} } });
+    t.app.A.examStart({ dataset: { lv } });
+    assert.strictEqual(t.app.V.qs.length, 20);
+    for (let i = 0; i < 20; i++) {
+      const q = t.app.V.qs[t.app.V.i];
+      assert.ok(q.opts.includes(q.ans), q.big);
+      assert.ok(q.opts.length >= 3 && new Set(q.opts).size === q.opts.length, q.big || q.say);
+      assert.strictEqual(t.d.querySelector('.fb'), null);
+      t.click(t.d.querySelectorAll('.opt')[i < 2 ? q.opts.findIndex(o => o !== q.ans) : q.opts.indexOf(q.ans)]);
+    }
+    assert.match(t.text(), /สอบผ่านระดับ/);
+    assert.match(t.text(), /18\/20/);
+    assert.strictEqual(t.d.querySelectorAll('.exbad li').length, 2);
+    assert.strictEqual(t.app.S.exam[lv].s, 18);
+    assert.ok(t.app.S.got['ผ่าน ' + lv]);
+    assert.strictEqual(t.app.clean(JSON.parse(JSON.stringify(t.app.S))).exam[lv].s, 18);
+    assert.deepStrictEqual(t.errors, []);
+  }
+});
