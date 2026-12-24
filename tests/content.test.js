@@ -124,6 +124,8 @@ test('numbers and clock times are put into words correctly', () => {
   assert.strictEqual(N.clock(8, 45, true), 'quarter to nine');
   assert.strictEqual(N.clock(6, 30, true), 'half past six');
   assert.strictEqual(N.clock(10, 5, false), 'ten oh five');
+  for (const [y, t] of [[1905, 'nineteen oh five'], [1998, 'nineteen ninety-eight'], [2000, 'two thousand'], [2007, 'two thousand and seven'], [2026, 'twenty twenty-six']]) assert.strictEqual(N.year(y), t);
+  for (const [n, t] of [[3, 'third'], [12, 'twelfth'], [20, 'twentieth'], [22, 'twenty-second'], [30, 'thirtieth']]) assert.strictEqual(N.day(n), t);
   for (let k = 0; k < 200; k++) for (const it of N.round()) {
     if (it.opts) { assert.strictEqual(new Set(it.opts).size, 4, it.say + ': ' + it.opts); assert.ok(it.opts.includes(it.ans), it.say); }
     if (it.k === 'phone') assert.match(it.ans, /^0[689]\d{8}$/);
