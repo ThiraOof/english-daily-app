@@ -2,7 +2,9 @@
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 // [topic, english, part of speech, thai, example, example in thai]
 
-const W=RAW.map(([t,en,pos,th,ex,exth])=>({id:en,t,en,pos,th,ex,exth}));
+// Words follow the order of the topics on the home page, so new words come easy to hard.
+const topicPos=Object.fromEntries(TOPICS.map((t,i)=>[t.id,i]));
+const W=RAW.map(([t,en,pos,th,ex,exth])=>({id:en,t,en,pos,th,ex,exth})).sort((a,b)=>topicPos[a.t]-topicPos[b.t]);
 const byId=Object.fromEntries(W.map(w=>[w.id,w]));
 const INT=[0,1,2,4,7,15];
 const KEY='eng-app-v1';
@@ -55,7 +57,7 @@ async function initDb(){
    if(snap.metadata&&snap.metadata.fromCache)return;
    const d=snap.exists?snap.data():null;
    if(d&&(d.updated||0)>(S.updated||0)){
-    S=Object.assign(fresh(),JSON.parse(JSON.stringify(d)));
+    S=clean(JSON.parse(JSON.stringify(d)))||S;
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
     if(!busy())render();
    }
@@ -102,9 +104,12 @@ const learnedCount=()=>W.filter(w=>seen(w.id)).length;
 const mastered=()=>W.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;
 function grade(id,q){
  const s=S.words[id]||{box:0,due:today(),r:0,x:0};
+ const ready=s.due<=today();
  if(q===0){s.box=0;s.due=today();s.x++}
- else if(q===1){s.box=Math.max(1,s.box);s.due=today()+1;s.r++}
- else{s.box=Math.min(5,s.box+1);s.due=today()+INT[s.box];s.r++}
+ else if(q===1){s.box=Math.max(1,s.box);s.due=Math.min(ready?Infinity:s.due,today()+1);s.r++}
+ // A word moves up only when its review day has come. Getting it right again the same day is good
+ // practice, but it does not show the word will be remembered next week.
+ else{if(ready){s.box=Math.min(5,s.box+1);s.due=today()+INT[s.box]}s.r++}
  S.words[id]=s;
 }
 function addXP(n){
@@ -575,7 +580,7 @@ const A={
  restoreText(){const t=document.getElementById('restoreText').value.trim();let o=null;try{o=JSON.parse(t)}catch(e){try{o=JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e2){}}restoreFrom(o)},
  askReset(){V.confirmReset=true;rerender()},
  noReset(){V.confirmReset=false;rerender()},
- doReset(){S=fresh();persist();V={view:'stats'};render()}
+ doReset(){const{goal,rate,big}=S;S=Object.assign(fresh(),{goal,rate},big?{big}:{});persist();V={view:'stats'};render()}
 };
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;

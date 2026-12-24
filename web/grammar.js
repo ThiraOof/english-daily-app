@@ -36,7 +36,7 @@ const GRAMMAR=[
    ['ใช้ Does กับ he, she, it และกริยาไม่เติม s','Does she work here?'],
    ['ถามเรื่องที่ผ่านไปแล้วใช้ Did กับทุกประธาน','Did you eat breakfast?']],
   qs:[
-   ['___ you speak English?',['Do','Does','Did'],'Do','ประธานคือ you และถามเรื่องปัจจุบัน จึงใช้ Do'],
+   ['A: ___ you like coffee? B: Yes, I do.',['Do','Does','Did'],'Do','ประธานคือ you และคำตอบคือ I do ซึ่งเป็นเรื่องปัจจุบัน จึงใช้ Do'],
    ['___ he live near here?',['Do','Does','Is'],'Does','ประธานคือ he จึงใช้ Does'],
    ['___ they call you yesterday?',['Do','Does','Did'],'Did','yesterday เป็นอดีต จึงใช้ Did'],
    ['Does she ___ tea?',['like','likes','liked'],'like','หลัง Does ใช้กริยาช่องที่ 1 ไม่เติม s']]},
@@ -46,7 +46,7 @@ const GRAMMAR=[
    ['There are ใช้กับของหลายชิ้น','There are two cats on the bed.'],
    ['ตั้งคำถามโดยย้าย is หรือ are ขึ้นหน้า','Is there a bank near here?']],
   qs:[
-   ['___ a park near my house.',['There is','There are','It is'],'There is','a park เป็นของชิ้นเดียว จึงใช้ There is'],
+   ['___ a park near my house.',['There is','There are','There has'],'There is','a park มีแห่งเดียว จึงใช้ There is และภาษาอังกฤษไม่ใช้ has หรือ have กับ There ในความหมายนี้'],
    ['There ___ many people here today.',['is','are','be'],'are','many people เป็นหลายคน จึงใช้ are'],
    ['___ there any milk in the fridge?',['Is','Are','Do'],'Is','milk เป็นคำนามนับไม่ได้ จึงใช้ Is'],
    ['There ___ three bedrooms in this house.',['is','are','has'],'are','three bedrooms มีหลายห้อง จึงใช้ are']]},
@@ -78,7 +78,7 @@ const GRAMMAR=[
   qs:[
    ['She can ___ three languages.',['speak','speaks','to speak'],'speak','หลัง can ใช้กริยาช่องที่ 1 ไม่เติม s'],
    ['You look tired. You ___ go to bed early.',['should','can\'t','are'],'should','แนะนำว่าควรทำ จึงใช้ should'],
-   ['___ I use your pen?',['Can','Should','Do'],'Can','ขออนุญาตใช้ Can'],
+   ['___ I use your pen, please?',['Can','Am','Do'],'Can','ขออนุญาตใช้ Can'],
    ['He should ___ more water.',['drinks','drink','to drink'],'drink','หลัง should ใช้กริยาช่องที่ 1 ไม่เติม s และไม่มี to']]},
  {id:'countable',lv:'A2',en:'much / many / a lot of',th:'บอกจำนวนมาก',
   points:[

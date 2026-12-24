@@ -381,3 +381,32 @@ test('text size can be made bigger and is remembered', () => {
   const t3 = load({ saved: { big: 'huge' } });
   assert.strictEqual(t3.d.documentElement.dataset.size, '0');
 });
+
+test('getting a word right many times in one day moves it up only once', () => {
+  const t = load();
+  const { grade, S, today } = t.app;
+  for (let i = 0; i < 6; i++) grade('hello', 2);
+  assert.strictEqual(S.words.hello.box, 1);
+  assert.strictEqual(S.words.hello.due, today() + 1);
+  assert.strictEqual(S.words.hello.r, 6);
+  S.words.hello.due = today();
+  grade('hello', 2);
+  assert.strictEqual(S.words.hello.box, 2);
+  grade('hello', 0);
+  assert.strictEqual(S.words.hello.due, today());
+});
+
+test('new words come in the order of the topics, easy to hard', () => {
+  const t = load();
+  const pos = t.app.W.map(w => t.app.TOPICS.findIndex(x => x.id === w.t));
+  assert.deepStrictEqual(pos, pos.slice().sort((a, b) => a - b));
+});
+
+test('clearing progress keeps text size, speech speed and the daily goal', () => {
+  const t = load({ saved: { xp: 50, goal: 100, rate: 0.7, big: 1, words: { hello: { box: 1, due: 1, r: 1, x: 0 } } } });
+  t.click('[data-act=tab][data-v=stats]');
+  t.click('[data-act=askReset]');
+  t.click('[data-act=doReset]');
+  const { S } = t.app;
+  assert.deepStrictEqual([S.xp, Object.keys(S.words).length, S.goal, S.rate, S.big], [0, 0, 100, 0.7, 1]);
+});

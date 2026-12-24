@@ -2,7 +2,8 @@ name: Website
 
 on:
   push:
-    branches: [main]
+    # Changes are pushed to 'work' first: the tests run there, and only main goes to the website.
+    branches: [main, work]
     paths: ['web/**', 'tests/**', 'package.json', 'package-lock.json', '.github/workflows/pages.yml']
   pull_request:
   workflow_dispatch:
@@ -13,7 +14,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +30,7 @@ jobs:
 
   deploy:
     needs: test
-    if: ${{ github.event_name != 'pull_request' && !github.event.repository.private }}
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
