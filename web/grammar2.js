@@ -165,7 +165,7 @@ another:[["I don't like this color. Do you have any ___ colors?", ["other", "ano
  ["Only three people came. ___ all stayed at home.", ["The others", "Another", "Other"], "The others", "ส่วนที่เหลือทั้งหมด ไม่มีคำนามตามหลัง ใช้ the others"],
  ["I waited for ___ ten minutes.", ["another", "other", "others"], "another", "บอกว่าเพิ่มอีกสิบนาที ใช้ another"],
  ["We see each ___ every week.", ["other", "another", "others"], "other", "วลีคือ each other แปลว่ากันและกัน"]],
-perfcont:[["How long ___ you been learning English?", ["have", "are", "do"], "have", "have you been + -ing"],
+perfcont:[["How long ___ you been learning English?", ["have", "are", "do"], "have", "ถามระยะเวลาที่ทำต่อเนื่อง ใช้ have you been + -ing"],
  ["He has been working here ___ six months.", ["for", "since", "from"], "for", "บอกระยะเวลา ใช้ for"],
  ["Your eyes are red. Have you been ___?", ["crying", "cried", "cry"], "crying", "been + -ing"],
  ["I ___ been feeling well lately.", ["haven't", "don't", "am not"], "haven't", "ปฏิเสธใช้ haven't been"]],

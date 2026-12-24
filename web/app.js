@@ -1117,7 +1117,7 @@ const A={
  gramMiss(){const qs=shuffle(V.miss),g=curG();V={view:'gram',g:'mix',mix:{...g,id:'mix',points:[],qs},i:0,score:0,pick:null,order:shuffle(qs[0][1])};render()},
  gramOpen(el){V={view:'gram',g:el.dataset.g,i:-1,score:0};render()},
  // A lesson done before asks three other questions and one of the first ones.
- gramStart(){let g=curG();if(!V.mix&&S.gram[g.id]!==undefined&&MOREQ[g.id]){V.set=shuffle(shuffle(MOREQ[g.id]).slice(0,g.qs.length-1).concat(shuffle(g.qs)[0]));g=curG()}V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
+ gramStart(){let g=curG();if(!V.mix&&S.gram[g.id]!==undefined&&MOREQ[g.id]){V.set=shuffle(shuffle(MOREQ[g.id]).slice(0,g.qs.length-1).concat([shuffle(g.qs)[0]]));g=curG()}V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
  gramAns(el){const g=curG();const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}else(V.miss=V.miss||[]).push(q);rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  gramNext(){const g=curG();V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;if(!V.mix)S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);mark('g');persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่');V.daily=true},
