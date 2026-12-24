@@ -946,7 +946,7 @@ test('a long list of due words is reviewed 20 at a time, the most forgotten firs
   const t = load({ saved: { xp: 10, days: {}, words, updated: 1 } });
   assert.match(t.text(), /ทบทวน 20 คำแรก/);
   t.click('[data-act=startReview]');
-  assert.deepStrictEqual([...t.app.V.list].sort(), probe.app.W.slice(0, 20).map(w => w.id).sort());
+  assert.deepStrictEqual([...t.app.V.list].sort(), [...probe.app.W].slice(0, 20).map(w => w.id).sort());
 });
 
 test('the progress page offers a backup once there is something to lose', () => {
