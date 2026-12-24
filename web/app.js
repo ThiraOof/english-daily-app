@@ -1003,7 +1003,9 @@ const A={
  // Which syllable is loud. Words already learned come first, otherwise the words of the learner's level.
  stressStart(){
   const known=STRESS.filter(x=>seen(x[0])),lv=courseTopics().slice(0,12).map(t=>t.id);
-  startDrill('stress',known.length>=12?known:STRESS.filter(x=>byId[x[0]]&&lv.includes(byId[x[0]].t)),([w,n,at])=>({id:w,hear:1,label:'เสียงหนักอยู่พยางค์ไหน',prompt:byId[w].th,en:w,
+  const all=known.length>=12?known:STRESS.filter(x=>lv.includes(byId[x[0]].t)),late=all.filter(x=>x[2]>1);
+  // Most words are loud at the start. Keep it even, or always answering 1 would do.
+  startDrill('stress',late.concat(shuffle(all.filter(x=>x[2]===1)).slice(0,Math.max(5,late.length))),([w,n,at])=>({id:w,hear:1,label:'เสียงหนักอยู่พยางค์ไหน',prompt:byId[w].th,en:w,
    opts:Array.from({length:n},(_,i)=>'พยางค์ที่ '+(i+1)),ans:'พยางค์ที่ '+at,full:w,why:`/${IPA[w]}/ เครื่องหมาย ˈ อยู่หน้าพยางค์ที่ออกเสียงหนัก`}),10,STRESS.length,'stressStart');say(V.items[0].en)},
  comboStart(){startDrill('combo',COMBOS,gapQ('คำไหนใช้คู่กัน'),8,COMBOS.length,'comboStart')},
  mixupStart(){startDrill('mixup',MIXUPS,gapQ('คำไหนถูก'),8,MIXUPS.length,'mixupStart')},

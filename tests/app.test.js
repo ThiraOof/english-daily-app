@@ -1230,13 +1230,16 @@ test('word stress: the loud syllable is read off the sounds, heard first and rem
   assert.ok(t.said.includes(q.en), 'the word is read out');
   t.click(`[data-act=drillAns][data-i="${q.opts.indexOf(q.ans)}"]`);
   assert.strictEqual(t.app.S.stress[q.id], 1);
-  const at = (w, saved) => Object.keys(load({ saved: { stress: { [w]: 1 } } }).app.S.stress).length;
+  const at = w => Object.keys(load({ saved: { stress: { [w]: 1 } } }).app.S.stress).length;
   assert.strictEqual(at('hotel'), 1);
   assert.strictEqual(at('hour'), 0, 'left out');
   assert.strictEqual(at('cat'), 0, 'one syllable');
   for (const x of t.app.V.items) assert.ok(x.opts.includes(x.ans) && x.opts.length > 1, x.en);
   const all = JSON.parse(JSON.stringify(t.app.V.items.map(x => x.en)));
   assert.strictEqual(new Set(all).size, all.length);
+  let later = 0;
+  for (let k = 0; k < 5; k++) { t.app.A.stressStart(); later += t.app.V.items.filter(x => x.ans !== 'พยางค์ที่ 1').length; }
+  assert.ok(later >= 10, 'many words are loud on a later syllable: ' + later + ' of 50');
   assert.deepStrictEqual(t.errors, []);
 });
 
