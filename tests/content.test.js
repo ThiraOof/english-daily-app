@@ -129,3 +129,14 @@ test('numbers and clock times are put into words correctly', () => {
     if (it.k === 'phone') assert.match(it.ans, /^0[689]\d{8}$/);
   }
 });
+
+test('common mistakes: two different sentences, a Thai meaning and a reason each', () => {
+  const { w } = load();
+  const L = w.eval('MISTAKES');
+  assert.strictEqual(new Set([...L].map(m => m[0])).size, L.length);
+  for (const [id, th, good, bad, why] of L) {
+    assert.match(th, THAI, id); assert.match(why, THAI, id);
+    assert.notStrictEqual(good, bad, id);
+    for (const s of [good, bad]) assert.match(s, /^[A-Z].*[.?!]$/, s);
+  }
+});

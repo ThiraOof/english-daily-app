@@ -770,3 +770,19 @@ test('listening questions do not give the answer to a screen reader', () => {
   t.click('[data-act=quizType][data-q=listen]');
   assert.strictEqual(t.d.querySelector('.listen .spk').getAttribute('aria-label'), 'ฟังเสียงอีกครั้ง');
 });
+
+test('common mistakes: right answers are remembered and new ones come first', () => {
+  const t = load();
+  t.click('[data-act=mistStart]');
+  const first = [...t.app.V.items].map(m => m[0]);
+  for (let i = 0; i < 8; i++) {
+    const m = t.app.V.items[i];
+    t.click(t.d.querySelectorAll('[data-act=mistAns]')[t.app.V.order.indexOf(i ? m[2] : m[3])]);
+    assert.ok(t.d.querySelector(i ? '.fb.ok' : '.fb.no'));
+    t.click('[data-act=mistNext]');
+  }
+  assert.match(t.text(), /7\/8/);
+  t.click('[data-act=mistStart]');
+  assert.ok([...t.app.V.items].every(m => !first.slice(1).includes(m[0])));
+  assert.strictEqual(Object.keys(load({ saved: { mist: { age: 1, nope: 1 } } }).app.S.mist).join(), 'age');
+});

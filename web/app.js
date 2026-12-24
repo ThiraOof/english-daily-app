@@ -54,6 +54,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
+ if('mist' in f){const m={};if(f.mist&&typeof f.mist==='object')for(const x of MISTAKES)if(f.mist[x[0]])m[x[0]]=1;f.mist=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
@@ -173,7 +174,7 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 const app=document.getElementById('app');
 let V={view:'home'};
 let shownDay=today();
-const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','mist'].includes(V.view)&&!V.finished;
 
 function setTabs(){
  const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
@@ -186,7 +187,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,mist}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -281,6 +282,7 @@ function homeModes(){
   ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
   ['อ่านและเขียน',true,'อ่าน','อ่านเรื่องสั้น',`${READINGS.length} เรื่อง แตะดูความหมายได้ แล้วตอบคำถาม`,go('rlist')],
   ['อ่านและเขียน',true,'Gr','ไวยากรณ์',`${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย`,go('glist')],
+  ['อ่านและเขียน',true,'ผิด?','จุดที่คนไทยมักผิด',`${MISTAKES.length} ประโยค เลือกแบบที่ถูก แล้วดูเหตุผล`,'data-act="mistStart"'],
   ['อ่านและเขียน',true,'ABC','สะกดคำ','ดูความหมายไทย แล้วพิมพ์คำอังกฤษ',quiz('spell')],
   ['อ่านและเขียน',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
   ['อ่านและเขียน',true,'10','แบบทดสอบรวม','10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว','data-act="quizAll"']].filter(m=>m[1]);
@@ -463,6 +465,17 @@ function settings(){
  </div>`;
 }
 
+/* common mistakes: which of two sentences is right? S.mist keeps the ones answered right last time */
+function mist(){
+ const n=V.items.length;
+ if(V.finished)return finish(`<h2>เลือกถูก</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><p class="note" style="font-size:15px">ผ่านแล้ว ${MISTAKES.filter(m=>S.mist&&S.mist[m[0]]).length} จาก ${MISTAKES.length} ประโยค</p>`,[`<button class="cta" data-act="mistStart">ทำอีกรอบ</button>`]);
+ const [,th,good,,why]=V.items[V.i];
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
+ <div class="q"><div class="label">ประโยคไหนถูก</div><div class="thq">${esc(th)}</div>
+ <div class="opts">${V.order.map((o,i)=>`<button class="opt ${V.pick?(o===good?'right':o===V.pick?'wrong':''):''}" data-act="mistAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>
+ ${V.pick?`<div class="fb ${V.pick===good?'ok':'no'}"><b>${V.pick===good?'ถูกต้อง +10 XP':'ยังไม่ถูก'}</b><p><span lang="en">${esc(good)}</span> ${spk(good)}</p><p>${esc(why)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="mistNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
+}
 /* listening for numbers */
 function nums(){
  if(V.finished)return finish(`<h2>ฟังตัวเลขถูก</h2><div class="big">${V.score}/${V.items.length}</div><p>+${V.score*10} XP</p>`,[`<button class="cta" data-act="numsStart">ฟังอีกรอบ</button>`]);
@@ -802,6 +815,15 @@ let lastQuiz=null,lastSent=null;
 const A={
  tab(el){leave();V={view:el.dataset.v};render()},
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
+ mistStart(){
+  const left=MISTAKES.filter(m=>!(S.mist&&S.mist[m[0]])),done=MISTAKES.filter(m=>!left.includes(m));
+  const items=shuffle(left).concat(shuffle(done)).slice(0,8);
+  V={view:'mist',items,i:0,score:0,pick:null,order:shuffle(items[0].slice(2,4))};render()},
+ mistAns(el){
+  const m=V.items[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===m[2];
+  S.mist=S.mist||{};if(ok){V.score++;addXP(10);S.mist[m[0]]=1}else delete S.mist[m[0]];
+  persist();rerender();feedback(ok,(ok?'ถูกต้อง ':'ยังไม่ถูก คำตอบคือ ')+m[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ mistNext(){V.i++;V.pick=null;if(V.i>=V.items.length)V.finished=true;else V.order=shuffle(V.items[V.i].slice(2,4));render()},
  numsStart(){V={view:'nums',items:NUMS.round(),i:0,score:0};render();say(V.items[0].say)},
  numsAns(el){V.pick=V.items[V.i].opts[+el.dataset.i];numCheck(V.pick===V.items[V.i].ans)},
  numsSkip(){V.typed='';numCheck(false)},
