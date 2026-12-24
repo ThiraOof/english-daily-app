@@ -167,7 +167,7 @@ another:[["I don't like this color. Do you have any ___ colors?", ["other", "ano
  ["We see each ___ every week.", ["other", "another", "others"], "other", "วลีคือ each other แปลว่ากันและกัน"]],
 perfcont:[["How long ___ you been learning English?", ["have", "are", "do"], "have", "ถามระยะเวลาที่ทำต่อเนื่อง ใช้ have you been + -ing"],
  ["He has been working here ___ six months.", ["for", "since", "from"], "for", "บอกระยะเวลา ใช้ for"],
- ["Your eyes are red. Have you been ___?", ["crying", "cried", "cry"], "crying", "been + -ing"],
+ ["Your eyes are red. Have you been ___?", ["crying", "cried", "cry"], "crying", "ทำต่อเนื่องมาก่อนหน้านี้ ใช้ been + -ing"],
  ["I ___ been feeling well lately.", ["haven't", "don't", "am not"], "haven't", "ปฏิเสธใช้ haven't been"]],
 sosuch:[["The movie was ___ boring that I fell asleep.", ["so", "such", "very"], "so", "so + คำคุณศัพท์ + that"],
  ["It was ___ good food that we came back the next day.", ["such", "so", "very"], "such", "มีคำนาม food ตามหลัง ใช้ such"],
