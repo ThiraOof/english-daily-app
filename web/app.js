@@ -137,6 +137,7 @@ function voiceBox(){
  return `<label for="voiceSel" class="note" style="font-size:14px;display:block;margin-top:12px">เสียงที่ใช้</label><select id="voiceSel" class="inp" style="font-size:16px;margin-top:4px">${vs.map(v=>{const c=(v.lang.split(/[-_]/)[1]||'').toUpperCase();return `<option value="${esc(v.voiceURI)}"${v.voiceURI===cur?' selected':''}>${esc(v.name)}${acc[c]?' · สำเนียง'+acc[c]:''}</option>`}).join('')}</select>`;
 }
 async function say(text,rate=S.rate){
+ if(reading){reading=false;readMark(false);keepAwake(false);followLine(-1)}
  if(AND){try{AND.speak(String(text),rate)}catch(e){try{AND.speak(String(text))}catch(e2){}}return}
  if(tts){try{await tts.speak(text,{language:'en',rate});return}catch(e){if(e&&e.code==='not_granted')tts=null;if(e&&e.code==='rate_limited')return}}
  if(hasSS){try{speechSynthesis.cancel();const u=utter(text);u.rate=rate;speechSynthesis.speak(u)}catch(e){}}
@@ -148,11 +149,18 @@ function keepAwake(on){
  try{if(on&&!awake&&navigator.wakeLock)awake=navigator.wakeLock.request('screen').catch(()=>null);
  else if(!on&&awake){awake.then(l=>l&&l.release()).catch(()=>{});awake=null}}catch(e){}
 }
+// One button plays and, while it reads, stops. Voices that never say when they are done keep both buttons.
+function readMark(on){
+ const c=document.documentElement.classList,at=document.activeElement,held=at&&at.matches&&at.matches('.play,.stop');
+ c.toggle('is-reading',on);c.toggle('knows-end',!AND&&!tts);
+ // The button just pressed is hidden now; keep the keyboard on the one that took its place.
+ if(held){const b=app.querySelector(on?'.stop':'.play');if(b)b.focus({preventScroll:true})}
+}
 function sayAll(lines){
- reading=true;if(hasSS&&!tts)keepAwake(true);
+ reading=true;readMark(true);if(hasSS&&!tts)keepAwake(true);
  if(AND){try{AND.speak(lines.map(l=>l[1]).join(' '),S.rate)}catch(e){}return}
  if(tts){try{tts.speak(lines.map(l=>({text:l[1],voice:l[0]==='A'?'airy':'rounded',language:'en'})))}catch(e){}return}
- if(hasSS){try{speechSynthesis.cancel();const from=V;lines.forEach((l,i)=>{const u=utter(l[1],l[0]==='A'?1.15:0.9);u.onstart=()=>{if(V===from)followLine(i)};if(i===lines.length-1)u.onend=()=>{followLine(-1);keepAwake(false)};speechSynthesis.speak(u)})}catch(e){}}
+ if(hasSS){try{speechSynthesis.cancel();const from=V;lines.forEach((l,i)=>{const u=utter(l[1],l[0]==='A'?1.15:0.9);u.onstart=()=>{if(V===from)followLine(i)};if(i===lines.length-1)u.onend=()=>{followLine(-1);keepAwake(false);if(V===from)readMark(false)};speechSynthesis.speak(u)})}catch(e){}}
 }
 // Marks the line being read, and keeps it on screen.
 function followLine(i){
@@ -162,7 +170,7 @@ function followLine(i){
 }
 // Stop whatever is being read aloud.
 function stopSay(){
- reading=false;followLine(-1);keepAwake(false);
+ reading=false;readMark(false);followLine(-1);keepAwake(false);
  if(AND){try{AND.speak(' ',S.rate)}catch(e){}return}
  if(tts){try{if(tts.stop)tts.stop();else if(tts.cancel)tts.cancel()}catch(e){}return}
  if(hasSS){try{speechSynthesis.cancel()}catch(e){}}
@@ -984,7 +992,7 @@ function dlg(){
  if(V.mode==='role')return role(d,pos,head);
  if(V.mode==='read')return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
- <div class="row" style="margin-bottom:14px"><button class="cta soft spkonly" data-act="dlgPlay">ฟังทั้งบท</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="cta soft spkonly" data-act="shadow">พูดตามทีละประโยค</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button><button class="back" data-act="peekOn" aria-pressed="${!!V.peek}">แตะแปลทีละคำ</button></div>
+ <div class="row" style="margin-bottom:14px"><button class="cta soft spkonly play" data-act="dlgPlay">ฟังทั้งบท</button><button class="cta soft spkonly stop" data-act="stopSay">หยุดเสียง</button><button class="cta soft spkonly" data-act="shadow">พูดตามทีละประโยค</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button><button class="back" data-act="peekOn" aria-pressed="${!!V.peek}">แตะแปลทีละคำ</button></div>
  <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map((l,i)=>bubble(l,false,i)).join('')}</div>${peekBox()}</div>`;
  const at=pos[V.i],ans=d.lines[at][1];
  return `<div class="panel">${head}
@@ -1060,7 +1068,7 @@ function meaning(t){
  return /^[A-Z]/.test(t)?{en:t,th:'ชื่อคนหรือสถานที่'}:null;
 }
 const peekBox=()=>V.peek?'<div id="peek" class="peek" role="status"><span class="note">แตะคำภาษาอังกฤษคำไหนก็ได้ เพื่อดูความหมาย</span></div>':'';
-const tapWords=en=>en.split(/([A-Za-z\u00c0-\u00ff][A-Za-z\u00c0-\u00ff'\u2019-]*)/).map((x,i)=>i%2?`<span class="tw" data-act="peek" data-w="${esc(x)}">${esc(x)}</span>`:esc(x)).join('');
+const tapWords=en=>en.split(/([A-Za-z\u00c0-\u00ff][A-Za-z\u00c0-\u00ff'\u2019-]*)/).map((x,i)=>i%2?`<button class="tw" data-act="peek" data-w="${esc(x)}">${esc(x)}</button>`:esc(x)).join('');
 // The story text. Phrases from the word list become buttons that show their meaning.
 function story(r){
  const list=Object.keys(r.words);
@@ -1078,10 +1086,10 @@ function read(){
   return `<div class="panel">${head}<div class="q done"><h2>${esc(r.th)}</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px">${nx?`<button class="cta" data-act="readOpen" data-r="${nx.id}">เรื่องต่อไป: ${esc(nx.th)}</button>`:''}<button class="cta soft" data-act="readOpen" data-r="${r.id}">อ่านอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="rlist">เรื่องอื่น</button>${planBtn()}</div></div></div>`}
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(r.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(r.th)} · ระดับ ${esc(r.lv)}</p>
- <div class="row" style="margin-bottom:14px">${V.hide?'':`<button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button>`}${V.hide?'':`<button class="back" data-act="peekOn" aria-pressed="${!!V.peek}">แตะแปลทีละคำ</button>`}<button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="back spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button><button class="back spkonly" data-act="shadow">พูดตามทีละประโยค</button></div>
+ <div class="row" style="margin-bottom:14px"><button class="back spkonly play" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly stop" data-act="stopSay">หยุดเสียง</button>${V.hide?'':`<button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button><button class="back" data-act="peekOn" aria-pressed="${!!V.peek}">แตะแปลทีละคำ</button>`}</div>
  <div class="q">${V.hide?'<p style="font-size:17px;margin:0">ซ่อนเรื่องไว้แล้ว ฟังให้จบสักหนึ่งหรือสองรอบ แล้วลองตอบคำถามโดยไม่เปิดเรื่องดู</p>':story(r)}</div>
  ${V.hide?'':peekBox()}
- <div class="row" style="margin-top:16px"><button class="cta" data-act="readStart">ตอบคำถาม</button></div></div>`;
+ <div class="row" style="margin-top:16px"><button class="cta" data-act="readStart">ตอบคำถาม</button><button class="cta soft spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button><button class="cta soft spkonly" data-act="shadow">พูดตามทีละประโยค</button></div></div>`;
  const [q,,ans,why]=r.qs[V.i];
  return `<div class="panel">${head}
  <div class="q"><div class="label">ตอบคำถามจากเรื่อง</div><div class="thq" lang="en" style="font-family:Prompt,sans-serif;font-size:24px">${esc(q)}</div>

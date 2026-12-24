@@ -1502,3 +1502,21 @@ test('level exam: twenty questions, answers only at the end, a pass earns a badg
     assert.deepStrictEqual(t.errors, []);
   }
 });
+
+test('reading aloud: play turns into stop, and back when it ends or is stopped', () => {
+  const t = load(), root = t.d.documentElement;
+  const us = [];
+  t.w.speechSynthesis.speak = u => us.push(u);
+  t.app.A.readOpen({ dataset: { r: 'trip' } });
+  t.d.querySelector('.play').focus();
+  t.click('.play');
+  assert.ok(root.classList.contains('is-reading') && root.classList.contains('knows-end'));
+  assert.ok(t.d.activeElement.classList.contains('stop'));
+  t.click('.stop');
+  assert.ok(!root.classList.contains('is-reading'));
+  assert.ok(t.d.activeElement.classList.contains('play'));
+  t.click('.play');
+  us[us.length - 1].onend();
+  assert.ok(!root.classList.contains('is-reading'));
+  assert.deepStrictEqual(t.errors, []);
+});

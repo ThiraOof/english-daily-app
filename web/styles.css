@@ -290,7 +290,9 @@ mark.miss{background:none;color:var(--bad);font-weight:600;text-decoration:under
 .again .cta.soft{background:var(--card)}
 
 /* tap any word of a story */
-.tw{cursor:pointer;border-radius:6px}
+.tw{font:inherit;display:inline;padding:2px 0;border-radius:6px;text-align:left}
+/* one place for both: play while it is quiet, stop while it reads */
+:root:not(.is-reading) .stop,:root.is-reading.knows-end .play{display:none}
 .tw.on{background:var(--warm)}
 .peek{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 16px;border-radius:16px;background:var(--card);box-shadow:0 0 0 2px var(--line),0 8px 24px rgba(15,19,48,.18);min-height:60px;font-size:17px;z-index:3}
 @media(min-width:700px){.peek{bottom:16px}}
