@@ -266,3 +266,14 @@ test('conversation: read it, then choose every reply right and keep the score', 
   assert.match(t.text(), new RegExp(`${bLines.length}/${bLines.length}`));
   assert.strictEqual(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).dlg.cafe, bLines.length);
 });
+
+test("after today's lesson the next grammar lesson is offered", () => {
+  const t = load();
+  t.click('.hero [data-act=learn]');
+  t.app.V.daily = true;
+  for (let i = 0; i < 10; i++) { t.click('.flash'); t.click('[data-act=grade][data-q="2"]'); }
+  const b = t.d.querySelector('[data-act=gramOpen]');
+  assert.ok(b && /ไวยากรณ์วันนี้/.test(b.textContent));
+  t.click(b);
+  assert.strictEqual(t.app.V.view, 'gram');
+});

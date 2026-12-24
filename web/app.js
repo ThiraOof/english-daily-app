@@ -279,7 +279,7 @@ function startFlash(list,label){
  V={view:'flash',list:list.map(w=>w.id),i:0,shown:false,label,res:[0,0,0]};render();
 }
 function flash(){
- if(V.finished)return finish(`<h2>เรียนครบ ${V.list.length} คำแล้ว</h2><p>จำได้ ${V.res[2]} · พอจำได้ ${V.res[1]} · ยังไม่รู้ ${V.res[0]}</p>`,[V.topic?`<button class="cta" data-act="quizTopic" data-t="${V.topic}">ทำแบบทดสอบต่อ</button>`:`<button class="cta" data-act="quizList">ทำแบบทดสอบจากคำชุดนี้</button>`]);
+ if(V.finished)return finish(`<h2>เรียนครบ ${V.list.length} คำแล้ว</h2><p>จำได้ ${V.res[2]} · พอจำได้ ${V.res[1]} · ยังไม่รู้ ${V.res[0]}</p>`,[V.topic?`<button class="cta" data-act="quizTopic" data-t="${V.topic}">ทำแบบทดสอบต่อ</button>`:`<button class="cta" data-act="quizList">ทำแบบทดสอบจากคำชุดนี้</button>`,V.daily&&nextGrammar()?`<button class="cta soft" data-act="gramOpen" data-g="${nextGrammar().id}">ไวยากรณ์วันนี้: ${esc(nextGrammar().th)}</button>`:'']);
  const w=byId[V.list[V.i]];
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.list.length*100}%"></b></div><span class="count">${V.i+1}/${V.list.length}</span></div>
@@ -485,6 +485,8 @@ function dailyList(){
  const more=d.length+fresh.length<10?shuffle(W.filter(w=>seen(w.id)&&!d.includes(w))).slice(0,10-d.length-fresh.length):[];
  return d.concat(fresh,more);
 }
+// The next grammar lesson to study: the first one not yet answered all right.
+function nextGrammar(){return GRAMMAR.find(g=>(S.gram[g.id]||0)<g.qs.length)||null}
 function learnTopic(t){
  const all=W.filter(w=>w.t===t);
  const list=all.filter(w=>!seen(w.id)).concat(all.filter(w=>seen(w.id)&&S.words[w.id].due<=today()),shuffle(all.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,10);
@@ -530,7 +532,7 @@ const A={
  gramStart(){const g=GRAMMAR.find(x=>x.id===V.g);V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
  gramAns(el){const g=GRAMMAR.find(x=>x.id===V.g);const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  gramNext(){const g=GRAMMAR.find(x=>x.id===V.g);V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
- daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่')},
+ daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่');V.daily=true},
  dlgOpen(el){V={view:'dlg',d:el.dataset.d,mode:'read',i:0,score:0};render()},
  dlgPlay(){sayAll(DIALOGUES.find(x=>x.id===V.d).lines)},
  dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.order=dlgOrder(d,bPos(d)[0]);render()},
