@@ -120,6 +120,26 @@ const GRAMMAR=[
    ['There is a clock ___ the wall.',['in','on','under'],'on','ของที่ติดอยู่บนพื้นผิว เช่น ผนัง ใช้ on'],
    ['The ball is ___ the sofa. Can you move the sofa?',['between','on','under'],'under','ต้องเลื่อนโซฟาก่อน แปลว่าลูกบอลอยู่ข้างใต้'],
    ['My house is ___ the bank and the school.',['between','next to','on'],'between','อยู่ระหว่างสองที่ (... and ...) จึงใช้ between']]},
+ {id:'poss',lv:'A1',en:"Tom's car",th:"บอกว่าเป็นของใคร",
+  points:[
+   ["เติม 's หลังชื่อคนหรือคำนาม เพื่อบอกว่าเป็นเจ้าของ", "This is Tom's car. My sister's room is big."],
+   ["ถ้าเจ้าของมีหลายคนและลงท้ายด้วย s อยู่แล้ว เติมแค่ ' ข้างหลัง", "My parents' house is near here."],
+   ["เจ้าของมาก่อน สิ่งของตามหลัง กลับกันกับภาษาไทย", "my friend's phone = โทรศัพท์ของเพื่อนฉัน"]],
+  qs:[
+   ["This is ___ bag.", ["Mai", "Mai's", "Mais"], "Mai's", "กระเป๋าเป็นของไหม จึงเติม 's หลังชื่อ"],
+   ["My ___ name is Somsak.", ["father's", "father", "fathers"], "father's", "ชื่อของพ่อ จึงใช้ father's"],
+   ["Whose phone is this? It is ___.", ["my brother's phone", "phone my brother", "my brother phone"], "my brother's phone", "เจ้าของมาก่อนและเติม 's แล้วตามด้วยสิ่งของ"],
+   ["The ___ toys are on the floor. She has many toys.", ["baby's", "baby", "babies"], "baby's", "ของเล่นของเด็กคนเดียว (she) จึงใช้ baby's"]]},
+ {id:'imper',lv:'A1',en:"Open ... / Don't ...",th:"บอกให้ทำ และบอกว่าอย่าทำ",
+  points:[
+   ["บอกให้ทำ ขึ้นต้นด้วยกริยาช่องที่ 1 ได้เลย ไม่ต้องมีประธาน", "Open the window. Turn left."],
+   ["บอกว่าอย่าทำ ใช้ Don't + กริยาช่องที่ 1", "Don't worry. Don't touch that."],
+   ["เติม please ให้สุภาพขึ้น", "Please sit down. Wait here, please."]],
+  qs:[
+   ["___ your name here, please.", ["Write", "Writes", "Writing"], "Write", "ประโยคบอกให้ทำใช้กริยาช่องที่ 1"],
+   ["___ late for the meeting. It is important.", ["Don't be", "Not be", "Don't"], "Don't be", "บอกว่าอย่า ใช้ Don't + กริยา ซึ่งในที่นี้คือ be"],
+   ["Please ___ quiet. The baby is sleeping.", ["be", "are", "is"], "be", "กริยาช่องที่ 1 ของ is และ are คือ be"],
+   ["The floor is wet. ___ run!", ["Don't", "Doesn't", "Not"], "Don't", "ห้ามใครทำอะไรใช้ Don't เสมอ"]]},
  {id:'prep',lv:'A2',en:'in / on / at (time)',th:'บอกเวลาด้วย in, on, at',
   points:[
    ['at ใช้กับเวลาที่ระบุชัด','at 7 o\'clock, at night'],
@@ -220,6 +240,26 @@ const GRAMMAR=[
    ['She is 20, so she is old ___ to drive.',['enough','too','much'],'enough','อายุ 20 ขับรถได้แล้ว แปลว่าอายุพอ และ enough อยู่หลังคำคุณศัพท์ old'],
    ['We don\'t have ___ chairs for everyone.',['enough','too','too much'],'enough','enough อยู่หน้าคำนาม chairs'],
    ['These shoes are ___ small. I need a bigger size.',['too','enough','so much'],'too','เล็กเกินไปจนใส่ไม่ได้ จึงใช้ too']]},
+ {id:'adverb',lv:'A2',en:"quick / quickly",th:"บอกว่าทำอย่างไร",
+  points:[
+   ["คำที่ขยายคำนามใช้ adjective เช่น quick, careful", "She is a careful driver."],
+   ["คำที่ขยายกริยาใช้ adverb ซึ่งมักเติม -ly", "She drives carefully."],
+   ["บางคำไม่เติม -ly", "good → well, fast → fast, hard → hard"]],
+  qs:[
+   ["He speaks English very ___.", ["well", "good", "goodly"], "well", "ขยายกริยา speaks จึงใช้ well ซึ่งเป็นรูปของ good"],
+   ["Please drive ___. It is raining.", ["slowly", "slow driver", "slowness"], "slowly", "ขยายกริยา drive จึงเติม -ly"],
+   ["She is a ___ singer.", ["beautiful", "beautifully", "beauty"], "beautiful", "ขยายคำนาม singer จึงใช้ beautiful"],
+   ["They worked ___ all week.", ["hard", "hardly", "harder than"], "hard", "hard ไม่เติม -ly ส่วน hardly แปลว่าแทบจะไม่"]]},
+ {id:'wantto',lv:'A2',en:"want to / would like to",th:"อยากทำ และอยากให้คนอื่นทำ",
+  points:[
+   ["อยากทำอะไร ใช้ want to + กริยาช่องที่ 1", "I want to learn Japanese."],
+   ["would like to แปลว่าอยากเหมือนกัน แต่สุภาพกว่า", "I would like to book a table."],
+   ["อยากให้คนอื่นทำ ใส่คนไว้ตรงกลาง", "I want you to help me."]],
+  qs:[
+   ["I want ___ a doctor.", ["to be", "be", "being"], "to be", "หลัง want ใช้ to + กริยาช่องที่ 1"],
+   ["___ you like to join us for dinner tonight?", ["Would", "Do", "Are"], "Would", "like to ในการเชิญหรือเสนอ ใช้ Would you like to"],
+   ["My mother wants me ___ home early.", ["to come", "come", "coming"], "to come", "want + คน + to + กริยา"],
+   ["We ___ like to order now, please.", ["would", "are", "can"], "would", "would like เป็นวิธีขอที่สุภาพ"]]},
  {id:'future',lv:'B1',en:'will / going to',th:'พูดถึงอนาคต',
   points:[
    ['will ใช้เมื่อตัดสินใจตอนที่พูด หรือคาดเดา','I will help you. It will rain.'],
@@ -319,4 +359,24 @@ const GRAMMAR=[
    ['Take an umbrella. It ___ rain this afternoon.',['might','should have','is'],'might','ยังไม่แน่ใจว่าฝนจะตก จึงใช้ might'],
    ['I missed the bus. I ___ left home earlier.',['should have','might','should'],'should have','เสียดายสิ่งที่ไม่ได้ทำในอดีต จึงใช้ should have + กริยาช่องที่ 3'],
    ['She ___ come to the party. She is not sure yet.',['might','should have','must'],'might','ยังไม่แน่ใจ จึงใช้ might'],
-   ['My head hurts. I shouldn\'t have ___ so much coffee.',['drunk','drink','drinking'],'drunk','หลัง shouldn\'t have ใช้กริยาช่องที่ 3 ของ drink คือ drunk']]}];
+   ['My head hurts. I shouldn\'t have ___ so much coffee.',['drunk','drink','drinking'],'drunk','หลัง shouldn\'t have ใช้กริยาช่องที่ 3 ของ drink คือ drunk']]},
+ {id:'indirect',lv:'B1',en:"Can you tell me where ...",th:"ถามอย่างสุภาพ",
+  points:[
+   ["ขึ้นต้นด้วย Can you tell me หรือ Do you know จะสุภาพกว่าถามตรงๆ", "Do you know where the station is?"],
+   ["ส่วนหลังเรียงแบบประโยคบอกเล่า ไม่ย้ายกริยามาไว้หน้า", "Where is it? → Can you tell me where it is?"],
+   ["ไม่ใช้ do, does, did ในส่วนหลัง", "When does it open? → Do you know when it opens?"]],
+  qs:[
+   ["Can you tell me where ___?", ["the toilet is", "is the toilet", "the toilet"], "the toilet is", "ส่วนหลังเรียงแบบบอกเล่า ประธานมาก่อนกริยา"],
+   ["Do you know what time the shop ___?", ["closes", "does close", "close"], "closes", "ไม่ใช้ does แล้วจึงต้องเติม s ที่กริยา"],
+   ["I don't know why ___ angry.", ["he is", "is he", "he"], "he is", "หลัง why ในประโยคบอกเล่า ประธานมาก่อน"],
+   ["Could you tell me how much ___?", ["it costs", "does it cost", "costs it"], "it costs", "ไม่ใช้ does ในส่วนหลัง จึงเป็น it costs"]]},
+ {id:'although',lv:'B1',en:"although / despite / however",th:"ถึงแม้ และ อย่างไรก็ตาม",
+  points:[
+   ["although ตามด้วยประโยค (มีประธานและกริยา)", "Although it was late, we kept working."],
+   ["despite ตามด้วยคำนามหรือกริยาเติม -ing", "Despite the rain, we went out."],
+   ["however ขึ้นต้นประโยคใหม่ และมีเครื่องหมาย , ตามหลัง", "The hotel was old. However, it was clean."]],
+  qs:[
+   ["___ he was tired, he finished the report.", ["Although", "Despite", "However"], "Although", "ตามด้วยประโยค he was tired จึงใช้ Although"],
+   ["___ the traffic, we arrived on time.", ["Despite", "Although", "However"], "Despite", "ตามด้วยคำนาม the traffic จึงใช้ Despite"],
+   ["The phone is expensive. ___, it works very well.", ["However", "Although", "Despite"], "However", "ขึ้นประโยคใหม่และมี , ตามหลัง จึงใช้ However"],
+   ["Despite ___ hard, he did not pass the test.", ["studying", "he studied", "study"], "studying", "หลัง despite ใช้กริยาเติม -ing"]]}];
