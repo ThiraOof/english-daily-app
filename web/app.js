@@ -1,12 +1,11 @@
 {
+const {esc,norm,tokScore,missedWords,editDist,syllables,SAME}=TEXT;
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 // [topic, english, part of speech, thai, example, example in thai]
 
 // Words follow the order of the topics on the home page, so new words come easy to hard.
 // The sounds of a word, for people who read them. Screen readers skip it; the speaker button says the word.
 /* Word stress, read off the sounds: [word, syllables, the stressed one]. Words such as "hour" are left out, because people count them differently. */
-const SYL=/aɪ|aʊ|ɔɪ|eɪ|oʊ|[iuɑɔɜ]ː|[iuɪʊeɛæʌəɑɔɜɚɝao]/g;
-const syllables=s=>(s.match(SYL)||[]).length+(/[bdfɡgkptszʃʒθðv][ln]$/.test(s)?1:0);
 const STRESS=RAW.map(r=>r[1]).filter(w=>/^[A-Za-z]+$/.test(w)&&(IPA[w]||'').includes('ˈ')&&!/a[ɪʊ]ər/.test(IPA[w])).map(w=>[w,syllables(IPA[w]),syllables(IPA[w].split('ˈ')[0])+1]).filter(x=>x[1]>1);
 const ipa=w=>IPA[w.id]?`<span class="ipa" aria-hidden="true">/${esc(IPA[w.id])}/</span>`:'';
 const topicPos=Object.fromEntries(TOPICS.map((t,i)=>[t.id,i]));
@@ -39,7 +38,6 @@ function parseMine(text){
 // Days until the next review for each step a word has climbed.
 const INT=[0,1,2,4,7,15,30,60],TOP=INT.length-1;
 const KEY='eng-app-v1';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const dayNum=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
 const dayKey=n=>{const d=new Date(n*864e5);return d.toISOString().slice(0,10)};
@@ -689,23 +687,6 @@ function flash(){
 
 /* quiz */
 function playQ(q){if(!q)return;if(q.ty==='listen')say(byId[q.id].en);if(q.ty==='dict')say(byId[q.id].ex)}
-// How much of a sentence someone got right, word by word, in order (0 to 1).
-function tokScore(got,want){
- const a=norm(got).split(' ').filter(Boolean),b=norm(want).split(' ').filter(Boolean);if(!b.length)return 0;
- const dp=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
- for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
- return dp[a.length][b.length]/Math.max(b.length,a.length);
-}
-// The right sentence with the words the learner missed marked.
-function missedWords(got,want){
- const a=norm(got).split(' ').filter(Boolean),words=want.split(' '),b=[],of=[];
- words.forEach((w,i)=>norm(w).split(' ').filter(Boolean).forEach(x=>{b.push(x);of.push(i)}));
- const dp=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
- for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
- const miss=new Set();let i=0,j=0;
- while(j<b.length){if(i<a.length&&a[i]===b[j]){i++;j++}else if(i<a.length&&dp[i+1][j]>=dp[i][j+1])i++;else miss.add(of[j++])}
- return words.map((w,k)=>miss.has(k)?`<mark class="miss">${esc(w)}</mark>`:esc(w)).join(' ');
-}
 // The main Thai meaning, without notes. Words that share it would both be right, so they never appear together.
 const mainTh=w=>w.th.replace(/\(.*?\)/g,'').split(',')[0].trim();
 function pickOpts(w,key){
@@ -754,12 +735,6 @@ function quiz(){
  <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
  <div class="q">${body}${opts}${fb}</div></div>`;
 }
-// Letters to add, drop or change to turn one word into the other.
-function editDist(a,b){
- let p=Array.from({length:b.length+1},(_,j)=>j);
- for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}
- return p[b.length];
-}
 // What the learner's own answer was, so a mistake teaches the other word too.
 function wrongNote(q,w){
  if(q.ty==='spell'&&V.typed){const near=editDist(norm(V.typed),norm(w.en))<=(w.en.length>5?2:1);return `<span class="note">${near?'เกือบถูกแล้ว ':''}คุณพิมพ์ว่า <span lang="en">${esc(V.typed)}</span></span>`}
@@ -779,18 +754,6 @@ function answer(ok){
  if(ok||q.ty==='write')say(sen?w.ex:w.en);
  const b=document.getElementById('nextBtn');if(b)b.focus();
 }
-// Puts typed and spoken answers in one plain form, so "I'm", "Im" and "I am" or "2" and "two" count as the same.
-const SHORT=[[/\b(can)(not|'?t| not)\b/g,'cannot'],[/\bwon'?t\b/g,'will not'],[/\blet'?s\b/g,'let us'],[/\b(do|does|did|is|are|was|were|have|has|had|would|should|could|must|need)n'?t\b/g,'$1 not'],
- [/\b(i)'?m\b/g,'$1 am'],[/\b(you|we|they)'re\b/g,'$1 are'],[/\b(i|you|we|they)'ve\b/g,'$1 have'],[/\b(i|you|he|she|it|we|they)'ll\b/g,'$1 will'],[/\b(i|you|he|she|we|they)'d\b/g,'$1 would'],
- [/\b(it|he|she|that|there|here|what|where|who|how)'s\b/g,'$1 is'],[/\b(it|that|what)s\b/g,'$1 is'],[/\b(\d+):00\b/g,"$1 o'clock"],[/\b1st\b/g,'first'],[/\b2nd\b/g,'second'],[/\b3rd\b/g,'third'],[/(\d),(\d{3})/g,'$1$2'],[/%/g,' percent'],
- // British spellings
- [/\bcolour/g,'color'],[/\bgrey\b/g,'gray'],[/\bneighbour/g,'neighbor'],[/\bfavourite/g,'favorite'],[/\b(apolog|organ|real)is(e|ed|ing)\b/g,'$1iz$2'],[/\bcentre\b/g,'center'],[/\btravell/g,'travel'],[/\bpractise/g,'practice']];
-function norm(s){
- s=s.toLowerCase().replace(/[\u2018\u2019\u02BC]/g,"'");for(const[a,b]of SHORT)s=s.replace(a,b);
- return s.replace(/\d{1,5}/g,n=>' '+NUMS.words(+n)+' ').replace(/-/g,' ').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
-}
-// Words that sound the same as ours: speech recognition may write either one.
-const SAME={eye:['i','aye'],hour:['our'],buy:['by','bye'],write:['right'],flower:['flour'],week:['weak'],red:['read'],blue:['blew'],know:['no'],see:['sea','c'],tea:['tee','t'],bread:['bred'],plane:['plain'],road:['rode'],bored:['board'],new:['knew'],nose:['knows'],read:['reed'],loan:['lone'],wear:['where'],tax:['tacks']};
 
 /* sentence builder */
 function startSent(pool,label){
