@@ -1239,3 +1239,27 @@ test('word stress: the loud syllable is read off the sounds, heard first and rem
   assert.strictEqual(new Set(all).size, all.length);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('saying a story or a conversation after the voice, one sentence at a time', () => {
+  const t = load({ query: '?go=rlist' });
+  t.click('[data-act=readOpen][data-r=balcony]');
+  t.click('[data-act=shadow]');
+  const n = t.app.V.lines.length, xp = t.app.S.xp;
+  assert.strictEqual(t.said[t.said.length - 1], t.app.V.lines[0][0]);
+  t.click('[data-act=shadowSay][data-slow]');
+  assert.strictEqual(t.said[t.said.length - 1], t.app.V.lines[0][0]);
+  for (let i = 0; i < n; i++) t.click('[data-act=shadowNext]');
+  assert.match(t.text(), /พูดตามครบ/);
+  assert.strictEqual(t.app.S.xp, xp + 10);
+  t.click('[data-act=shadowBack]');
+  assert.strictEqual(t.app.V.view, 'read');
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=tab][data-v=dlist]');
+  t.click('[data-act=dlgOpen][data-d=cafe]');
+  t.click('[data-act=shadow]');
+  assert.strictEqual(t.app.V.lines.length, 6);
+  assert.match(t.app.V.lines[0][1], /[\u0E00-\u0E7F]/);
+  t.w.__back();
+  assert.strictEqual(t.app.V.view, 'dlg');
+  assert.deepStrictEqual(t.errors, []);
+});

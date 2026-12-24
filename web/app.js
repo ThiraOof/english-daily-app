@@ -131,10 +131,10 @@ function voiceBox(){
  const cur=(vs.find(v=>v.voiceURI===S.voice)||vs[0]).voiceURI,acc={US:'อเมริกัน',GB:'อังกฤษ',AU:'ออสเตรเลีย',IN:'อินเดีย',CA:'แคนาดา',IE:'ไอร์แลนด์',ZA:'แอฟริกาใต้',NZ:'นิวซีแลนด์'};
  return `<label for="voiceSel" class="note" style="font-size:14px;display:block;margin-top:12px">เสียงที่ใช้</label><select id="voiceSel" class="inp" style="font-size:16px;margin-top:4px">${vs.map(v=>{const c=(v.lang.split(/[-_]/)[1]||'').toUpperCase();return `<option value="${esc(v.voiceURI)}"${v.voiceURI===cur?' selected':''}>${esc(v.name)}${acc[c]?' · สำเนียง'+acc[c]:''}</option>`}).join('')}</select>`;
 }
-async function say(text){
- if(AND){try{AND.speak(String(text),S.rate)}catch(e){try{AND.speak(String(text))}catch(e2){}}return}
- if(tts){try{await tts.speak(text,{language:'en',rate:S.rate});return}catch(e){if(e&&e.code==='not_granted')tts=null;if(e&&e.code==='rate_limited')return}}
- if(hasSS){try{speechSynthesis.cancel();speechSynthesis.speak(utter(text))}catch(e){}}
+async function say(text,rate=S.rate){
+ if(AND){try{AND.speak(String(text),rate)}catch(e){try{AND.speak(String(text))}catch(e2){}}return}
+ if(tts){try{await tts.speak(text,{language:'en',rate});return}catch(e){if(e&&e.code==='not_granted')tts=null;if(e&&e.code==='rate_limited')return}}
+ if(hasSS){try{speechSynthesis.cancel();const u=utter(text);u.rate=rate;speechSynthesis.speak(u)}catch(e){}}
 }
 // Read a whole conversation, one line after another.
 let reading=false,awake=null;
@@ -216,7 +216,7 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 const app=document.getElementById('app');
 let V={view:'home'};
 let shownDay=today();
-const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow'].includes(V.view)&&!V.finished;
 
 function setTabs(){
  const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
@@ -229,7 +229,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,shadow}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -904,7 +904,7 @@ function dlg(){
  if(V.mode==='role')return role(d,pos,head);
  if(V.mode==='read')return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
- <div class="row" style="margin-bottom:14px"><button class="cta soft spkonly" data-act="dlgPlay">ฟังทั้งบท</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button></div>
+ <div class="row" style="margin-bottom:14px"><button class="cta soft spkonly" data-act="dlgPlay">ฟังทั้งบท</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="cta soft spkonly" data-act="shadow">พูดตามทีละประโยค</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button></div>
  <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map((l,i)=>bubble(l,false,i)).join('')}</div></div>`;
  const at=pos[V.i],ans=d.lines[at][1];
  return `<div class="panel">${head}
@@ -946,6 +946,19 @@ function dlgOrder(d,at){
  return shuffle([d.lines[at][1],...d.wrong[bPos(d).indexOf(at)]]);
 }
 
+// Saying each sentence right after the voice, one at a time. Needs no microphone.
+function shadow(){
+ const n=V.lines.length,back=`<button class="back" data-act="shadowBack">กลับ</button>`;
+ if(V.finished)return `<div class="panel"><div class="head">${back}</div><div class="q done"><h2>พูดตามครบ</h2><div class="big">${n} ประโยค</div><p>+10 XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="shadowAgain">ทำอีกครั้ง</button>${planBtn()}<button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`;
+ const[en,th]=V.lines[V.i];
+ return `<div class="panel"><div class="head">${back}<div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ประโยค ${V.i+1}/${n}</span></div>
+ <p class="note" style="margin:0 0 8px">พูดตาม · ${esc(V.title)}</p>
+ <div class="q"><div class="label">ฟังแล้วพูดตามออกเสียง ให้จังหวะใกล้เคียงที่สุด</div>
+ <div class="thq" lang="en" style="font-family:Prompt,sans-serif;font-size:26px">${esc(en)}</div><div class="note" style="font-size:16px;margin-top:6px">${esc(th)}</div>
+ <div class="row" style="margin-top:16px"><button class="back" data-act="shadowSay">ฟังอีกครั้ง</button><button class="back" data-act="shadowSay" data-slow="1">ฟังช้าๆ</button></div>
+ <div class="row" style="margin-top:14px"><button class="cta" data-act="shadowNext" id="nextBtn">${V.i+1<n?'พูดแล้ว ประโยคต่อไป':'พูดแล้ว จบ'}</button></div></div></div>`;
+}
+
 /* reading: a short story, then questions about it */
 const curR=()=>READINGS.find(x=>x.id===V.r);
 function rlist(){
@@ -974,7 +987,7 @@ function read(){
   return `<div class="panel">${head}<div class="q done"><h2>${esc(r.th)}</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px">${nx?`<button class="cta" data-act="readOpen" data-r="${nx.id}">เรื่องต่อไป: ${esc(nx.th)}</button>`:''}<button class="cta soft" data-act="readOpen" data-r="${r.id}">อ่านอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="rlist">เรื่องอื่น</button>${planBtn()}</div></div></div>`}
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(r.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(r.th)} · ระดับ ${esc(r.lv)}</p>
- <div class="row" style="margin-bottom:14px">${V.hide?'':`<button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button>`}<button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="back spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button></div>
+ <div class="row" style="margin-bottom:14px">${V.hide?'':`<button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button>`}<button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="back spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button><button class="back spkonly" data-act="shadow">พูดตามทีละประโยค</button></div>
  <div class="q">${V.hide?'<p style="font-size:17px;margin:0">ซ่อนเรื่องไว้แล้ว ฟังให้จบสักหนึ่งหรือสองรอบ แล้วลองตอบคำถามโดยไม่เปิดเรื่องดู</p>':story(r)}</div>
  <div class="row" style="margin-top:16px"><button class="cta" data-act="readStart">ตอบคำถาม</button></div></div>`;
  const [q,,ans,why]=r.qs[V.i];
@@ -1147,6 +1160,13 @@ const A={
   S.mine=(S.mine||[]).concat(cleanMine([{en:k[0].toLowerCase()+k.slice(1),th:r.words[k],ex:line?line[0]:''}]));
   syncMine();persist();rerender();if(d)app.querySelector('details.again').open=true;toast('เก็บแล้ว จะอยู่ในบทเรียนวันนี้ครั้งถัดไป')},
  gloss(el){const w=el.dataset.w,d=el.closest('details');V.open[w]=!V.open[w];rerender();if(d)app.querySelector('details.again').open=true;if(V.open[w])say(w)},
+ shadow(){
+  const st=V.view==='read',o=st?curR():DIALOGUES.find(x=>x.id===V.d);leave();
+  V={view:'shadow',lines:o.lines.map(l=>st?l:[l[1],l[2]]),title:o.th,from:st?{view:'read',r:o.id,i:-1,score:0,open:{}}:{view:'dlg',d:o.id,mode:'read',i:0,score:0},i:0};render();A.shadowSay()},
+ shadowSay(el){say(V.lines[V.i][0],el&&el.dataset.slow?0.6:undefined)},
+ shadowNext(){if(++V.i>=V.lines.length){V.finished=true;addXP(10);mark('t');persist();stopSay();render()}else{render();A.shadowSay()}},
+ shadowAgain(){V.i=0;V.finished=false;render();A.shadowSay()},
+ shadowBack(){stopSay();V=V.from;render()},
  readTh(){V.th=!V.th;rerender()},
  readHide(){V.hide=!V.hide;stopSay();render();if(V.hide)A.readPlay()},
  readPlay(){sayAll(curR().lines.map(l=>['B',l[0]]))},
@@ -1218,7 +1238,7 @@ function goBack(){
  if(V.view==='home')return false;
  leave();
  const up={gram:'glist',dlg:'dlist',read:'rlist',settings:'stats',mine:'words'}[V.view];
- V=up?{view:up}:V.topic&&V.view!=='topic'?{view:'topic',topic:V.topic}:{view:'home'};
+ V=V.view==='shadow'?V.from:up?{view:up}:V.topic&&V.view!=='topic'?{view:'topic',topic:V.topic}:{view:'home'};
  render();return true;
 }
 window.__back=goBack;
