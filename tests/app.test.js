@@ -1044,7 +1044,7 @@ test('a page that did not load completely offers to try again', async () => {
 
 test('the plan changes from day to day and every version of it works', () => {
   const day = 864e5, base = Date.now(), seen = new Set();
-  for (let n = 0; n < 24; n++) {
+  for (let n = 0; n < 45; n++) {
     const t = load({ saved: { xp: 5, days: {}, words: { hello: { box: 1, due: 99999, r: 1, x: 0 } }, gram: { be: 4, pron: 4, plural: 4, this: 4 }, updated: 1 }, now: base + n * day });
     const rows = [...t.d.querySelectorAll('.plan li')];
     assert.strictEqual(rows.length, 3);
@@ -1054,7 +1054,7 @@ test('the plan changes from day to day and every version of it works', () => {
     assert.notStrictEqual(t.app.V.view, 'home');
     assert.deepStrictEqual(t.errors, []);
   }
-  for (const x of ['mixed', 'lesson', 'อ่านเรื่องสั้น', 'บทสนทนา', 'จุดที่คนไทยมักผิด', 'กริยา 3 ช่อง', 'แยกเสียงที่คล้ายกัน', 'ฟังจับใจความ']) assert.ok(seen.has(x), x + ' never came up');
+  for (const x of ['mixed', 'lesson', 'อ่านเรื่องสั้น', 'บทสนทนา', 'จุดที่คนไทยมักผิด', 'กริยา 3 ช่อง', 'แยกเสียงที่คล้ายกัน', 'ฟังจับใจความ', 'เน้นเสียงพยางค์ไหน', 'ฟังตัวเลข']) assert.ok(seen.has(x), x + ' never came up');
 });
 
 test('typed and spoken answers: short forms, digits and British spelling count as right', () => {
@@ -1353,4 +1353,16 @@ test('the word list grows a page at a time and goes back to one page after a sea
   inp.value = 'hungry';
   inp.dispatchEvent(new t.w.Event('input', { bubbles: true }));
   assert.strictEqual(t.d.querySelector('[data-act=wordMore]'), null);
+});
+
+test('one missed grammar answer does not hold the plan on the same lesson, a bad score does', () => {
+  const plan = gram => {
+    const t = load({ saved: { xp: 5, days: {}, words: { hello: { box: 1, due: 99999, r: 1, x: 0 } }, gram, updated: 1 }, now: Date.UTC(2026, 0, 5, 5) });
+    const b = t.d.querySelector('.plan [data-act=gramOpen]');
+    return b && b.dataset.g;
+  };
+  const first = plan({});
+  assert.ok(first);
+  assert.strictEqual(plan({ [first]: 2 }), first);
+  assert.notStrictEqual(plan({ [first]: 3 }), first);
 });

@@ -292,7 +292,7 @@ const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
 // Once every five days the third step is one of the short drills, so they are not forgotten.
 function shortDrill(){
  const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'}];
- if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'});
+ if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'},{t:'เน้นเสียงพยางค์ไหน',s:'8 ข้อ',b:'data-act="stressStart"'},{t:'ฟังตัวเลข',s:'10 ข้อ',b:'data-act="numsStart"'},{t:'เสียงท้าย -ed และ -s',s:'10 ข้อ',b:'data-act="endsStart"'});
  return list[(today()/5|0)%list.length];
 }
 function plan(){
@@ -422,8 +422,8 @@ function words(){
  const list=wordMatches(V.q||''),st=[['','ทั้งหมด'],['l0','ยังไม่เรียน'],['l1','กำลังจำ'],['l2','จำแม่นแล้ว']];
  return `<div class="panel">
  <h1 style="font-size:34px">คำศัพท์ทั้งหมด</h1>
- <label for="wsearch" class="note" style="font-size:15px">ค้นหาคำอังกฤษหรือความหมายภาษาไทย</label>
  <div class="row" style="float:none;margin:10px 0"><button class="cta soft" data-act="mineOpen">${S.mine&&S.mine.length?`คำของฉัน (${S.mine.length})`:'เพิ่มคำของฉันเอง'}</button></div>
+ <label for="wsearch" class="note" style="font-size:15px">ค้นหาคำอังกฤษหรือความหมายภาษาไทย</label>
  <input id="wsearch" class="inp" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="เช่น hungry หรือ หิว" value="${esc(V.q||'')}" style="margin-top:6px">
  <div class="seg" role="group" aria-label="กรองตามสถานะ">${st.map(([v,l])=>`<button data-act="wordFilter" data-s="${v}" aria-pressed="${(V.f||'')===v}">${l}</button>`).join('')}</div>
  <p class="note" id="wcount" role="status" style="font-size:14px">${list.length} คำ</p>
@@ -993,7 +993,8 @@ function dailyList(){
  return d.concat(fresh,more);
 }
 // The next grammar lesson to study: the first one not yet answered all right.
-function nextGrammar(){return fromLevel(GRAMMAR).find(g=>(S.gram[g.id]||0)<g.qs.length)||null}
+// A lesson not done yet or done badly comes first; one missed answer does not hold the learner back.
+function nextGrammar(){const l=fromLevel(GRAMMAR),at=g=>S.gram[g.id]||0;return l.find(g=>at(g)<g.qs.length-1)||l.find(g=>at(g)<g.qs.length)||null}
 function learnTopic(t){
  const all=W.filter(w=>w.t===t);
  const list=all.filter(w=>!seen(w.id)).concat(all.filter(w=>seen(w.id)&&S.words[w.id].due<=today()),shuffle(all.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,setSize());
