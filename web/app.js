@@ -365,7 +365,7 @@ function homeModes(){
  const list=[
   ['ฟังและพูด',snd,'ฟัง','ฟังแล้วเลือก','ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน',quiz('listen')],
   ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
-  ['ฟังและพูด',true,'พร้อม','ประโยคพร้อมใช้',`${PHRASES.reduce((n,g)=>n+g.lines.length,0)} ประโยคใน ${PHRASES.length} สถานการณ์ เช่น สนามบิน ร้านอาหาร ที่ทำงาน`,go('phrases')],
+  ['ฟังและพูด',true,'พร้อม','ประโยคพร้อมใช้',`${PHRASES.reduce((n,g)=>n+g.lines.length,0)} ประโยคใน ${PHRASES.length} สถานการณ์ ทั้งเที่ยว ใช้ชีวิต และงานบริการ`,go('phrases')],
   ['ฟังและพูด',!!SR,'พูด','ฝึกพูด','พูดใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม','data-act="speakStart"'],
   ['ฟังและพูด',snd,'ใจ','ฟังจับใจความ',`ฟังบทสนทนาโดยไม่เห็นข้อความ แล้วตอบคำถาม ทำแล้ว ${Object.keys(S.hear||{}).length}/${DIALOGUES.length}`,'data-act="hearNext"'],
   ['ฟังและพูด',snd,'123','ฟังตัวเลข','ราคา เวลา วันที่ ปี เบอร์โทร และคู่ที่สับสน เช่น 13 กับ 30','data-act="numsStart"'],
@@ -960,9 +960,9 @@ function phrases(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">ประโยคพร้อมใช้</h1><p class="note" style="font-size:15px;margin:4px 0 14px">เปิดดูได้ทันทีเวลาต้องใช้จริง หรือฝึกไว้ก่อนออกเดินทาง ใช้ได้แม้ไม่มีเน็ต</p>
- ${PHRASES.map(g=>{const n=g.lines.filter(x=>passed('phr',x[0])).length;return `<details class="again pgrp" data-p="${g.id}"${V.open===g.id?' open':''}><summary><b>${esc(g.th)}</b> <span class="note" lang="en">${esc(g.en)}</span>${n?` <span class="note">จำได้ ${n}/${g.lines.length}</span>`:''}</summary>
+ ${[['ทั่วไป',0],['สำหรับงานบริการ',1]].map(([h,job])=>`<h2 class="grp">${h}</h2>`+PHRASES.filter(g=>!!g.job===!!job).map(g=>{const n=g.lines.filter(x=>passed('phr',x[0])).length;return `<details class="again pgrp" data-p="${g.id}"${V.open===g.id?' open':''}><summary><b>${esc(g.th)}</b> <span class="note" lang="en">${esc(g.en)}</span>${n?` <span class="note">จำได้ ${n}/${g.lines.length}</span>`:''}</summary>
  <ul class="wlist">${g.lines.map(([en,th])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span></li>`).join('')}</ul>
- <div class="row" style="margin-top:12px"><button class="cta" data-act="phrStart" data-p="${g.id}">ฝึกจำ 8 ข้อ</button><button class="cta soft spkonly" data-act="phrShadow" data-p="${g.id}">พูดตามทีละประโยค</button></div></details>`}).join('')}
+ <div class="row" style="margin-top:12px"><button class="cta" data-act="phrStart" data-p="${g.id}">ฝึกจำ 8 ข้อ</button><button class="cta soft spkonly" data-act="phrShadow" data-p="${g.id}">พูดตามทีละประโยค</button></div></details>`}).join('')).join('')}
  </div>`;
 }
 
