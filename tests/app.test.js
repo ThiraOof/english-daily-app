@@ -709,14 +709,14 @@ test('own words: add several at once, study them, keep them after a reload and i
   const t = load();
   t.click('#tabs [data-v=words]');
   t.click('[data-act=mineOpen]');
-  t.d.getElementById('mineText').value = 'homework = การบ้าน\nhang out - ไปเที่ยวเล่น | We hang out on Sundays.\ncheck-in counter เคาน์เตอร์เช็กอิน\nhello = สวัสดี\nภาษาไทยล้วน\n<b>bold</b> = ตัวหนา';
+  t.d.getElementById('mineText').value = 'stapler = ที่เย็บกระดาษ\nhang out - ไปเที่ยวเล่น | We hang out on Sundays.\ncheck-in counter เคาน์เตอร์เช็กอิน\nhello = สวัสดี\nภาษาไทยล้วน\n<b>bold</b> = ตัวหนา';
   t.click('[data-act=mineAdd]');
   assert.match(t.text(), /เพิ่มแล้ว 4 คำ/);
   assert.match(t.text(), /มีอยู่แล้ว: hello/);
   assert.match(t.text(), /อ่านไม่ออก 1 บรรทัด/);
   assert.strictEqual(t.d.querySelector('.wlist b b'), null, 'typed text is never read as page code');
   const m = t.app.S.mine.map(x => [x.en, x.th, x.ex].join('/'));
-  assert.deepStrictEqual([...m].slice(0, 3), ['homework/การบ้าน/', 'hang out/ไปเที่ยวเล่น/We hang out on Sundays.', 'check-in counter/เคาน์เตอร์เช็กอิน/']);
+  assert.deepStrictEqual([...m].slice(0, 3), ['stapler/ที่เย็บกระดาษ/', 'hang out/ไปเที่ยวเล่น/We hang out on Sundays.', 'check-in counter/เคาน์เตอร์เช็กอิน/']);
   t.click('[data-act=learn][data-t=mine]');
   while (!t.app.V.finished) { t.click('.flash'); t.click('[data-act=grade][data-q="2"]'); }
   t.click('[data-act=quizTopic]');
@@ -727,15 +727,15 @@ test('own words: add several at once, study them, keep them after a reload and i
   }
   const saved = t.w.localStorage.getItem('eng-app-v1');
   const again = load({ saved });
-  assert.ok(again.app.S.words['my:homework']);
+  assert.ok(again.app.S.words['my:stapler']);
   assert.ok(again.app.W.some(w => w.en === 'hang out'));
   again.click('#tabs [data-v=words]');
   again.click('[data-act=mineOpen]');
-  again.click('[data-act=mineDel][data-id="my:homework"]');
+  again.click('[data-act=mineDel][data-id="my:stapler"]');
   assert.strictEqual(again.app.S.mine.length, 4, 'asks first');
-  again.click('[data-act=mineDel][data-id="my:homework"]');
+  again.click('[data-act=mineDel][data-id="my:stapler"]');
   assert.strictEqual(again.app.S.mine.length, 3);
-  assert.ok(!again.app.S.words['my:homework']);
+  assert.ok(!again.app.S.words['my:stapler']);
   assert.deepStrictEqual(t.errors.concat(again.errors), []);
   // sentence exercises skip words without an example
   for (const act of ['sentence', 'speakStart']) { const x = load({ saved, speech: true }); x.click(`[data-act=${act}]`); assert.deepStrictEqual(x.errors, []); }
@@ -1027,7 +1027,7 @@ test('a page that did not load completely offers to try again', async () => {
 
 test('the plan changes from day to day and every version of it works', () => {
   const day = 864e5, base = Date.now(), seen = new Set();
-  for (let n = 0; n < 20; n++) {
+  for (let n = 0; n < 24; n++) {
     const t = load({ saved: { xp: 5, days: {}, words: { hello: { box: 1, due: 99999, r: 1, x: 0 } }, gram: { be: 4, pron: 4, plural: 4, this: 4 }, updated: 1 }, now: base + n * day });
     const rows = [...t.d.querySelectorAll('.plan li')];
     assert.strictEqual(rows.length, 3);
@@ -1037,7 +1037,7 @@ test('the plan changes from day to day and every version of it works', () => {
     assert.notStrictEqual(t.app.V.view, 'home');
     assert.deepStrictEqual(t.errors, []);
   }
-  for (const x of ['mixed', 'lesson', 'อ่านเรื่องสั้น', 'บทสนทนา', 'จุดที่คนไทยมักผิด', 'กริยา 3 ช่อง', 'แยกเสียงที่คล้ายกัน']) assert.ok(seen.has(x), x + ' never came up');
+  for (const x of ['mixed', 'lesson', 'อ่านเรื่องสั้น', 'บทสนทนา', 'จุดที่คนไทยมักผิด', 'กริยา 3 ช่อง', 'แยกเสียงที่คล้ายกัน', 'ฟังจับใจความ']) assert.ok(seen.has(x), x + ' never came up');
 });
 
 test('typed and spoken answers: short forms, digits and British spelling count as right', () => {
@@ -1072,4 +1072,23 @@ test('own words can be copied as a list that can be pasted back', async () => {
   u.d.getElementById('mineText').value = copied;
   u.click('[data-act=mineAdd]');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(u.app.S.mine)), mine);
+});
+
+test('listening for the main point: the text stays hidden until the end', () => {
+  const t = load();
+  t.click('[data-act=hearNext]');
+  const id = t.app.V.d;
+  assert.ok(t.said.length >= 6, 'reads the conversation at once');
+  assert.strictEqual(t.d.querySelector('.chat'), null);
+  for (let i = 0; i < 2; i++) {
+    const right = t.w.eval('HEAR')[id][i][1][0];
+    t.click([...t.d.querySelectorAll('[data-act=hearAns]')].find(b => b.textContent.slice(1) === right));
+    t.click('#nextBtn');
+  }
+  assert.strictEqual(t.app.S.hear[id], 2);
+  assert.ok(t.d.querySelector('.chat .bub'));
+  t.click('[data-act=hearNext]');
+  assert.notStrictEqual(t.app.V.d, id, 'moves on to another conversation');
+  assert.deepStrictEqual(load({ saved: { xp: 1, hear: { cafe: 9, nope: 1 }, updated: 1 } }).app.S.hear.cafe, 2);
+  assert.deepStrictEqual(t.errors, []);
 });

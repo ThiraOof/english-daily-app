@@ -155,3 +155,13 @@ test('sound pairs: two different words with Thai, and a tip for each sound', () 
     }
   }
 });
+
+test('listening questions: two for every conversation, three different Thai answers each', () => {
+  const { w } = load();
+  const H = w.eval('HEAR'), ids = [...w.eval('DIALOGUES')].map(d => d.id);
+  assert.deepStrictEqual(Object.keys(H).sort(), ids.sort());
+  for (const id of ids) {
+    assert.strictEqual(H[id].length, 2, id);
+    for (const [q, o] of H[id]) { assert.match(q, THAI, id); assert.strictEqual(new Set(o).size, 3, id); }
+  }
+});

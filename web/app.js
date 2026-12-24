@@ -19,7 +19,7 @@ function syncMine(){
  for(const m of S.mine||[]){const w={id:mineId(m.en),t:'mine',en:m.en,pos:'คำของฉัน',th:m.th,ex:m.ex,exth:''};if(!W.some(x=>x.id===w.id)){W.push(w);byId[w.id]=w}}
 }
 // One word per line: English, then Thai, then an example after | if there is one.
-// "homework = การบ้าน", "homework การบ้าน" and "homework, การบ้าน | I do my homework." all work.
+// "stapler = ที่เย็บกระดาษ", "stapler ที่เย็บกระดาษ" and "stapler, ที่เย็บกระดาษ | I need a stapler." all work.
 function parseMine(text){
  const add=[],bad=[],dup=[];
  for(const raw of text.split(/\n/)){
@@ -56,6 +56,7 @@ function clean(o){
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
  for(const[k,list]of[['mist',MISTAKES],['verb',VERBS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
+ if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(Object.hasOwn(HEAR,k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
  if('bak' in f)f.bak=f.bak|0;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
@@ -211,10 +212,10 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 const app=document.getElementById('app');
 let V={view:'home'};
 let shownDay=today();
-const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear'].includes(V.view)&&!V.finished;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -224,7 +225,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -286,7 +287,7 @@ const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
 // Once every five days the third step is one of the short drills, so they are not forgotten.
 function shortDrill(){
  const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'}];
- if(canSpeak())list.push({t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'});
+ if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'});
  return list[(today()/5|0)%list.length];
 }
 function plan(){
@@ -324,6 +325,7 @@ function homeModes(){
  const go=v=>`data-act="tab" data-v="${v}"`,quiz=q=>`data-act="quizType" data-q="${q}"`,snd=canSpeak();
  const list=[
   ['ฟังและพูด',snd,'ฟัง','ฟังแล้วเลือก','ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน',quiz('listen')],
+  ['ฟังและพูด',snd,'ใจ','ฟังจับใจความ',`ฟังบทสนทนาโดยไม่เห็นข้อความ แล้วตอบคำถาม ทำแล้ว ${Object.keys(S.hear||{}).length}/${DIALOGUES.length}`,'data-act="hearNext"'],
   ['ฟังและพูด',snd,'123','ฟังตัวเลข','ราคา เวลา เบอร์โทร และคู่ที่ฟังสับสน เช่น 13 กับ 30','data-act="numsStart"'],
   ['ฟังและพูด',snd,'r l','แยกเสียงที่คล้ายกัน',`${PAIRS.length} คู่เสียงที่คนไทยมักสับสน เช่น right กับ light`,go('plist')],
   ['ฟังและพูด',snd,'พิมพ์','ฟังแล้วพิมพ์','ฟังประโยค แล้วพิมพ์ตามที่ได้ยิน',quiz('dict')],
@@ -379,7 +381,7 @@ function mine(){
  <div class="head"><button class="back" data-act="tab" data-v="words">กลับ</button></div>
  <h1 style="font-size:34px">คำของฉัน</h1><p class="note" style="font-size:15px;margin:4px 0 14px">เพิ่มคำที่เจอในหนังสือ เกม หรือที่ทำงาน แล้วฝึกด้วยบัตรคำและแบบทดสอบได้เหมือนคำอื่น</p>
  <div class="box"><label for="mineText"><b>เพิ่มคำ บรรทัดละคำ</b></label>
- <textarea id="mineText" class="inp" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:18px;margin-top:8px" placeholder="homework = การบ้าน&#10;hang out = ไปเที่ยวเล่น | We hang out on Sundays.">${esc(V.text||'')}</textarea>
+ <textarea id="mineText" class="inp" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:18px;margin-top:8px" placeholder="stapler = ที่เย็บกระดาษ&#10;hang out = ไปเที่ยวเล่น | We hang out on Sundays.">${esc(V.text||'')}</textarea>
  <p class="note">อังกฤษ = ไทย ถ้ามีประโยคตัวอย่างให้ใส่หลังเครื่องหมาย | วางหลายบรรทัดพร้อมกันได้</p>
  <button class="cta" data-act="mineAdd">เพิ่มคำ</button>
  ${V.msg?`<p role="status" style="margin:10px 0 0">${esc(V.msg)}</p>`:''}</div>
@@ -860,6 +862,19 @@ function dlg(){
  ${V.pick?`<div class="fb ${V.pick===ans?'ok':'no'}"><b>${V.pick===ans?'ถูกต้อง +10 XP':'ยังไม่ใช่ ประโยคที่เหมาะคือข้อที่เป็นสีเขียว'}</b></div><div class="row" style="margin-top:14px"><button class="cta" data-act="dlgNext" id="nextBtn">${V.i+1<pos.length?'ข้อต่อไป':'ดูผล'}</button></div>`:''}
  </div>`;
 }
+// Listening for the main point: hear a conversation, answer about it, and only then read it.
+function hear(){
+ const d=DIALOGUES.find(x=>x.id===V.d),qs=HEAR[d.id],n=qs.length;
+ const top=`<div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">${V.finished?'จบแล้ว':`ข้อ ${V.i+1}/${n}`}</span></div>
+ <p class="note" style="margin:0 0 8px">ฟังจับใจความ · ระดับ ${esc(d.lv)}</p>`;
+ const play=`<div class="listen"><button class="spk" data-act="dlgPlay" aria-label="ฟังบทสนทนา">${SPK}</button><span class="note" style="font-size:15px">แตะเพื่อฟังทั้งบท ฟังซ้ำได้</span><button class="back" data-act="stopSay">หยุดเสียง</button></div>`;
+ if(V.finished)return `<div class="panel">${top}<div class="q done"><h2>ฟังเข้าใจ</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="hearNext">ฟังบทต่อไป</button><button class="cta soft" data-act="hearAgain">ฟังบทนี้อีกครั้ง</button><button class="cta soft" data-act="dlgOpen" data-d="${d.id}">ฝึกตอบบทนี้</button>${planBtn()}</div></div>
+ <h2 style="margin-top:22px">${esc(d.th)}</h2>${play}<div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map((l,i)=>bubble(l,false,i)).join('')}</div></div>`;
+ const[q,o]=qs[V.i],ans=o[0];
+ return `<div class="panel">${top}<div class="q">${play}<div class="thq" style="font-size:24px">${esc(q)}</div>
+ <div class="opts">${V.order.map((x,i)=>`<button class="opt ${V.pick?x===ans?'right':x===V.pick?'wrong':'':''}" data-act="hearAns" data-i="${i}" ${V.pick?'disabled':''}><kbd>${i+1}</kbd>${esc(x)}</button>`).join('')}</div>
+ ${V.pick?`<div class="fb ${V.pick===ans?'ok':'no'}"><b>${V.pick===ans?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(ans)}</b></div><div class="row" style="margin-top:14px"><button class="cta" data-act="hearGo" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผลและบทสนทนา'}</button></div>`:''}</div></div>`;
+}
 // Role play: the app says the other person's lines, the learner says their own from the Thai meaning.
 // Without speech recognition the learner says it aloud, checks the sentence and marks it.
 function role(d,pos,head){
@@ -1035,6 +1050,12 @@ const A={
  gramAns(el){const g=curG();const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}else(V.miss=V.miss||[]).push(q);rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  gramNext(){const g=curG();V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;if(!V.mix)S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);mark('g');persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่');V.daily=true},
+ // The next conversation not heard yet, from the learner's level on; when all are done, any one but the last.
+ hearNext(){const h=S.hear||{},all=fromLevel(DIALOGUES);A.hearOpen((all.find(d=>h[d.id]===undefined)||shuffle(all.filter(d=>d.id!==V.d))[0]).id)},
+ hearAgain(){A.hearOpen(V.d)},
+ hearOpen(id){stopSay();V={view:'hear',d:id,i:0,score:0,pick:null,order:shuffle(HEAR[id][0][1])};render();A.dlgPlay()},
+ hearAns(el){const o=HEAR[V.d][V.i][1],ok=V.order[+el.dataset.i]===o[0];V.pick=V.order[+el.dataset.i];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+o[0]);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ hearGo(){V.i++;V.pick=null;if(V.i>=HEAR[V.d].length){V.finished=true;const h=S.hear=S.hear||{};h[V.d]=Math.max(h[V.d]||0,V.score);mark('t');persist()}else V.order=shuffle(HEAR[V.d][V.i][1]);render()},
  dlgOpen(el){V={view:'dlg',d:el.dataset.d,mode:'read',i:0,score:0};render()},
  topicPlay(el){sayAll(W.filter(w=>w.t===el.dataset.t).flatMap(w=>[['A',w.en+'.'],['B',w.ex]]).filter(l=>l[1]))},
  stopSay(){stopSay()},
