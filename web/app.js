@@ -54,7 +54,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
- for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
+ for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
@@ -286,7 +286,7 @@ function mark(kind){const k=dayKey(today());if(!S.plan||S.plan.k!==k)S.plan={k};
 const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
 // Once every five days the third step is one of the short drills, so they are not forgotten.
 function shortDrill(){
- const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'}];
+ const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'}];
  if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'});
  return list[(today()/5|0)%list.length];
 }
@@ -344,6 +344,7 @@ function homeModes(){
   ['อ่านและเขียน',true,'Gr','ไวยากรณ์',`${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย`,go('glist')],
   ['อ่านและเขียน',true,'V1-3','กริยา 3 ช่อง',`${VERBS.length} คำที่ต้องจำ เช่น go went gone`,go('vlist')],
   ['อ่านและเขียน',true,'ผิด?','จุดที่คนไทยมักผิด',`${MISTAKES.length} ประโยค เลือกแบบที่ถูก แล้วดูเหตุผล`,'data-act="mistStart"'],
+  ['อ่านและเขียน',true,'คู่','คำที่ใช้คู่กัน',`${COMBOS.length} ประโยค เช่น ทำการบ้านใช้ do หรือ make`,'data-act="comboStart"'],
   ['อ่านและเขียน',true,'__','เติมคำในประโยค','ดูคำแปล แล้วเลือกคำที่หายไป',quiz('gap')],
   ['อ่านและเขียน',true,'ABC','สะกดคำ','ดูความหมายไทย แล้วพิมพ์คำอังกฤษ',quiz('spell')],
   ['อ่านและเขียน',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
@@ -999,6 +1000,7 @@ const A={
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
  mistStart(){startDrill('mist',MISTAKES,m=>({id:m[0],label:'ประโยคไหนถูก',prompt:m[1],opts:shuffle(m.slice(2,4)),ans:m[2],full:m[2],why:m[4]}),8,MISTAKES.length,'mistStart')},
  verbStart(){startDrill('verb',VERBS,verbQ,10,VERBS.length,'verbStart')},
+ comboStart(){startDrill('combo',COMBOS,([id,s,o,th,why])=>({id,sent:1,label:'คำไหนใช้คู่กัน',prompt:th,en:s.replace('___','_____'),opts:shuffle(o),ans:o[0],full:s.replace('___',o[0]),why}),8,COMBOS.length,'comboStart')},
  vsentStart(){startDrill('vsent',VERB_SENTS,verbSentQ,8,VERB_SENTS.length,'vsentStart')},
  drillAns(el){
   const q=V.items[V.i],ok=q.opts[+el.dataset.i]===q.ans,m=S[V.store]=S[V.store]||{};V.pick=q.opts[+el.dataset.i];

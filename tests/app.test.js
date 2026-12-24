@@ -1176,3 +1176,20 @@ test('a focused button is kept clear of the bars at the top and bottom', () => {
   assert.match(css, /html\{scroll-padding:/);
   assert.match(css, /html\{scroll-padding-bottom:calc\(88px/);
 });
+
+test('words that go together are practised in sentences and remembered', () => {
+  const t = load();
+  const L = t.w.eval('COMBOS');
+  for (const [id, s, o, th, why] of L) {
+    assert.strictEqual(s.split('___').length, 2, id);
+    assert.strictEqual(new Set(o).size, 3, id);
+    assert.match(th, /[\u0E00-\u0E7F]/); assert.match(why, /[\u0E00-\u0E7F]/);
+  }
+  t.click('[data-act=comboStart]');
+  const q = t.app.V.items[0];
+  t.click(`[data-act=drillAns][data-i="${q.opts.indexOf(q.ans)}"]`);
+  assert.strictEqual(t.app.S.combo[q.id], 1);
+  assert.match(t.d.querySelector('.fb').textContent, /ถูกต้อง/);
+  assert.strictEqual(Object.keys(load({ saved: { combo: { homework: 1, nope: 1 } } }).app.S.combo).join(), 'homework');
+  assert.deepStrictEqual(t.errors, []);
+});
