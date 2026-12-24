@@ -134,7 +134,10 @@ function setTabs(){
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
 }
 function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[\u0E00-\u0E7F]/.test(e.textContent))e.lang='en'}
+// Bigger text for people who find the normal size hard to read; saved with the progress.
+function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 function render(){
+ applySize();
  setTabs();
  const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg}[V.view]||home;
  app.innerHTML=f();markLang();
@@ -275,6 +278,7 @@ function stats(){
  <div class="split"><b style="width:${ms/W.length*100}%;background:var(--ok)"></b><b style="width:${lr/W.length*100}%;background:var(--acc)"></b></div>
  <div class="legend"><span style="--c:var(--ok)">จำแม่นแล้ว ${ms}</span><span style="--c:var(--acc)">กำลังจำ ${lr}</span><span style="--c:var(--line)">ยังไม่เรียน ${nw}</span></div></div>
  ${progressExtras()}
+ <div class="box"><b>ขนาดตัวอักษร</b><div class="seg">${[[0,'ปกติ'],[1,'ใหญ่'],[2,'ใหญ่มาก']].map(([v,l])=>`<button data-act="textSize" data-s="${v}" aria-pressed="${(S.big||0)===v}">${l}</button>`).join('')}</div></div>
  <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div></div>
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
@@ -545,6 +549,7 @@ const A={
  listen(){listen()},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
+ textSize(el){S.big=+el.dataset.s;applySize();persist();rerender()},
  rate(el){S.rate=+el.dataset.r;persist();rerender();say('This is how fast I will speak.')},
  weakFlash(){startFlash(weak().slice(0,10),'ทบทวนคำที่ตอบผิดบ่อย')},
  weakQuiz(){lastQuiz=[weak(),null,'แบบทดสอบคำที่ตอบผิดบ่อย'];startQuiz(...lastQuiz)},

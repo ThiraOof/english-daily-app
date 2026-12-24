@@ -190,3 +190,5 @@ main:focus{outline:none}
 .bb{align-self:flex-end;background:light-dark(#ffe6d2,#4a2a10);border-bottom-right-radius:6px}
 .bub.ask{border:2px dashed var(--acc);background:transparent}
 .tbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:600;line-height:1;vertical-align:middle}
+:root[data-size="1"] body{zoom:1.15}
+:root[data-size="2"] body{zoom:1.3}

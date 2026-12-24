@@ -369,3 +369,15 @@ test('a whole topic can be listened to, word then example', () => {
   assert.strictEqual(said.length, 24);
   assert.deepStrictEqual([said[0], said[1]], ['hello.', 'Hello, my name is Ken.']);
 });
+
+test('text size can be made bigger and is remembered', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=stats]');
+  t.click('[data-act=textSize][data-s="2"]');
+  assert.strictEqual(t.d.documentElement.dataset.size, '2');
+  const saved = t.w.localStorage.getItem('eng-app-v1');
+  const t2 = load({ saved });
+  assert.strictEqual(t2.d.documentElement.dataset.size, '2');
+  const t3 = load({ saved: { big: 'huge' } });
+  assert.strictEqual(t3.d.documentElement.dataset.size, '0');
+});
