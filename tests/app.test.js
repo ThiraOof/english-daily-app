@@ -1366,3 +1366,36 @@ test('one missed grammar answer does not hold the plan on the same lesson, a bad
   assert.strictEqual(plan({ [first]: 2 }), first);
   assert.notStrictEqual(plan({ [first]: 3 }), first);
 });
+
+test('free writing: topic, tips, example, saved once a day for XP, and delete asks first', () => {
+  const t = load();
+  t.click('[data-act=diaryOpen]');
+  const box = () => t.d.getElementById('diaryText');
+  t.click('[data-act=diarySave]');
+  assert.match(t.text(), /หนึ่งประโยคเต็ม/);
+  box().value = 'i like <b>tea</b> very much.';
+  box().dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=diaryOpen]');
+  assert.strictEqual(box().value, 'i like <b>tea</b> very much.', 'unfinished text is kept');
+  t.click('[data-act=diarySave]');
+  assert.match(t.text(), /ตัวใหญ่/);
+  assert.strictEqual(t.d.querySelector('.panel p b'), null, 'typed text is shown as text');
+  assert.strictEqual(t.app.S.xp, 20);
+  t.click('[data-act=diaryEdit]');
+  box().value = 'I like tea very much.';
+  t.click('[data-act=diarySave]');
+  assert.strictEqual(t.app.S.xp, 20);
+  assert.deepStrictEqual(t.app.S.diary.map(x => x.t), ['I like tea very much.']);
+  t.click('[data-act=diaryNext]');
+  t.click('[data-act=diaryDel]');
+  assert.strictEqual(t.app.S.diary.length, 1);
+  t.click('[data-act=diaryDel]');
+  assert.strictEqual(t.app.S.diary.length, 0);
+  assert.deepStrictEqual(t.errors, []);
+});
+
+test('saved writing in a wrong shape is dropped', () => {
+  const t = load({ saved: { xp: 1, days: {}, words: {}, diary: [{ d: '2026-01-01', p: 'me', t: 'Hello there.' }, { d: 'x', p: 'me', t: 'a' }, { d: '2026-01-01', p: 'nope', t: 'a' }, 5], updated: 1 } });
+  assert.strictEqual(t.app.S.diary.length, 1);
+});

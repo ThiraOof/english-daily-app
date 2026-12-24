@@ -26,3 +26,13 @@ test('spelling distance and syllables', () => {
   assert.strictEqual(T.editDist('', 'abc'), 3);
   for (const [s, n] of [['ho\u028a\u02c8tel', 2], ['\u02c8to\u028atl', 2], ['k\u0259n\u02c8vi\u02d0ni\u0259nt', 4], ['\u02ccju\u02d0n\u026a\u02c8v\u025cr\u02d0s\u0259ti', 5]]) assert.strictEqual(T.syllables(s), n, s);
 });
+
+test('writing tips catch clear slips and stay quiet about good sentences', () => {
+  const bad = [['i like tea.', /ตัวใหญ่/], ['She like tea.', /เติม s/], ['I am agree with you.', /I am/], ['I have a apple.', /an apple/], ['I have two cat.', /two days/], ['Yesterday I go to school.', /ช่อง 2/], ['I like the the dog.', /คำซ้ำ/], ['I like tea', /จบประโยค/], ['I very like it.', /very much/], ['I ชอบ tea.', /คำไทย/]];
+  for (const [t, want] of bad) assert.match(T.writeTips(t).join('|'), want, t);
+  const D = new Function(read('diary.js') + read('words.js') + read('dialogues.js') + read('readings.js') + ';return {DIARY,RAW,DIALOGUES,READINGS}')();
+  const good = D.DIARY.map(p => p.ex).concat(D.RAW.map(r => r[4]), D.DIALOGUES.flatMap(d => d.lines.map(l => l[1])), D.READINGS.map(r => r.lines.map(l => l[0]).join(' ')));
+  for (const t of good) assert.deepStrictEqual(T.writeTips(t), [], t);
+  assert.ok(D.DIARY.length >= 20);
+  for (const l of ['A1', 'A2', 'B1']) assert.ok(D.DIARY.filter(p => p.lv === l).length >= 5, l);
+});

@@ -39,5 +39,20 @@ function editDist(a,b){
 // Syllables in a word, counted from its sounds.
 const SYL=/aɪ|aʊ|ɔɪ|eɪ|oʊ|[iuɑɔɜ]ː|[iuɪʊeɛæʌəɑɔɜɚɝao]/g;
 const syllables=s=>(s.match(SYL)||[]).length+(/[bdfɡgkptszʃʒθðv][ln]$/.test(s)?1:0);
-return{esc,norm,tokScore,missedWords,editDist,syllables,SAME};
+// Simple slips in something the learner wrote freely, as short Thai tips. It only looks for clear patterns:
+// saying nothing is better than calling a good sentence wrong.
+const TIPS=[
+ [t=>/[\u0E00-\u0E7F]/.test(t),'ยังมีคำไทยอยู่ ลองค้นคำนั้นในหน้าคำศัพท์'],
+ [t=>/(^|[\s"(])i(?=[\s'\u2019.,!?]|$)/.test(t),'I ที่แปลว่าฉัน เขียนตัวใหญ่เสมอ'],
+ [t=>/^\s*["'(]*[a-z]/.test(t)||/[.?!]\s+["'(]*[a-z]/.test(t),'ขึ้นต้นประโยคด้วยตัวพิมพ์ใหญ่'],
+ [t=>!/[.?!]["')\u2019\u201D]*\s*$/.test(t),'จบประโยคด้วยจุด หรือเครื่องหมาย ? หรือ !'],
+ [t=>/(?:^|[.?!,]\s+|\b(?:and|but|because|so|when)\s+)(?:he|she|it)\s+(?:always\s+|often\s+|usually\s+|sometimes\s+)?(?:have|go|do|like|love|want|work|live|make|play|eat|need|look|taste)\b/i.test(t),'หลัง he, she, it กริยาปัจจุบันเติม s เช่น she likes, he has'],
+ [t=>/\b(?:I am|I'm|I\u2019m)\s+(?:go|like|love|want|work|live|agree|have|need|think)\b/i.test(t),'I am ไม่ใช้นำหน้ากริยาธรรมดา เช่นใช้ I agree หรือ I like'],
+ [t=>/\ba\s+(?:apple|egg|orange|umbrella|hour|old|English|animal|office|artist|engineer|easy|interesting|important|idea|onion|island|airport|aunt|uncle)\b/i.test(t),'หน้าคำที่ขึ้นต้นด้วยเสียงสระใช้ an เช่น an apple, an hour'],
+ [t=>/\b(?:two|three|four|five|six|seven|eight|nine|ten|many|[2-9]|[1-9]\d+)\s+(?:day|hour|year|week|month|friend|cat|dog|book|brother|sister|minute|time|car|egg)\b/i.test(t),'มากกว่าหนึ่งต้องเติม s เช่น two days, many friends'],
+ [t=>/\b(?:yesterday|last (?:night|week|month|year))\b[^.?!]*\bI (?:go|eat|buy|see|meet|have|do|make|come|take)\b/i.test(t)||/\bI (?:go|eat|buy|see|meet|do|make|come|take)\b[^.?!]*\b(?:yesterday|last (?:night|week|month|year))\b/i.test(t),'เรื่องในอดีตใช้กริยาช่อง 2 เช่น I went, I ate'],
+ [t=>/\b(?!(?:had|that)\b)([a-z]+)\s+\1\b/i.test(t),'มีคำซ้ำติดกัน ลองอ่านทวนอีกครั้ง'],
+ [t=>/\bvery (?:like|love|want)\b/i.test(t),'ชอบมากใช้ I like it very much หรือ I really like it']];
+const writeTips=t=>TIPS.filter(([f])=>f(t)).map(x=>x[1]);
+return{esc,norm,tokScore,missedWords,editDist,syllables,SAME,writeTips};
 })();

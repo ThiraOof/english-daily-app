@@ -1,5 +1,5 @@
 {
-const {esc,norm,tokScore,missedWords,editDist,syllables,SAME}=TEXT;
+const {esc,norm,tokScore,missedWords,editDist,syllables,SAME,writeTips}=TEXT;
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 // [topic, english, part of speech, thai, example, example in thai]
 
@@ -61,12 +61,15 @@ function clean(o){
  for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['stress',STRESS],['ends',ENDS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
+ if('diary' in f)f.diary=cleanDiary(f.diary);
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
  if('bak' in f)f.bak=f.bak|0;
  if('set' in f&&!SETS.includes(f.set))delete f.set;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
 }
+// What the learner wrote, newest first: one text a day and topic, the last hundred.
+function cleanDiary(a){return Array.isArray(a)?a.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&DIARY.some(p=>p.id===x.p)&&typeof x.t==='string'&&x.t.trim()).slice(0,100).map(x=>({d:x.d,p:x.p,t:x.t.slice(0,1000)})):[]}
 try{const l=clean(JSON.parse(localStorage.getItem(KEY)||'null'));if(l)S=l}catch(e){}
 syncMine();
 
@@ -217,10 +220,10 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 const app=document.getElementById('app');
 let V={view:'home'};
 let shownDay=today();
-const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow'].includes(V.view)&&!V.finished||V.view==='diary'&&!V.done&&!!V.text;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -230,7 +233,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,shadow}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,shadow,diary}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -355,6 +358,7 @@ function homeModes(){
   ['เขียนและทดสอบ',true,'__','เติมคำในประโยค','ดูคำแปล แล้วเลือกคำที่หายไป',quiz('gap')],
   ['เขียนและทดสอบ',true,'ABC','สะกดคำ','ดูความหมายไทย แล้วพิมพ์คำอังกฤษ',quiz('spell')],
   ['เขียนและทดสอบ',true,'เขียน','เขียนประโยค','ดูคำแปล แล้วพิมพ์ทั้งประโยคเป็นอังกฤษ',quiz('write')],
+  ['เขียนและทดสอบ',true,'วันนี้','เขียนวันละนิด',`หัวข้อสั้นๆ พร้อมวลีช่วยเริ่ม แล้วเทียบกับตัวอย่าง${S.diary&&S.diary.length?` เขียนแล้ว ${S.diary.length} ครั้ง`:''}`,'data-act="diaryOpen"'],
   ['เขียนและทดสอบ',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
   ['เขียนและทดสอบ',true,'10','แบบทดสอบรวม','10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว','data-act="quizAll"']].filter(m=>m[1]);
  return `<section><div class="wrap"><h2>แบบฝึก</h2>${[...new Set(list.map(m=>m[0]))].map(g=>`<h3 class="grp">${g}</h3><div class="modes">
@@ -868,6 +872,35 @@ function gram(){
  </div>${V.mix?'':`<details class="again"><summary>ดูหลักของบทนี้อีกครั้ง</summary>${gpoints(g)}</details>`}</div>`;
 }
 
+/* free writing */
+let diaryDraft={}; // unfinished text, kept while the app is open
+// A topic not written about yet, at the learner's level, otherwise the one written longest ago.
+function diaryTopic(skip){
+ const l=fromLevel(DIARY).filter(p=>p.id!==skip),used=(S.diary||[]).map(x=>x.p);
+ return (l.find(p=>!used.includes(p.id))||l.sort((a,b)=>used.indexOf(b.id)-used.indexOf(a.id))[0]).id;
+}
+function diary(){
+ if(!V.p)V.p=diaryTopic();
+ const p=DIARY.find(x=>x.id===V.p),old=S.diary||[],tips=V.done?writeTips(V.text):[];
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">เขียนวันละนิด</h1>
+ <div class="q"><div class="label">หัวข้อ · ระดับ ${p.lv}</div>
+ <div class="thq" lang="en" style="font-family:Prompt,sans-serif">${esc(p.en)}</div><p class="note" style="font-size:15px;margin:4px 0 12px">${esc(p.th)}</p>
+ <ul class="gpoints">${p.help.map(([a,b])=>`<li><span class="gex" lang="en">${esc(a)}</span><span>${esc(b)}</span></li>`).join('')}</ul>
+ ${V.done?`<div class="box" style="margin:14px 0;box-shadow:none;background:var(--blue2)"><b>ที่คุณเขียน</b> ${spk(V.text)}<p lang="en" style="white-space:pre-wrap;margin:6px 0 0">${esc(V.text)}</p></div>
+ <div class="fb ${tips.length?'try':'ok'}"><b>${tips.length?'ลองดูจุดเหล่านี้':'ไม่พบจุดผิดพื้นฐาน เก่งมาก'}</b>${tips.length?`<ul style="margin:6px 0 0;padding-left:20px">${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p class="note">แอปตรวจได้แค่จุดพื้นฐาน เทียบกับตัวอย่างด้านล่างด้วย</p></div>
+ <div class="box" style="margin:14px 0;box-shadow:none"><b>ตัวอย่าง</b> ${spk(p.ex)}<p lang="en" style="margin:6px 0 0">${esc(p.ex)}</p><p class="note" style="font-size:15px;margin:6px 0 0">${esc(p.exth)}</p></div>
+ <div class="row"><button class="cta" data-act="diaryEdit">แก้ที่เขียน</button><button class="cta soft" data-act="diaryNext">หัวข้อต่อไป</button>${planBtn()}</div>`
+ :`<label for="diaryText" style="display:block;margin-top:14px"><b>เขียน 2 ถึง 3 ประโยค</b></label>
+ <textarea id="diaryText" class="inp" rows="5" lang="en" maxlength="1000" style="font-size:18px;margin-top:8px" placeholder="${esc(p.help[0][0])}">${esc(V.text||'')}</textarea>
+ ${V.msg?`<p role="status" class="note">${esc(V.msg)}</p>`:''}
+ <div class="row" style="margin-top:12px"><button class="cta" data-act="diarySave">บันทึกและดูตัวอย่าง</button><button class="back" data-act="diaryNext">เปลี่ยนหัวข้อ</button></div>`}
+ </div>
+ ${old.length?`<details class="again"${V.del!=null?' open':''}><summary>ที่เขียนไว้ ${old.length} ครั้ง</summary><ul class="wlist">${old.map((x,i)=>`<li>${spk(x.t)}<span class="w"><b lang="en">${esc(DIARY.find(q=>q.id===x.p).en)}</b><span lang="en" style="white-space:pre-wrap">${esc(x.t)}</span><span class="ex">${esc(new Date(x.d+'T12:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}))}</span></span><button class="${V.del===i?'danger':'back'}" data-act="diaryDel" data-i="${i}">${V.del===i?'ยืนยันลบ':'ลบ'}</button></li>`).join('')}</ul></details>`:''}
+ </div>`;
+}
+
 /* conversations */
 const bPos=d=>d.lines.map((l,i)=>l[0]==='B'?i:-1).filter(i=>i>=0);
 function dlist(){
@@ -1095,6 +1128,19 @@ const A={
  wordFilter(el){V.n=0;V.f=el.dataset.s;V.q=document.getElementById('wsearch').value;rerender()},
  // The list in the same form it is typed in, to send to a friend or paste back later.
  async mineCopy(){const t=S.mine.map(m=>m.en+' = '+m.th+(m.ex?' | '+m.ex:'')).join('\n');try{await navigator.clipboard.writeText(t);V.msg='คัดลอกแล้ว '+S.mine.length+' คำ วางส่งให้เพื่อนหรือเก็บในโน้ตได้'}catch(e){V.msg='คัดลอกไม่ได้ในเบราว์เซอร์นี้'}rerender()},
+ diaryOpen(){leave();V={view:'diary',...diaryDraft};render()},
+ diaryNext(){V={view:'diary',p:diaryTopic(V.p)};render()},
+ diaryEdit(){V.done=false;V.msg='';render();const t=document.getElementById('diaryText');if(t)t.focus()},
+ diarySave(){
+  const t=document.getElementById('diaryText').value.trim();V.text=t;
+  if(t.split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length<4){V.msg='ลองเขียนอย่างน้อยหนึ่งประโยคเต็มก่อน';rerender();return}
+  const d=dayKey(today()),old=S.diary||[],again=old.some(x=>x.d===d);
+  S.diary=[{d,p:V.p,t}].concat(old.filter(x=>!(x.d===d&&x.p===V.p))).slice(0,100);
+  V.done=true;V.del=null;diaryDraft={};if(!again)addXP(20);mark('t');persist();render()},
+ diaryDel(el){
+  const i=+el.dataset.i,box=document.getElementById('diaryText');if(box)V.text=box.value;
+  if(V.del!==i){V.del=i;rerender();return}
+  S.diary.splice(i,1);V.del=null;persist();rerender()},
  mineOpen(){leave();V={view:'mine'};render()},
  mineAdd(){
   const t=document.getElementById('mineText').value,r=parseMine(t);
@@ -1194,6 +1240,7 @@ function restoreFrom(o){
 }
 document.addEventListener('click',e=>{const s=e.target.closest('.lvl>summary,.more>summary');if(s)openLv[s.parentNode.dataset.lv]=!s.parentNode.open});
 document.addEventListener('input',e=>{
+ if(e.target.id==='diaryText'){V.text=e.target.value;diaryDraft={p:V.p,text:V.text};return}
  if(e.target.id!=='wsearch')return;
  V.q=e.target.value;V.n=0;const list=wordMatches(V.q);
  document.getElementById('wlist').innerHTML=rowsHtml(list);document.getElementById('wmore').innerHTML=moreHtml(list);
@@ -1270,7 +1317,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine'].includes(go))V={view:go};
+  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary'].includes(go))V={view:go};
  }
  render();
 }
