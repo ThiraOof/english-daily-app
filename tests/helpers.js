@@ -18,6 +18,7 @@ function load({ saved, speech, query = '', now } = {}) {
       w.scrollTo = () => {};
       if (now) { const D = w.Date; w.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }; }
       w.addEventListener('error', e => errors.push(e.message));
+      w.__onTrouble = e => errors.push(e.message); // a page that failed to draw
       w.speechSynthesis = { cancel() {}, speak(u) { said.push(u.text); }, getVoices() { return []; } };
       w.SpeechSynthesisUtterance = function (t) { this.text = t; };
       if (speech) {

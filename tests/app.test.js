@@ -1551,3 +1551,13 @@ test('grammar at a glance: every row has an example, Thai and a lesson to open',
   assert.strictEqual(t.app.V.view, 'gram');
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('a page that cannot be drawn says so and keeps the way home', () => {
+  const t = load({ saved: { xp: 70, words: {}, days: {} } });
+  t.app.A.readOpen({ dataset: { r: 'no-such-story' } });
+  assert.match(t.text(), /หน้านี้เปิดไม่ได้/);
+  assert.strictEqual(t.errors.length, 1);
+  t.click('#app [data-act=tab][data-v=home]');
+  assert.match(t.text(), /หมวดคำศัพท์/);
+  assert.strictEqual(t.app.S.xp, 70);
+});

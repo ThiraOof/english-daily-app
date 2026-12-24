@@ -243,10 +243,17 @@ function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentEl
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
 const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets}[V.view]||home)();
+// A fault in one page must not leave an empty screen or cost anyone their progress.
+function draw(){
+ try{return screen()}catch(e){
+  if(window.__onTrouble)window.__onTrouble(e);try{console.error(e)}catch(x){}
+  const at=V.view;V.finished=true;
+  return `<div class="panel"><div class="q done"><h2>หน้านี้เปิดไม่ได้</h2><p>ความคืบหน้าของคุณยังอยู่ครบในเครื่องนี้ ลองกลับหน้าแรก หรือเปิดแอปใหม่อีกครั้ง</p><div class="row" style="justify-content:center;margin-top:18px">${at==='home'?'':'<button class="cta" data-act="tab" data-v="home">กลับหน้าแรก</button>'}<button class="cta soft" data-act="reopen">เปิดแอปใหม่</button><button class="cta soft" data-act="backup">บันทึกไฟล์สำรอง</button></div></div></div>`}
+}
 function render(){
  applySize();applyTheme();
  setTabs();
- app.innerHTML=screen();markLang();
+ app.innerHTML=draw();markLang();
  syncHistory();shownDay=today();
  window.scrollTo(0,0);
  const inp=document.getElementById('spell');if(inp)inp.focus();else try{app.focus({preventScroll:true})}catch(e){}
@@ -258,7 +265,7 @@ function focusBack(at){
  const same=[...app.querySelectorAll(`button[data-act="${at.act}"]:not(:disabled)`)],el=same.find(e=>JSON.stringify(e.dataset)===at.key)||same[0]||app;
  try{el.focus({preventScroll:true})}catch(e){}
 }
-function rerender(){const at=focusSpot();setTabs();app.innerHTML=screen();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus();else focusBack(at)}
+function rerender(){const at=focusSpot();setTabs();app.innerHTML=draw();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus();else focusBack(at)}
 
 // Word of the day
 function wodBox(){
@@ -1179,6 +1186,7 @@ const A={
    else{V.finished=true;S.lv=LEVELS[V.st].id;persist()}
   }
   render()},
+ reopen(){location.reload()},
  examStart(el){const lv=el.dataset.lv||S.lv||'A1';leave();V={view:'exam',lv,qs:examSet(lv),i:0,ok:0};render()},
  examAns(el){
   const q=V.qs[V.i];q.got=q.opts[+el.dataset.i];if(q.got===q.ans)V.ok++;
