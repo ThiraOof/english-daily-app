@@ -4,6 +4,10 @@ const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 
 // Words follow the order of the topics on the home page, so new words come easy to hard.
 // The sounds of a word, for people who read them. Screen readers skip it; the speaker button says the word.
+/* Word stress, read off the sounds: [word, syllables, the stressed one]. Words such as "hour" are left out, because people count them differently. */
+const SYL=/aɪ|aʊ|ɔɪ|eɪ|oʊ|[iuɑɔɜ]ː|[iuɪʊeɛæʌəɑɔɜɚɝao]/g;
+const syllables=s=>(s.match(SYL)||[]).length+(/[bdfɡgkptszʃʒθðv][ln]$/.test(s)?1:0);
+const STRESS=RAW.map(r=>r[1]).filter(w=>/^[A-Za-z]+$/.test(w)&&(IPA[w]||'').includes('ˈ')&&!/a[ɪʊ]ər/.test(IPA[w])).map(w=>[w,syllables(IPA[w]),syllables(IPA[w].split('ˈ')[0])+1]).filter(x=>x[1]>1);
 const ipa=w=>IPA[w.id]?`<span class="ipa" aria-hidden="true">/${esc(IPA[w.id])}/</span>`:'';
 const topicPos=Object.fromEntries(TOPICS.map((t,i)=>[t.id,i]));
 const W=RAW.map(([t,en,pos,th,ex,exth])=>({id:en,t,en,pos,th,ex,exth})).sort((a,b)=>topicPos[a.t]-topicPos[b.t]);
@@ -54,7 +58,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
- for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
+ for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['stress',STRESS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
@@ -337,6 +341,7 @@ function homeModes(){
   ['ฟังและพูด',snd,'ใจ','ฟังจับใจความ',`ฟังบทสนทนาโดยไม่เห็นข้อความ แล้วตอบคำถาม ทำแล้ว ${Object.keys(S.hear||{}).length}/${DIALOGUES.length}`,'data-act="hearNext"'],
   ['ฟังและพูด',snd,'123','ฟังตัวเลข','ราคา เวลา เบอร์โทร และคู่ที่ฟังสับสน เช่น 13 กับ 30','data-act="numsStart"'],
   ['ฟังและพูด',snd,'r l','แยกเสียงที่คล้ายกัน',`${PAIRS.length} คู่เสียงที่คนไทยมักสับสน เช่น right กับ light`,go('plist')],
+  ['ฟังและพูด',snd,'ˈ','เน้นเสียงพยางค์ไหน','ฟังคำ แล้วบอกว่าเสียงหนักอยู่ตรงไหน เช่น hoTEL','data-act="stressStart"'],
   ['ฟังและพูด',snd,'พิมพ์','ฟังแล้วพิมพ์','ฟังประโยค แล้วพิมพ์ตามที่ได้ยิน',quiz('dict')],
   ['ฟังและพูด',!!SR,'พูด','ฝึกพูด','พูดใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม','data-act="speakStart"'],
   ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
@@ -579,9 +584,9 @@ function drill(){
  const q=V.items[V.i],ok=V.pick===q.ans;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
- <div class="q"><div class="label">${esc(q.label)}</div>${q.en?`<div class="${q.sent?'thq':'en'}" lang="en">${esc(q.en)}</div>`:''}<div class="${q.en?'note':'thq'}"${q.en?' style="font-size:16px"':''}>${esc(q.prompt)}</div>
- <div class="opts">${q.opts.map((o,i)=>`<button class="opt ${V.pick?(o===q.ans?'right':o===V.pick?'wrong':''):''}" data-act="drillAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>
- ${V.pick?`<div class="fb ${ok?'ok':'no'}"><b>${ok?'ถูกต้อง +10 XP':'ยังไม่ถูก'}</b><p><span lang="en">${esc(q.full)}</span> ${spk(q.full)}</p>${q.why?`<p>${esc(q.why)}</p>`:''}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="drillNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
+ <div class="q"><div class="label">${esc(q.label)}</div>${q.en?`<div class="${q.sent?'thq':'en'}" lang="en">${esc(q.en)}${q.hear?' '+spk(q.en):''}</div>`:''}<div class="${q.en?'note':'thq'}"${q.en?' style="font-size:16px"':''}>${esc(q.prompt)}</div>
+ <div class="opts">${q.opts.map((o,i)=>`<button class="opt ${V.pick?(o===q.ans?'right':o===V.pick?'wrong':''):''}" data-act="drillAns" data-i="${i}" ${V.pick?'disabled':''}${q.hear?'':' lang="en"'}><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>
+ ${V.pick?`<div class="fb ${ok?'ok':'no'}"><b>${ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+(q.hear?esc(q.ans):'')}</b><p><span lang="en">${esc(q.full)}</span> ${spk(q.full)}</p>${q.why?`<p>${esc(q.why)}</p>`:''}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="drillNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
 }
 // One question about a verb: its past form or its participle, against the usual wrong guesses.
 function verbQ(v){
@@ -1010,13 +1015,18 @@ const A={
   const q=V.qs[V.i];if(V.ok||!V.typed||q.ty!=='write')return;
   if(V.was)S.words[q.id]=V.was;else delete S.words[q.id];
   V.miss.pop();V.ok=true;V.score++;addXP(10);grade(q.id,2);persist();rerender();feedback(true,'ถูกต้อง');const b=document.getElementById('nextBtn');if(b)b.focus()},
+ // Which syllable is loud. Words already learned come first, otherwise the words of the learner's level.
+ stressStart(){
+  const known=STRESS.filter(x=>seen(x[0])),lv=courseTopics().slice(0,12).map(t=>t.id);
+  startDrill('stress',known.length>=12?known:STRESS.filter(x=>byId[x[0]]&&lv.includes(byId[x[0]].t)),([w,n,at])=>({id:w,hear:1,label:'เสียงหนักอยู่พยางค์ไหน',prompt:byId[w].th,en:w,
+   opts:Array.from({length:n},(_,i)=>'พยางค์ที่ '+(i+1)),ans:'พยางค์ที่ '+at,full:w,why:`/${IPA[w]}/ เครื่องหมาย ˈ อยู่หน้าพยางค์ที่ออกเสียงหนัก`}),10,STRESS.length,'stressStart');say(V.items[0].en)},
  comboStart(){startDrill('combo',COMBOS,([id,s,o,th,why])=>({id,sent:1,label:'คำไหนใช้คู่กัน',prompt:th,en:s.replace('___','_____'),opts:shuffle(o),ans:o[0],full:s.replace('___',o[0]),why}),8,COMBOS.length,'comboStart')},
  vsentStart(){startDrill('vsent',VERB_SENTS,verbSentQ,8,VERB_SENTS.length,'vsentStart')},
  drillAns(el){
   const q=V.items[V.i],ok=q.opts[+el.dataset.i]===q.ans,m=S[V.store]=S[V.store]||{};V.pick=q.opts[+el.dataset.i];
   if(ok){V.score++;addXP(10);m[q.id]=1}else delete m[q.id];
   persist();rerender();feedback(ok,(ok?'ถูกต้อง ':'ยังไม่ถูก คำตอบคือ ')+q.ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
- drillNext(){V.i++;V.pick=null;if(V.i>=V.items.length){V.finished=true;mark('t');persist()}render()},
+ drillNext(){V.i++;V.pick=null;if(V.i>=V.items.length){V.finished=true;mark('t');persist()}render();const q=!V.finished&&V.items[V.i];if(q&&q.hear)say(q.en)},
  pairStart(el){
   const p=el.dataset.p,all=PAIRS.filter(g=>p==='all'||g.id===p).flatMap(g=>g.pairs.map(x=>[g,x]));
   let picks=shuffle(all);while(picks.length<10)picks=picks.concat(shuffle(all));

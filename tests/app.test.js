@@ -1217,3 +1217,20 @@ test('writing a whole sentence from its Thai, and saying another wording is righ
   assert.strictEqual(t.d.querySelector('[data-act=writeOk]'), null, 'nothing was written');
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('word stress: the loud syllable is read off the sounds, heard first and remembered', () => {
+  const t = load();
+  t.click('[data-act=stressStart]');
+  const q = t.app.V.items[0];
+  assert.ok(t.said.includes(q.en), 'the word is read out');
+  t.click(`[data-act=drillAns][data-i="${q.opts.indexOf(q.ans)}"]`);
+  assert.strictEqual(t.app.S.stress[q.id], 1);
+  const at = (w, saved) => Object.keys(load({ saved: { stress: { [w]: 1 } } }).app.S.stress).length;
+  assert.strictEqual(at('hotel'), 1);
+  assert.strictEqual(at('hour'), 0, 'left out');
+  assert.strictEqual(at('cat'), 0, 'one syllable');
+  for (const x of t.app.V.items) assert.ok(x.opts.includes(x.ans) && x.opts.length > 1, x.en);
+  const all = JSON.parse(JSON.stringify(t.app.V.items.map(x => x.en)));
+  assert.strictEqual(new Set(all).size, all.length);
+  assert.deepStrictEqual(t.errors, []);
+});
