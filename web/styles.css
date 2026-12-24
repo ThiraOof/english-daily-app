@@ -301,7 +301,8 @@ mark.miss{background:none;color:var(--bad);font-weight:600;text-decoration:under
 /* level exam */
 .exbad{list-style:none;margin:10px 0 0;padding:0}
 .exbad li{padding:10px 0;border-top:1px solid var(--line)}
-.exbad li>*{display:block}
+.exbad li>:not(button){display:block}
+.exbad .back{margin-top:6px}
 .exbad small{color:var(--mute);font-size:15px}
 .lvprog li>.back{grid-column:1/-1;justify-self:start;margin:6px 0 4px}
 

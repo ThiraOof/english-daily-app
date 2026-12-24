@@ -1499,6 +1499,7 @@ test('level exam: twenty questions, answers only at the end, a pass earns a badg
     assert.match(t.text(), /สอบผ่านระดับ/);
     assert.match(t.text(), /18\/20/);
     assert.strictEqual(t.d.querySelectorAll('.exbad li').length, 2);
+    for (const q of t.app.V.qs) if (q.go) assert.strictEqual(typeof t.app.A[q.go[0]], 'function');
     assert.strictEqual(t.app.S.exam[lv].s, 18);
     assert.ok(t.app.S.got['ผ่าน ' + lv]);
     assert.strictEqual(t.app.clean(JSON.parse(JSON.stringify(t.app.S))).exam[lv].s, 18);

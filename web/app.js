@@ -286,7 +286,7 @@ function home(){
  const nextT=courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)));
  let title,sub,cta;
  if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub=d>ROUND?`ทำทีละ ${ROUND} คำก็พอ เริ่มจากคำที่เสี่ยงลืมที่สุดก่อน`:'ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${Math.min(d,ROUND)} คำ${d>ROUND?'แรก':''}</button>`}
- else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-lv="${lv}" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div><p style="margin:12px 0 0"><button class="lnkbtn" data-act="placeStart">ไม่แน่ใจ ลองวัดระดับ ใช้ไม่กี่นาที</button></p></div>`}
+ else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ '+setSize()+' คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-lv="${lv}" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div><p style="margin:12px 0 0"><button class="lnkbtn" data-act="placeStart">ไม่แน่ใจ ลองวัดระดับ ใช้ไม่กี่นาที</button></p></div>`}
  else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือทำตามแผนวันนี้';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`;}
  return `<div class="hero"><div class="wrap">
  <div>
@@ -727,10 +727,10 @@ const EXAM_N=20,EXAM_PASS=16,PARTS={w:'คำศัพท์',g:'ไวยาก
 function examSet(lv){
  const inLv=x=>x.lv===lv,one=a=>a[Math.random()*a.length|0],words=shuffle(CORE.filter(w=>topicOf(w.t).lv===lv)),st=one(READINGS.filter(inLv));
  const wq=words.slice(0,6).map((w,i)=>i%2?{p:'w',w,ask:'คำไหนแปลว่า',big:w.th,opts:pickOpts(w,'en'),ans:w.en,en:1}:{p:'w',w,ask:'คำนี้แปลว่าอะไร',big:w.en,bigEn:1,opts:pickOpts(w,'th'),ans:w.th});
- const gq=shuffle(GRAMMAR.filter(inLv)).slice(0,5).map(g=>{const q=one(allQs(g));return{p:'g',ask:'เลือกคำที่เติมในช่องว่างได้ถูกต้อง',big:q[0],bigEn:1,opts:shuffle(q[1]),ans:q[2],why:q[3],en:1}});
- const rq=shuffle(DIALOGUES.filter(inLv)).slice(0,3).map(d=>{const at=one(bPos(d).filter(i=>i>0));return{p:'r',ask:'ควรตอบว่าอะไร',big:d.lines[at-1][1],bigEn:1,opts:dlgOrder(d,at),ans:d.lines[at][1],en:1}});
+ const gq=shuffle(GRAMMAR.filter(inLv)).slice(0,5).map(g=>{const q=one(allQs(g));return{p:'g',go:['gramOpen','g',g.id,'บทเรียนนี้'],ask:'เลือกคำที่เติมในช่องว่างได้ถูกต้อง',big:q[0],bigEn:1,opts:shuffle(q[1]),ans:q[2],why:q[3],en:1}});
+ const rq=shuffle(DIALOGUES.filter(inLv)).slice(0,3).map(d=>{const at=one(bPos(d).filter(i=>i>0));return{p:'r',go:['dlgOpen','d',d.id,'บทสนทนานี้'],ask:'ควรตอบว่าอะไร',big:d.lines[at-1][1],bigEn:1,opts:dlgOrder(d,at),ans:d.lines[at][1],en:1}});
  const pool=words.filter(w=>w.ex&&w.exth),lq=pool.slice(6,9).map((w,i)=>({p:canSpeak()?'l':'r',ask:canSpeak()?'ฟังประโยค แล้วเลือกความหมาย':'ประโยคนี้แปลว่าอะไร',say:canSpeak()?w.ex:'',big:canSpeak()?'':w.ex,bigEn:1,opts:shuffle([w.exth,pool[9+i*2].exth,pool[10+i*2].exth]),ans:w.exth,line:w.ex}));
- const sq=st.qs.map(q=>({p:'s',ask:'อ่านเรื่อง แล้วตอบคำถาม',story:st.id,big:q[0],bigEn:1,opts:shuffle(q[1]),ans:q[2],why:q[3],en:1}));
+ const sq=st.qs.map(q=>({p:'s',go:['readOpen','r',st.id,'เรื่องนี้'],ask:'อ่านเรื่อง แล้วตอบคำถาม',story:st.id,big:q[0],bigEn:1,opts:shuffle(q[1]),ans:q[2],why:q[3],en:1}));
  return[...wq,...gq,...rq,...lq,...sq];
 }
 function exam(){
@@ -741,7 +741,7 @@ function exam(){
   return `<div class="panel"><div class="q done"><h2>${pass?`สอบผ่านระดับ ${V.lv} แล้ว`:'ยังไม่ผ่าน อีกนิดเดียว'}</h2><div class="big">${V.ok}/${n}</div><p>${pass?'เก่งมาก':`ต้องได้ ${EXAM_PASS} ข้อขึ้นไป ลองทวนส่วนที่ผิดแล้วกลับมาสอบใหม่ได้เสมอ`} +${V.ok*5} XP</p>
   <div class="row" style="justify-content:center;margin-top:18px">${pass&&next&&S.lv!==next.id?`<button class="cta" data-act="setLevel" data-lv="${next.id}">ไประดับ ${next.id} ${esc(next.th)}</button>`:''}<button class="cta${pass?' soft':''}" data-act="examStart" data-lv="${V.lv}">สอบอีกครั้ง ข้อใหม่</button><button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div>
   <div class="box"><b>คะแนนแต่ละส่วน</b><ul class="tprog">${rows.map(([t,a])=>{const r=a.filter(q=>q.got===q.ans).length;return `<li><span>${t}</span><span class="bar"><b style="width:${r/a.length*100}%"></b></span><span class="note">${r}/${a.length}</span></li>`}).join('')}</ul></div>
-  ${bad.length?`<div class="box"><b>ข้อที่ผิด</b><ul class="exbad">${bad.map(q=>`<li><span${q.bigEn?' lang="en"':''}>${esc(q.big||q.line)}</span><b${q.en?' lang="en"':''}>${esc(q.ans)}</b>${q.why?`<small>${esc(q.why)}</small>`:''}</li>`).join('')}</ul></div>`:''}</div>`}
+  ${bad.length?`<div class="box"><b>ข้อที่ผิด</b><ul class="exbad">${bad.map(q=>`<li><span${q.bigEn?' lang="en"':''}>${esc(q.big||q.line)}</span><b${q.en?' lang="en"':''}>${esc(q.ans)}</b>${q.why?`<small>${esc(q.why)}</small>`:''}${q.go?`<button class="back" data-act="${q.go[0]}" data-${q.go[1]}="${q.go[2]}">เปิด${q.go[3]}</button>`:''}</li>`).join('')}</ul></div>`:''}</div>`}
  const q=V.qs[V.i],s=q.story&&READINGS.find(x=>x.id===q.story);
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
