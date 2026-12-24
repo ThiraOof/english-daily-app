@@ -213,6 +213,33 @@ function nextDueText(){
  return `${n===1?'พรุ่งนี้':'อีก '+n+' วัน'} (${c} คำ)`;
 }
 
+function bestStreak(){
+ const days=Object.keys(S.days).filter(k=>S.days[k]>0).map(k=>Math.round(Date.parse(k+'T00:00:00Z')/864e5)).sort((a,b)=>a-b);
+ let best=0,run=0,prev=null;for(const d of days){run=prev!==null&&d===prev+1?run+1:1;best=Math.max(best,run);prev=d}return best;
+}
+function badges(){
+ const ln=learnedCount(),ms=mastered(),bs=bestStreak(),goalHit=Object.values(S.days).some(v=>v>=S.goal),gramAll=GRAMMAR.every(g=>S.gram[g.id]===4);
+ return [
+  ['เริ่มต้นแล้ว','เรียนคำแรก',ln>=1],
+  ['ถึงเป้าหมาย','ได้ XP ถึงเป้าหมายใน 1 วัน',goalHit],
+  ['50 คำ','เรียนครบ 50 คำ',ln>=50],
+  ['100 คำ','เรียนครบ 100 คำ',ln>=100],
+  ['ครบทุกคำ',`เรียนครบ ${W.length} คำ`,ln>=W.length],
+  ['จำแม่น 50','จำแม่น 50 คำ',ms>=50],
+  ['7 วันติด','ฝึกต่อเนื่อง 7 วัน',bs>=7],
+  ['30 วันติด','ฝึกต่อเนื่อง 30 วัน',bs>=30],
+  ['ไวยากรณ์ครบ','ได้คะแนนเต็มทุกบทไวยากรณ์',gramAll]];
+}
+function progressExtras(){
+ const t=today(),cells=[];for(let i=29;i>=0;i--){const n=t-i,xp=S.days[dayKey(n)]||0;cells.push({n,xp,c:xp===0?0:xp<S.goal/2?1:xp<S.goal?2:3})}
+ let r=0,x=0;for(const v of Object.values(S.words)){r+=v.r;x+=v.x}
+ const acc=r+x?Math.round(r/(r+x)*100):null,b=badges();
+ return `<div class="box"><b>ฝึกใน 30 วันล่าสุด</b> <span class="note">ต่อเนื่องนานสุด ${bestStreak()} วัน${acc===null?'':` · ตอบถูก ${acc}%`}</span>
+ <div class="heat" role="img" aria-label="ฝึก ${cells.filter(c=>c.xp).length} วัน จาก 30 วัน">${cells.map(c=>`<i class="h${c.c}${c.n===t?' now':''}" title="${dayKey(c.n)}: ${c.xp} XP"></i>`).join('')}</div>
+ <div class="legend"><span style="--c:var(--line)">ไม่ได้ฝึก</span><span style="--c:#9fb0ff">ฝึกบ้าง</span><span style="--c:var(--blue)">เกือบถึงเป้า</span><span style="--c:var(--acc)">ถึงเป้า</span></div></div>
+ <div class="box"><b>รายหมวด</b><ul class="tprog">${TOPICS.map(tp=>{const all=W.filter(w=>w.t===tp.id),n=all.filter(w=>seen(w.id)).length,m=all.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;return `<li><span>${esc(tp.th)}</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span><span class="note">${n}/${all.length}${m?` · แม่น ${m}`:''}</span></li>`}).join('')}</ul></div>
+ <div class="box"><b>เหรียญรางวัล</b> <span class="note">ได้แล้ว ${b.filter(x=>x[2]).length}/${b.length}</span><div class="badges">${b.map(([n,how,ok])=>`<div class="badge${ok?' got':''}"><b>${esc(n)}</b><span>${esc(how)}</span></div>`).join('')}</div></div>`;
+}
 function stats(){
  const t=today(),week=[];
  const dn=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
@@ -226,6 +253,7 @@ function stats(){
  <div class="box"><b>คำศัพท์ ${W.length} คำ</b>
  <div class="split"><b style="width:${ms/W.length*100}%;background:var(--ok)"></b><b style="width:${lr/W.length*100}%;background:var(--acc)"></b></div>
  <div class="legend"><span style="--c:var(--ok)">จำแม่นแล้ว ${ms}</span><span style="--c:var(--acc)">กำลังจำ ${lr}</span><span style="--c:var(--line)">ยังไม่เรียน ${nw}</span></div></div>
+ ${progressExtras()}
  <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div></div>
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>

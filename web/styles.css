@@ -170,3 +170,13 @@ main:focus{outline:none}
 .gex .spk{width:36px;height:36px}
 .blank{display:inline-block;min-width:3.5em;border-bottom:3px solid var(--acc);text-align:center;padding:0 4px;color:var(--acc)}
 .wlist .lvb{flex:none}
+.heat{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;margin:12px 0 8px}
+.heat i{aspect-ratio:1;border-radius:5px;background:var(--line)}
+.heat .h1{background:#9fb0ff}.heat .h2{background:var(--blue)}.heat .h3{background:var(--acc)}
+.heat .now{outline:2px solid var(--ink);outline-offset:1px}
+.tprog{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.tprog li{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:8px;margin-top:10px}
+.badge{border-radius:14px;padding:10px 12px;background:var(--blue2);opacity:.55}
+.badge b{display:block;font-family:Prompt,sans-serif}.badge span{font-size:13px;color:var(--mute)}
+.badge.got{opacity:1;background:var(--acc);color:var(--acc-ink)}.badge.got span{color:var(--acc-ink)}

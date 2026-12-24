@@ -225,3 +225,17 @@ test('grammar lesson: reading, answering all right, and the best score is kept',
   t.click('[data-act=tab][data-v=glist]');
   assert.match(t.text(), /ได้ 4\/4/);
 });
+
+test('progress page: activity grid, best streak, accuracy and badges', () => {
+  const d0 = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+  const key = n => new Date(n * 864e5).toISOString().slice(0, 10);
+  const days = {}; for (let i = 0; i < 7; i++) days[key(d0 - i)] = 60;
+  const t = load({ saved: { xp: 420, goal: 50, days, updated: 1, words: { hello: { box: 3, due: 0, r: 3, x: 1 } } } });
+  t.click('#tabs [data-v=stats]');
+  assert.strictEqual(t.d.querySelectorAll('.heat i').length, 30);
+  assert.match(t.text(), /ต่อเนื่องนานสุด 7 วัน/);
+  assert.match(t.text(), /ตอบถูก 75%/);
+  const got = [...t.d.querySelectorAll('.badge.got b')].map(b => b.textContent);
+  assert.ok(got.includes('7 วันติด') && got.includes('ถึงเป้าหมาย') && got.includes('เริ่มต้นแล้ว'));
+  assert.ok(!got.includes('30 วันติด'));
+});
