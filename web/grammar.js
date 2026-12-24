@@ -379,4 +379,64 @@ const GRAMMAR=[
    ["___ he was tired, he finished the report.", ["Although", "Despite", "However"], "Although", "ตามด้วยประโยค he was tired จึงใช้ Although"],
    ["___ the traffic, we arrived on time.", ["Despite", "Although", "However"], "Despite", "ตามด้วยคำนาม the traffic จึงใช้ Despite"],
    ["The phone is expensive. ___, it works very well.", ["However", "Although", "Despite"], "However", "ขึ้นประโยคใหม่และมี , ตามหลัง จึงใช้ However"],
-   ["Despite ___ hard, he did not pass the test.", ["studying", "he studied", "study"], "studying", "หลัง despite ใช้กริยาเติม -ing"]]}];
+   ["Despite ___ hard, he did not pass the test.", ["studying", "he studied", "study"], "studying", "หลัง despite ใช้กริยาเติม -ing"]]},
+ {id:'havehas',lv:'A1',en:"have / has",th:"มี และ กินอาหาร",
+  points:[
+   ["I, you, we, they ใช้ have ส่วน he, she, it ใช้ has", "I have a cat. She has a cat."],
+   ["ประโยคปฏิเสธใช้ do not have และ does not have (กลับเป็น have)", "He does not have a car."],
+   ["have ใช้กับมื้ออาหารและกิจกรรมด้วย", "We have lunch at noon."]],
+  qs:[
+   ["My sister ___ two children.", ["has", "have", "having"], "has", "My sister คือ she จึงใช้ has"],
+   ["They ___ a big garden.", ["have", "has", "is"], "have", "They ใช้ have"],
+   ["He does not ___ a phone.", ["have", "has", "had"], "have", "หลัง does not ใช้ have ไม่ใช้ has"],
+   ["Do you ___ any questions?", ["have", "has", "are"], "have", "คำถามที่ขึ้นด้วย Do ใช้ have"]]},
+ {id:'phrasal',lv:'A2',en:"turn it off / turn off the light",th:"กริยาที่มีสองคำ",
+  points:[
+   ["กริยาบางตัวมาคู่กับคำสั้นๆ แล้วความหมายเปลี่ยน", "turn on, turn off, pick up, put on"],
+   ["ถ้าเป็นคำนาม วางตรงกลางหรือข้างหลังก็ได้", "Turn off the light. Turn the light off."],
+   ["ถ้าเป็น it, them, him, her ต้องอยู่ตรงกลางเท่านั้น", "Turn it off. (ไม่พูดว่า Turn off it.)"]],
+  qs:[
+   ["The TV is too loud. Please turn ___.", ["it off", "off it", "it"], "it off", "it ต้องอยู่ตรงกลางระหว่าง turn กับ off"],
+   ["It is cold. Put ___ your jacket.", ["on", "up", "off"], "on", "put on แปลว่าสวม"],
+   ["The children are at school. I will pick ___ at four.", ["them up", "up them", "them"], "them up", "them ต้องอยู่ตรงกลางระหว่าง pick กับ up"],
+   ["Please turn off ___ before you leave.", ["the lights", "it", "them"], "the lights", "อยู่หลัง turn off ได้เฉพาะคำนาม ไม่ใช่ it หรือ them"]]},
+ {id:'another',lv:'A2',en:"another / other / others",th:"อีกอันหนึ่ง และ อันอื่นๆ",
+  points:[
+   ["another ใช้กับของชิ้นเดียว แปลว่าอีกอันหนึ่ง", "Can I have another cup of tea?"],
+   ["other ใช้กับของหลายชิ้น", "Do you have other colors?"],
+   ["the other คืออันที่เหลือเมื่อมีสองอัน", "One shoe is here. Where is the other one?"]],
+  qs:[
+   ["This glass is dirty. Can I have ___ one?", ["another", "other", "others"], "another", "ขออีกหนึ่งใบ จึงใช้ another"],
+   ["Some people like tea. ___ people like coffee.", ["Other", "Another", "The another"], "Other", "people เป็นพหูพจน์ จึงใช้ Other"],
+   ["I have two brothers. One is a doctor and ___ is a teacher.", ["the other", "another", "other"], "the other", "มีสองคน คนที่เหลือใช้ the other"],
+   ["Would you like ___ piece of cake?", ["another", "other", "others"], "another", "piece เป็นชิ้นเดียว จึงใช้ another"]]},
+ {id:'perfcont',lv:'B1',en:"have been + -ing",th:"ทำมาตั้งแต่ตอนนั้น และยังทำอยู่",
+  points:[
+   ["have been หรือ has been + กริยาเติม -ing ใช้กับสิ่งที่เริ่มในอดีตและยังทำอยู่", "I have been waiting for an hour."],
+   ["for บอกว่านานเท่าไหร่ ส่วน since บอกว่าเริ่มเมื่อไหร่", "for two years, since 2024"],
+   ["กริยาอย่าง know, like, have (มี) ไม่ใช้รูปนี้ ใช้ have known แทน", "I have known her for ten years."]],
+  qs:[
+   ["She has been ___ English for two years.", ["studying", "studied", "study"], "studying", "หลัง has been ใช้กริยาเติม -ing"],
+   ["We have been waiting ___ nine o'clock.", ["since", "for", "from"], "since", "เก้าโมงคือจุดเริ่ม จึงใช้ since"],
+   ["It ___ raining all morning.", ["has been", "have been", "was been"], "has been", "ประธานเป็น It จึงใช้ has been"],
+   ["I have ___ him since we were children.", ["known", "been knowing", "know"], "known", "know ไม่ใช้รูป -ing จึงเป็น have known"]]},
+ {id:'sosuch',lv:'B1',en:"so ... that / such ... that",th:"มาก...จน...",
+  points:[
+   ["so + คำคุณศัพท์", "The soup was so hot that I could not eat it."],
+   ["such + a หรือ an + คำคุณศัพท์ + คำนาม", "It was such a good movie that I watched it twice."],
+   ["so many ใช้กับของที่นับได้ so much ใช้กับของที่นับไม่ได้", "There were so many people that we left."]],
+  qs:[
+   ["The bag was ___ heavy that I could not lift it.", ["so", "such", "such a"], "so", "heavy เป็นคำคุณศัพท์อย่างเดียว จึงใช้ so"],
+   ["It was ___ cold day that we stayed home.", ["such a", "so", "such"], "such a", "มีคำนาม day จึงใช้ such a"],
+   ["She has ___ much work that she cannot rest.", ["so", "such", "very"], "so", "ใช้ so much กับ work ที่นับไม่ได้"],
+   ["They are ___ kind people.", ["such", "so", "such a"], "such", "people เป็นพหูพจน์ จึงใช้ such โดยไม่มี a"]]},
+ {id:'tags',lv:'B1',en:"..., isn't it?",th:"ใช่ไหม ท้ายประโยค",
+  points:[
+   ["ประโยคบอกเล่า ท้ายประโยคใช้รูปปฏิเสธ", "It is cold today, isn't it?"],
+   ["ประโยคปฏิเสธ ท้ายประโยคใช้รูปบอกเล่า", "You are not busy, are you?"],
+   ["ถ้าประโยคไม่มี be หรือ can ให้ใช้ do, does, did", "She lives here, doesn't she?"]],
+  qs:[
+   ["This is your seat, ___?", ["isn't it", "is it", "doesn't it"], "isn't it", "This is เป็นบอกเล่า ท้ายประโยคจึงเป็น isn't it"],
+   ["You can swim, ___?", ["can't you", "can you", "don't you"], "can't you", "ประโยคมี can จึงใช้ can't"],
+   ["They did not call, ___?", ["did they", "didn't they", "do they"], "did they", "ประโยคเป็นปฏิเสธ ท้ายประโยคจึงเป็น did they"],
+   ["He works at a bank, ___?", ["doesn't he", "isn't he", "does he"], "doesn't he", "works ไม่มี be จึงใช้ doesn't"]]}];
