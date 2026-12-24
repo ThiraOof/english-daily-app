@@ -97,8 +97,8 @@ const GRAMMAR=[
    ['enough + คำนาม แปลว่ามีพอ (enough อยู่หน้าคำนาม)','We have enough time.']],
   qs:[
    ['I can\'t drink this coffee. It is ___ hot.',['too','enough','very much'],'too','ร้อนมากจนดื่มไม่ได้ จึงใช้ too'],
-   ['She is old ___ to drive.',['enough','too','much'],'enough','enough อยู่หลังคำคุณศัพท์ old'],
-   ['We don\'t have ___ chairs for everyone.',['enough','too','too many'],'enough','enough อยู่หน้าคำนาม chairs'],
+   ['She is 20, so she is old ___ to drive.',['enough','too','much'],'enough','อายุ 20 ขับรถได้แล้ว แปลว่าอายุพอ และ enough อยู่หลังคำคุณศัพท์ old'],
+   ['We don\'t have ___ chairs for everyone.',['enough','too','too much'],'enough','enough อยู่หน้าคำนาม chairs'],
    ['These shoes are ___ small. I need a bigger size.',['too','enough','so much'],'too','เล็กเกินไปจนใส่ไม่ได้ จึงใช้ too']]},
  {id:'future',lv:'B1',en:'will / going to',th:'พูดถึงอนาคต',
   points:[
@@ -149,4 +149,14 @@ const GRAMMAR=[
    ['English ___ in many countries.',['speaks','is spoken','is speaking'],'is spoken','ภาษาอังกฤษถูกพูด จึงใช้ is + กริยาช่องที่ 3 (spoken)'],
    ['This temple ___ 200 years ago.',['built','was built','is built'],'was built','วัดถูกสร้างในอดีต (200 years ago) จึงใช้ was + built'],
    ['The letters ___ yesterday.',['were sent','was sent','sent'],'were sent','letters เป็นพหูพจน์และเป็นอดีต จึงใช้ were + sent'],
-   ['The cake was made ___ my mother.',['by','from','with'],'by','บอกว่าใครเป็นคนทำในประโยคถูกกระทำใช้ by']]}];
+   ['The cake was made ___ my mother.',['by','from','with'],'by','บอกว่าใครเป็นคนทำในประโยคถูกกระทำใช้ by']]},
+ {id:'relative',lv:'B1',en:'who, which, that',th:'คำเชื่อมขยายคำนาม',
+  points:[
+   ['who ใช้ขยายคน','The woman who lives next door is a nurse.'],
+   ['which ใช้ขยายสิ่งของหรือสัตว์','I lost the bag which I bought yesterday.'],
+   ['that ใช้ได้ทั้งคนและสิ่งของ ในประโยคทั่วไป','This is the phone that I want.']],
+  qs:[
+   ['I have a friend ___ speaks Japanese.',['who','which','where'],'who','friend เป็นคน จึงใช้ who'],
+   ['This is the book ___ I told you about.',['which','who','when'],'which','book เป็นสิ่งของ จึงใช้ which'],
+   ['The man ___ called you is my boss.',['that','which','what'],'that','that ขยายคนได้ และ which ใช้กับคนไม่ได้'],
+   ['Do you know the restaurant ___ opened last week?',['that','who','where'],'that','restaurant เป็นสถานที่ที่ทำหน้าที่ประธานของ opened จึงใช้ that (หรือ which)']]}];
