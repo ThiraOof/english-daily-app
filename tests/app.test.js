@@ -1013,6 +1013,7 @@ test('lesson lists are grouped by level with the number done', () => {
   assert.strictEqual(heads.length, 3);
   assert.match(heads[0], /^A1 .*ทำแล้ว 1\/\d+/);
   assert.strictEqual(t.d.querySelectorAll('.wlist li').length, t.w.eval('GRAMMAR').length);
+  t.click('#tabs [data-v=home]');
   t.click('[data-act=tab][data-v=dlist]');
   assert.strictEqual(t.d.querySelectorAll('.wlist li').length, t.w.eval('DIALOGUES').length);
 });
