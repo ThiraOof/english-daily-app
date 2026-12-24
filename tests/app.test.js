@@ -1693,3 +1693,24 @@ test('the learner can record a sentence and hear it back; the microphone is let 
   assert.match(t.text(), /ใช้ไมค์ไม่ได้/);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('picture questions: every picture belongs to a course word, and no wrong choice could also fit', () => {
+  const t = load();
+  const { PICS, LIKE } = t.app.pics;
+  assert.ok(Object.keys(PICS).length > 150);
+  assert.strictEqual(new Set(Object.values(PICS)).size, Object.keys(PICS).length, 'a picture is used twice');
+  for (const en of Object.keys(PICS)) assert.ok(t.app.W.some(w => w.en === en), en);
+  t.click('[data-act=quizType][data-q=pic]');
+  for (let i = 0; i < 10; i++) {
+    const pic = t.d.querySelector('.picq').textContent, en = Object.keys(PICS).find(k => PICS[k] === pic);
+    const opts = [...t.d.querySelectorAll('.opt')], words = opts.map(o => o.textContent.slice(1));
+    assert.strictEqual(opts.length, 4);
+    assert.ok(words.includes(en), en);
+    for (const l of LIKE.filter(l => l.includes(en))) assert.strictEqual(words.filter(x => l.includes(x)).length, 1, en + ': ' + words);
+    t.click(opts[words.indexOf(en)]);
+    assert.ok(t.d.querySelector('.fb.ok'));
+    t.click('#nextBtn');
+  }
+  assert.match(t.text(), /10\/10/);
+  assert.deepStrictEqual(t.errors, []);
+});

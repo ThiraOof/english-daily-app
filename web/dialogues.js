@@ -619,7 +619,7 @@ const DIALOGUES=[
   lines:[
   ["A", "I'm not happy at all. I couldn't sleep because of the music.", "ฉันไม่พอใจเลย เสียงเพลงดังจนนอนไม่ได้"],
   ["B", "I'm so sorry to hear that. Which room are you in?", "เสียใจด้วยจริงๆ ครับ พักอยู่ห้องไหนครับ"],
-  ["A", "308, right above the bar. I paid a lot for this room.", "308 อยู่เหนือบาร์พอดี ฉันจ่ายค่าห้องไปแพงมาก"],
+  ["A", "Room 308, right above the bar. I paid a lot for this room.", "ห้อง 308 อยู่เหนือบาร์พอดี ฉันจ่ายค่าห้องไปแพงมาก"],
   ["B", "I completely understand. I can move you to a quieter floor.", "เข้าใจเลยครับ ผมย้ายให้ไปอยู่ชั้นที่เงียบกว่าได้"],
   ["A", "Today? I don't want another night like that.", "วันนี้เลยเหรอ ฉันไม่อยากเจออีกคืนแบบนั้น"],
   ["B", "Yes, right away. We'll carry your bags for you.", "ใช่ครับ ย้ายได้ทันที เราจะช่วยยกกระเป๋าให้"],

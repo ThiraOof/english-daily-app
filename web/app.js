@@ -385,6 +385,7 @@ function homeModes(){
   ['อ่านและไวยากรณ์',true,'?','คำที่มักสับสน',`${MIXUPS.length} ประโยค เช่น borrow กับ lend, fun กับ funny`,'data-act="mixupStart"'],
   ['อ่านและไวยากรณ์',true,'ly','เลือกรูปของคำ',`${FAMILIES.length} ประโยค เช่น danger, dangerous หรือ dangerously`,'data-act="famStart"'],
   ['เขียนและทดสอบ',true,'__','เติมคำในประโยค','ดูคำแปล แล้วเลือกคำที่หายไป',quiz('gap')],
+  ['เขียนและทดสอบ',true,'ภาพ','ดูภาพแล้วเลือกคำ',`${Object.keys(PICS).length} คำที่เห็นเป็นภาพได้ เหมาะกับผู้เริ่มต้น`,quiz('pic')],
   ['เขียนและทดสอบ',true,'ABC','สะกดคำ','ดูความหมายไทย แล้วพิมพ์คำอังกฤษ',quiz('spell')],
   ['เขียนและทดสอบ',true,'เขียน','เขียนประโยค','ดูคำแปล แล้วพิมพ์ทั้งประโยคเป็นอังกฤษ',quiz('write')],
   ['เขียนและทดสอบ',true,'วันนี้','เขียนวันละนิด',`หัวข้อสั้นๆ พร้อมวลีช่วยเริ่ม แล้วเทียบกับตัวอย่าง${S.diary&&S.diary.length?` เขียนแล้ว ${S.diary.length} ครั้ง`:''}`,'data-act="diaryOpen"'],
@@ -787,7 +788,7 @@ function flash(){
  <div class="flash" data-act="flip">
   ${th1&&!V.shown?`<div class="thq">${esc(w.th)}</div><div class="pos">${esc(w.pos)}</div>`:`${spk(w.en)}
   <div class="en">${esc(w.en)}</div><div class="pos">${ipa(w)} ${esc(w.pos)}</div>`}
-  ${V.shown?`<div class="reveal" tabindex="-1"><div class="th">${esc(w.th)}</div>${exLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
+  ${V.shown?`<div class="reveal" tabindex="-1">${picOf(w)?`<div class="pic" aria-hidden="true">${picOf(w)}</div>`:''}<div class="th">${esc(w.th)}</div>${exLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
  </div>
  ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">${th1?'ดูคำตอบ':'ดูคำแปล'}</button></div>`}
  ${V.shown&&moreEx(w).length?`<p style="margin:10px 0 0"><button class="lnk" data-act="exMore" data-id="${esc(w.id)}">ดูประโยคอื่นที่มีคำนี้</button></p>`:''}
@@ -797,12 +798,14 @@ function flash(){
 
 /* quiz */
 function playQ(q){if(!q)return;if(q.ty==='listen')say(byId[q.id].en);if(q.ty==='dict')say(byId[q.id].ex)}
+// Only the course's own words have pictures; a learner's own word with the same spelling may mean something else.
+const picOf=w=>w.t!=='mine'&&Object.prototype.hasOwnProperty.call(PICS,w.en)?PICS[w.en]:'';
 // The main Thai meaning, without notes. Words that share it would both be right, so they never appear together.
 const mainTh=w=>w.th.replace(/\(.*?\)/g,'').split(',')[0].trim();
 // "เริ่ม" and "เริ่มต้น", or "ฉลาด" and "ฉลาดหลักแหลม", are the same answer to a learner.
 const alike=(a,b)=>{a=mainTh(a);b=mainTh(b);return a.includes(b)||b.includes(a)};
-function pickOpts(w,key){
- const same=shuffle(W.filter(x=>x.t===w.t&&x.id!==w.id)),other=shuffle(W.filter(x=>x.t!==w.t));
+function pickOpts(w,key,skip=[]){
+ const ok=x=>x.id!==w.id&&!skip.includes(x.en),same=shuffle(W.filter(x=>x.t===w.t&&ok(x))),other=shuffle(W.filter(x=>x.t!==w.t&&ok(x)));
  const d=[];for(const x of same.concat(other)){if(d.length===3)break;if(!alike(x,w)&&!d.some(y=>alike(x,y)))d.push(x)}
  return shuffle(d.concat(w)).map(x=>x[key]);
 }
@@ -814,7 +817,7 @@ function gapOf(w){
  return cut(new RegExp('(^|[^A-Za-z])'+w.en.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','i'))||cut(wordRx(w.en,w.pos,irregOf(w)))||null;
 }
 function startQuiz(pool,type,label){
- const fits=w=>type==='dict'?w.ex:type==='write'?w.ex&&w.exth:type==='gap'?gapOf(w):true;
+ const fits=w=>type==='dict'?w.ex:type==='write'?w.ex&&w.exth:type==='gap'?gapOf(w):type==='pic'?picOf(w):true;
  pool=pool.filter(fits);
  if(!pool.length)pool=W.filter(w=>w.t==='basic'&&fits(w));
  // Words that are due, new or often missed come up more often.
@@ -822,8 +825,8 @@ function startQuiz(pool,type,label){
  const bag=pool.map(w=>({w,k:Math.random()**(1/weight(w))})).sort((a,b)=>b.k-a.k).map(x=>x.w);
  let picks=bag.slice();while(picks.length<10&&pool.length)picks=picks.concat(shuffle(pool));picks=picks.slice(0,10);
  const types=['en2th','th2en','spell'].concat(canSpeak()?['listen']:[]);
- const qs=picks.map(w=>{const mix=gapOf(w)?types.concat('gap'):types,ty=type||mix[Math.random()*mix.length|0];
-  return {id:w.id,ty,opts:['spell','dict','write'].includes(ty)?null:pickOpts(w,ty==='en2th'?'th':'en')}});
+ const qs=picks.map(w=>{const mix=types.concat(gapOf(w)?'gap':[],picOf(w)?'pic':[]),ty=type||mix[Math.random()*mix.length|0];
+  return {id:w.id,ty,opts:['spell','dict','write'].includes(ty)?null:pickOpts(w,ty==='en2th'?'th':'en',ty==='pic'?PIC_LIKE.filter(l=>l.includes(w.en)).flat():[])}});
  V={view:'quiz',qs,i:0,score:0,answered:false,label,miss:[]};render();
  playQ(qs[0]);
 }
@@ -832,6 +835,7 @@ function quiz(){
  const q=V.qs[V.i],w=byId[q.id];
  let body='';
  if(q.ty==='en2th')body=`<div class="label">คำนี้แปลว่าอะไร</div><div class="row" style="justify-content:space-between"><div class="en">${esc(w.en)}</div>${spk(w.en)}</div>`;
+ if(q.ty==='pic')body=`<div class="label">ภาพนี้คือคำไหน</div><div class="picq" role="img" aria-label="ภาพ${esc(mainTh(w))}">${picOf(w)}</div>`;
  if(q.ty==='th2en')body=`<div class="label">คำภาษาอังกฤษของคำนี้คือ</div><div class="thq">${esc(w.th)}</div>`;
  if(q.ty==='gap'){const[a,b,form]=gapOf(w);body=`<div class="label">เติมคำที่หายไป${form.toLowerCase()===w.en.toLowerCase()?'':' (ในประโยค คำนี้เปลี่ยนรูป)'}</div><div class="thq" lang="en" style="font-family:Prompt,sans-serif;font-size:24px">${esc(a)}<span class="blank">${V.answered?esc(form):'_____'}</span>${esc(b)}</div><div class="note" style="font-size:15px;margin-top:6px">${esc(w.exth||w.th)}</div>`}
  if(q.ty==='listen')body=`<div class="label">ฟังแล้วเลือกคำที่ได้ยิน</div><div class="listen">${spkQ(w.en)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>`;
@@ -1194,6 +1198,8 @@ function learnTopic(t){
  const tp=topicOf(t);
  startFlash(list,'บัตรคำ · '+tp.th);V.topic=t;
 }
+// Words met before come first; a beginner with fewer than ten gets the A1 ones too.
+function picPool(){const p=W.filter(w=>picOf(w)&&seen(w.id));return p.length>=10?p:W.filter(w=>picOf(w)&&(seen(w.id)||topicOf(w.t).lv==='A1'))}
 function learnedPool(){const p=W.filter(w=>seen(w.id));return p.length>=4?p:W.filter(w=>w.t==='basic')}
 let lastQuiz=null,lastSent=null;
 const A={
@@ -1272,7 +1278,7 @@ const A={
  flashOpt(el){const k=el.dataset.k;S[k]=!S[k];persist();rerender();if(k==='auto')cardVoice()},
  startReview(){startFlash(shuffle(atRisk().slice(0,ROUND)),'ทบทวนคำที่ถึงกำหนด');V.review=true},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
- quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์',gap:'เติมคำในประโยค',write:'เขียนประโยค'}[ty]];startQuiz(...lastQuiz)},
+ quizType(el){const ty=el.dataset.q;lastQuiz=[ty==='pic'?picPool():learnedPool(),ty,{pic:'ดูภาพแล้วเลือกคำ',listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์',gap:'เติมคำในประโยค',write:'เขียนประโยค'}[ty]];startQuiz(...lastQuiz)},
  quizTopic(el){const t=el.dataset.t;lastQuiz=[W.filter(w=>w.t===t),null,'แบบทดสอบ · '+topicOf(t).th];startQuiz(...lastQuiz)},
  quizReview(){lastQuiz=[due(),null,'แบบทดสอบจากคำที่ถึงกำหนด'];startQuiz(...lastQuiz)},
  quizList(){lastQuiz=[[...new Set(V.list)].map(id=>byId[id]),null,'แบบทดสอบจากคำชุดนี้'];startQuiz(...lastQuiz)},
@@ -1511,5 +1517,5 @@ function start(d){
 if(hot&&hot.snapshot)hot.snapshot(()=>({view:busy()?'home':V.view==='flash'||V.view==='quiz'||V.view==='sent'?'home':V.view,topic:V.topic||null}));
 hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
 initDb();initTts().then(()=>{if(V.view==='home')rerender()});
-window.__app={get S(){return S},get V(){return V},A,W,TOPICS,grade,clean,restoreFrom,today,gapOf};
+window.__app={get S(){return S},get V(){return V},A,W,TOPICS,grade,clean,restoreFrom,today,gapOf,pics:{PICS,LIKE:PIC_LIKE}};
 }
