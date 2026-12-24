@@ -308,7 +308,8 @@ function planBox(){
  <ul class="wlist plan">${p.map(x=>{const ok=planDone(x.k);return `<li><span class="tick${ok?' on':''}" role="img" aria-label="${ok?'ทำแล้ว':'ยังไม่ได้ทำ'}"></span><span class="w"><b>${esc(x.t)}</b><span>${ok&&left?'ทำแล้ววันนี้':esc(x.s)}</span></span><button class="back" ${x.b} aria-label="${ok?'ทำต่อ':'เริ่ม'} ${esc(x.t)}">${ok?'ทำต่อ':'เริ่ม'}</button></li>`}).join('')}</ul></div>`;
 }
 // The next thing in the plan, offered when an exercise ends.
-function planBtn(){const x=plan().find(p=>!planDone(p.k));return x&&learnedCount()?`<button class="cta soft" ${x.b}>ต่อในแผนวันนี้: ${esc(x.t)}</button>`:''}
+function planBtn(){const x=plan().find(p=>!planDone(p.k));if(!learnedCount())return '';
+ return x?`<button class="cta soft" ${x.b}>ต่อในแผนวันนี้: ${esc(x.t)}</button>`:`<p style="flex-basis:100%;order:-1;margin:0 0 6px"><b>ครบแผนวันนี้แล้ว</b> ฝึกต่อเนื่อง ${streak()} วัน</p>`}
 const openLv={}; // levels the learner opened or closed by hand, kept until the app is closed
 // Six topics of a level, the ones in progress first and finished ones last; the rest fold away, so the page stays short.
 const TOPICS_SHOWN=6;
