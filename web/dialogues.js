@@ -77,4 +77,11 @@ const DIALOGUES=[
   ['A','I am calling about the meeting tomorrow.','ไหมโทรมาเรื่องการประชุมพรุ่งนี้ค่ะ'],
   ['B','Yes, is everything okay?','ครับ ทุกอย่างเรียบร้อยดีไหมครับ'],
   ['A','Can we postpone it to Friday?','เราเลื่อนเป็นวันศุกร์ได้ไหมคะ'],
-  ['B','No problem. I will send a new invitation.','ได้เลยครับ เดี๋ยวผมส่งนัดใหม่ให้ครับ']]}];
+  ['B','No problem. I will send a new invitation.','ได้เลยครับ เดี๋ยวผมส่งนัดใหม่ให้ครับ']]},
+ {id:'meeting',lv:'B1',en:'A team meeting',th:'ประชุมทีม',lines:[
+  ['A','Let\'s start. How is the new website going?','เริ่มกันเลยนะคะ เว็บไซต์ใหม่ไปถึงไหนแล้วคะ'],
+  ['B','It is almost ready. We need two more days.','ใกล้เสร็จแล้วครับ ขออีกสองวันครับ'],
+  ['A','Is anything blocking you?','มีอะไรติดขัดไหมคะ'],
+  ['B','Yes, we are still waiting for the photos.','มีครับ เรายังรอรูปภาพอยู่ครับ'],
+  ['A','I will ask the design team today.','เดี๋ยววันนี้ดิฉันจะถามทีมออกแบบให้ค่ะ'],
+  ['B','Thank you. I will send an update on Friday.','ขอบคุณครับ ผมจะส่งความคืบหน้าให้วันศุกร์ครับ']]}];

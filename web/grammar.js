@@ -159,4 +159,14 @@ const GRAMMAR=[
    ['I have a friend ___ speaks Japanese.',['who','which','where'],'who','friend เป็นคน จึงใช้ who'],
    ['This is the book ___ I told you about.',['which','who','when'],'which','book เป็นสิ่งของ จึงใช้ which'],
    ['The man ___ called you is my boss.',['that','which','what'],'that','that ขยายคนได้ และ which ใช้กับคนไม่ได้'],
-   ['Do you know the restaurant ___ opened last week?',['that','who','where'],'that','restaurant เป็นสถานที่ที่ทำหน้าที่ประธานของ opened จึงใช้ that (หรือ which)']]}];
+   ['Do you know the restaurant ___ opened last week?',['that','who','where'],'that','restaurant เป็นสถานที่ที่ทำหน้าที่ประธานของ opened จึงใช้ that (หรือ which)']]},
+ {id:'gerund',lv:'B1',en:'-ing or to + verb',th:'ตามด้วย -ing หรือ to + กริยา',
+  points:[
+   ['หลัง enjoy, finish, mind, keep ใช้กริยาเติม -ing','I enjoy swimming. Do you mind waiting?'],
+   ['หลัง want, need, decide, plan, hope ใช้ to + กริยาช่องที่ 1','I want to learn English.'],
+   ['หลังคำบุพบท เช่น at, about, before ใช้กริยาเติม -ing','She is good at cooking.']],
+  qs:[
+   ['I enjoy ___ to music.',['listening','to listen','listen'],'listening','หลัง enjoy ใช้กริยาเติม -ing'],
+   ['We decided ___ a new car.',['to buy','buying','buy'],'to buy','หลัง decide ใช้ to + กริยา'],
+   ['Have you finished ___ the report?',['writing','to write','write'],'writing','หลัง finish ใช้กริยาเติม -ing'],
+   ['He is interested in ___ Japanese.',['learning','to learn','learn'],'learning','หลังคำบุพบท in ใช้กริยาเติม -ing']]}];
