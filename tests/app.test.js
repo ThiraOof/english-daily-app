@@ -1661,3 +1661,35 @@ test('ready-to-use sentences: everyday and service-job groups are one tap apart'
   assert.strictEqual(t.d.querySelector('.pgrp[open]').dataset.p, 'jhotel');
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('the learner can record a sentence and hear it back; the microphone is let go of', async () => {
+  const t = load({ query: '?go=rlist' });
+  t.app.A.readOpen({ dataset: { r: 'balcony' } });
+  t.app.A.shadow();
+  assert.strictEqual(t.d.querySelector('[data-act=ownStart]'), null, 'no button where recording is not possible');
+  let stopped = 0, played = 0, deny = false;
+  Object.defineProperty(t.w.navigator, 'mediaDevices', { value: { getUserMedia: async () => { if (deny) throw new Error('denied'); return { getTracks: () => [{ stop() { stopped++; } }] }; } } });
+  t.w.MediaRecorder = class { constructor() { this.state = 'inactive'; this.mimeType = 'audio/webm'; } start() { this.state = 'recording'; } stop() { this.state = 'inactive'; this.ondataavailable({ data: new t.w.Blob(['x']) }); this.onstop(); } };
+  t.w.URL.createObjectURL = () => 'blob:x'; t.w.URL.revokeObjectURL = () => {};
+  t.w.Audio = class { play() { played++; return Promise.resolve(); } };
+  t.app.A.shadowAgain();
+  await t.app.A.ownStart();
+  t.click('[data-act=ownStop]');
+  assert.ok(stopped >= 1);
+  assert.strictEqual(played, 1);
+  t.click('[data-act=ownPlay]');
+  assert.strictEqual(played, 2);
+  t.click('[data-act=shadowNext]');
+  assert.ok(t.d.querySelector('[data-act=ownStart]'));
+  assert.strictEqual(t.d.querySelector('[data-act=ownPlay]'), null);
+  await t.app.A.ownStart();
+  const before = stopped;
+  t.click('#tabs [data-v=home]');
+  assert.ok(stopped > before, 'leaving stops the microphone');
+  deny = true;
+  t.app.A.readOpen({ dataset: { r: 'balcony' } });
+  t.app.A.shadow();
+  await t.app.A.ownStart();
+  assert.match(t.text(), /ใช้ไมค์ไม่ได้/);
+  assert.deepStrictEqual(t.errors, []);
+});

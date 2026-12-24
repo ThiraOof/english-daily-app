@@ -1086,6 +1086,27 @@ function dlgOrder(d,at){
  return shuffle([d.lines[at][1],...d.wrong[bPos(d).indexOf(at)]]);
 }
 
+// The learner's own voice, recorded to compare with the model. It stays in this phone's memory and goes when the sentence changes.
+const canRecord=()=>!AND&&!window.claude&&!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+let own=null; // {mr, stream, url, timer}
+function ownClear(){
+ if(!own)return;const o=own;own=null;clearTimeout(o.timer);
+ try{if(o.mr&&o.mr.state!=='inactive')o.mr.stop()}catch(e){}
+ try{o.stream.getTracks().forEach(t=>t.stop())}catch(e){}
+ if(o.url)try{URL.revokeObjectURL(o.url)}catch(e){}
+}
+async function ownStart(){
+ ownClear();stopSay();const from=V;let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){V.own='no';rerender();return}
+ if(V!==from||V.finished){stream.getTracks().forEach(t=>t.stop());return}
+ const o=own={stream},bits=[];
+ try{o.mr=new MediaRecorder(stream)}catch(e){ownClear();V.own='no';rerender();return}
+ o.mr.ondataavailable=e=>{if(e.data&&e.data.size)bits.push(e.data)};
+ o.mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearTimeout(o.timer);if(own!==o)return;o.url=URL.createObjectURL(new Blob(bits,{type:o.mr.mimeType||'audio/webm'}));V.own='done';rerender();ownPlay()};
+ o.mr.start();o.timer=setTimeout(()=>{if(own===o&&o.mr.state==='recording')o.mr.stop()},15000);V.own='on';rerender();
+}
+function ownPlay(){if(own&&own.url)try{const p=new Audio(own.url).play();p&&p.catch&&p.catch(()=>{})}catch(e){}}
+const ownRow=()=>!canRecord()?'':`<div class="row" style="margin-top:12px">${V.own==='on'?'<button class="danger" data-act="ownStop">หยุดอัด</button><span class="note" role="status" style="align-self:center">กำลังอัดเสียง พูดได้เลย</span>':V.own==='done'?'<button class="back" data-act="ownPlay">ฟังเสียงตัวเอง</button><button class="back" data-act="ownStart">อัดใหม่</button>':`<button class="back" data-act="ownStart">อัดเสียงตัวเองไว้เทียบ</button>${V.own==='no'?'<span class="note" role="status" style="align-self:center">ใช้ไมค์ไม่ได้ ลองอนุญาตไมค์ในเบราว์เซอร์</span>':''}`}</div>${V.own?'<p class="note" style="font-size:14px;margin:8px 0 0">เสียงของคุณอยู่ในเครื่องนี้เท่านั้น และหายไปเมื่อไปประโยคถัดไป</p>':''}`;
 // Saying each sentence right after the voice, one at a time. Needs no microphone.
 function shadow(){
  const n=V.lines.length,back=`<button class="back" data-act="shadowBack">กลับ</button>`;
@@ -1096,6 +1117,7 @@ function shadow(){
  <div class="q"><div class="label">ฟังแล้วพูดตามออกเสียง ให้จังหวะใกล้เคียงที่สุด</div>
  <div class="thq" lang="en" style="font-family:Prompt,sans-serif;font-size:26px">${esc(en)}</div><div class="note" style="font-size:16px;margin-top:6px">${esc(th)}</div>
  <div class="row" style="margin-top:16px"><button class="back" data-act="shadowSay">ฟังอีกครั้ง</button><button class="back" data-act="shadowSay" data-slow="1">ฟังช้าๆ</button></div>
+ ${ownRow()}
  <div class="row" style="margin-top:14px"><button class="cta" data-act="shadowNext" id="nextBtn">${V.i+1<n?'พูดแล้ว ประโยคต่อไป':'พูดแล้ว จบ'}</button></div></div></div>`;
 }
 
@@ -1357,9 +1379,12 @@ const A={
   const id=el.dataset.p||V.pid,g=PHRASES.find(x=>x.id===id);
   startDrill('phr',g.lines,([en,th])=>({id:en,label:'พูดเป็นภาษาอังกฤษว่าอย่างไร',prompt:th,en:'',opts:shuffle([en,...shuffle(g.lines.filter(x=>x[0]!==en)).slice(0,2).map(x=>x[0])]),ans:en,full:en,why:''}),8,PHRASES.reduce((n,x)=>n+x.lines.length,0),'phrStart');V.pid=id},
  shadowSay(el){say(V.lines[V.i][0],el&&el.dataset.slow?0.6:undefined)},
- shadowNext(){if(++V.i>=V.lines.length){V.finished=true;addXP(10);mark('t');persist();stopSay();render()}else{render();A.shadowSay()}},
+ ownStart(){return ownStart()},
+ ownStop(){if(own&&own.mr&&own.mr.state==='recording')own.mr.stop()},
+ ownPlay(){stopSay();ownPlay()},
+ shadowNext(){ownClear();V.own='';if(++V.i>=V.lines.length){V.finished=true;addXP(10);mark('t');persist();stopSay();render()}else{render();A.shadowSay()}},
  shadowAgain(){V.i=0;V.finished=false;render();A.shadowSay()},
- shadowBack(){stopSay();V=V.from;render()},
+ shadowBack(){ownClear();stopSay();V=V.from;render()},
  peekOn(){V.peek=!V.peek;rerender()},
  peek(el){
   const t=el.dataset.w,m=meaning(t),box=document.getElementById('peek');if(!box)return;
@@ -1434,7 +1459,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- going back ---------- */
 // Leaving a screen stops the microphone and any long reading.
-function leave(){try{rec&&rec.abort()}catch(e){}if(reading)stopSay()}
+function leave(){ownClear();try{rec&&rec.abort()}catch(e){}if(reading)stopSay()}
 // One step back inside the app. Says false on the home page, where there is nothing to go back to.
 function goBack(){
  if(V.view==='home')return false;
