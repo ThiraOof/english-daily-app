@@ -313,21 +313,22 @@ function home(){
 /* Today's plan: words, one grammar lesson, one story or conversation. S.plan keeps what is done today. */
 function mark(kind){const k=dayKey(today());if(!S.plan||S.plan.k!==k)S.plan={k};S.plan[kind]=1}
 const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
-// Once every five days the third step is one of the short drills, so they are not forgotten.
+// Over five days the third step is two stories, a conversation, a sentence pattern and one of the short drills, so they are not forgotten.
 function shortDrill(){
  if(slips().length>=8)return{t:'แก้ข้อที่เคยตอบผิด',s:'10 ข้อ',b:'data-act="slipStart"'};
  const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'},{t:'เลือกรูปของคำ',s:'8 ข้อ',b:'data-act="famStart"'},{t:'เขียนวันละนิด',s:'2 ถึง 3 ประโยค',b:'data-act="diaryOpen"'}];
- if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'},{t:'เน้นเสียงพยางค์ไหน',s:'8 ข้อ',b:'data-act="stressStart"'},{t:'ฟังตัวเลข',s:'10 ข้อ',b:'data-act="numsStart"'},{t:'เสียงท้าย -ed และ -s',s:'10 ข้อ',b:'data-act="endsStart"'});
+ if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'},{t:'เน้นเสียงพยางค์ไหน',s:'8 ข้อ',b:'data-act="stressStart"'},{t:'ฟังแล้วจดตามที่สะกด',s:'10 ข้อ',b:'data-act="abcStart"'},{t:'ฟังตัวเลข',s:'10 ข้อ',b:'data-act="numsStart"'},{t:'เสียงท้าย -ed และ -s',s:'10 ข้อ',b:'data-act="endsStart"'});
  return list[(today()/5|0)%list.length];
 }
 function plan(){
- const n=due().length,g=nextGrammar(),r=fromLevel(READINGS).find(x=>S.read[x.id]===undefined),c=fromLevel(DIALOGUES).find(x=>S.dlg[x.id]===undefined);
+ const n=due().length,g=nextGrammar(),r=fromLevel(READINGS).find(x=>S.read[x.id]===undefined),c=fromLevel(DIALOGUES).find(x=>S.dlg[x.id]===undefined),pt=fromLevel(PATTERNS).find(x=>(S.pat||{})[x.id]===undefined);
  const day=today()%5,story=r&&(day%3===0||!c),drill=day===2&&shortDrill();
  const mixed=!g||today()%4===3&&Object.keys(S.gram).length>=4; // every fourth day goes back over old grammar
  return [
   {k:'w',t:'คำศัพท์',s:n?`ทบทวน ${n} คำที่ถึงกำหนดและคำใหม่`:'เรียนคำใหม่และทบทวน',b:'data-act="daily"'},
   {k:'g',t:'ไวยากรณ์',s:mixed?'ทบทวนรวม 8 ข้อ':g.th,b:mixed?'data-act="gramMix"':`data-act="gramOpen" data-g="${g.id}"`},
   drill?{k:'t',...drill}
+   :day===4&&pt?{k:'t',t:'โครงประโยคใช้บ่อย',s:pt.th,b:`data-act="patOpen" data-p="${pt.id}"`}
    :story?{k:'t',t:'อ่านเรื่องสั้น',s:r.th,b:`data-act="readOpen" data-r="${r.id}"`}
    :c?{k:'t',t:'บทสนทนา',s:c.th,b:`data-act="dlgOpen" data-d="${c.id}"`}
    :{k:'t',t:'ฝึกพูดโต้ตอบ',s:'เลือกบทที่ชอบ',b:'data-act="tab" data-v="dlist"'}];
