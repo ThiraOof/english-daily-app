@@ -3,6 +3,8 @@ const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 // [topic, english, part of speech, thai, example, example in thai]
 
 // Words follow the order of the topics on the home page, so new words come easy to hard.
+// The sounds of a word, for people who read them. Screen readers skip it; the speaker button says the word.
+const ipa=w=>IPA[w.id]?`<span class="ipa" aria-hidden="true">/${esc(IPA[w.id])}/</span>`:'';
 const topicPos=Object.fromEntries(TOPICS.map((t,i)=>[t.id,i]));
 const W=RAW.map(([t,en,pos,th,ex,exth])=>({id:en,t,en,pos,th,ex,exth})).sort((a,b)=>topicPos[a.t]-topicPos[b.t]);
 const byId=Object.fromEntries(W.map(w=>[w.id,w]));
@@ -192,7 +194,7 @@ function home(){
  <div class="wod">
   <small>คำประจำวัน · ${esc(wod.pos)}</small>
   ${spk(wod.en)}
-  <div class="en">${esc(wod.en)}</div>
+  <div class="en">${esc(wod.en)}</div>${ipa(wod)}
   <div class="th">${esc(wod.th)}</div>
   <div class="ex"><span lang="en">${esc(wod.ex)}</span> ${spk(wod.ex,'spk sm')}<em>${esc(wod.exth)}</em></div>
  </div>
@@ -229,7 +231,8 @@ function topic(){
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">${esc(t.th)}</h1><p class="note" style="font-size:15px;margin:4px 0 16px">${esc(t.en)} · ระดับ${esc((LEVELS.find(l=>l.id===t.lv)||{th:''}).th)} (${esc(t.lv)}) · ${list.length} คำ</p>
  <div class="row"><button class="cta" data-act="learn" data-t="${t.id}">เรียนด้วยบัตรคำ</button><button class="cta soft" data-act="quizTopic" data-t="${t.id}">แบบทดสอบหมวดนี้</button><button class="cta soft" data-act="sentence" data-t="${t.id}">เรียงประโยค</button><button class="cta soft spkonly" data-act="topicPlay" data-t="${t.id}">ฟังทั้งหมวด</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button></div>
- <ul class="wlist">${list.map(w=>{const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${esc(w.pos)}</small><span>${esc(w.th)}</span></span><span class="lv ${c}">${l}</span></li>`}).join('')}</ul>
+ <ul class="wlist">${list.map(w=>{const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${ipa(w)} ${esc(w.pos)}</small><span>${esc(w.th)}</span></span><span class="lv ${c}">${l}</span></li>`}).join('')}</ul>
+ <p class="note">ตัวอักษรใน / / คือเสียงอ่านแบบอเมริกัน เครื่องหมาย ˈ อยู่หน้าพยางค์ที่ต้องเน้นเสียง</p>
  </div>`;
 }
 
@@ -246,7 +249,7 @@ function review(){
  </div>`;
 }
 /* all words, searchable */
-function wordRow(w){const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${esc(w.pos)}</small><span>${esc(w.th)}</span><span class="ex"><span lang="en">${esc(w.ex)}</span> · ${esc(w.exth)}</span></span><span class="lv ${c}">${l}</span></li>`}
+function wordRow(w){const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${ipa(w)} ${esc(w.pos)}</small><span>${esc(w.th)}</span><span class="ex"><span lang="en">${esc(w.ex)}</span> · ${esc(w.exth)}</span></span><span class="lv ${c}">${l}</span></li>`}
 function wordMatches(q){
  q=q.trim().toLowerCase();if(!q)return W;
  return W.filter(w=>w.en.toLowerCase().includes(q)||w.th.includes(q)||w.ex.toLowerCase().includes(q));
@@ -376,7 +379,7 @@ function flash(){
  <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
  <div class="flash" data-act="flip">
   ${th1&&!V.shown?`<div class="thq">${esc(w.th)}</div><div class="pos">${esc(w.pos)}</div>`:`${spk(w.en)}
-  <div class="en">${esc(w.en)}</div><div class="pos">${esc(w.pos)}</div>`}
+  <div class="en">${esc(w.en)}</div><div class="pos">${ipa(w)} ${esc(w.pos)}</div>`}
   ${V.shown?`<div class="reveal" tabindex="-1"><div class="th">${esc(w.th)}</div><p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex,'spk')}<em>${esc(w.exth)}</em></p></div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
  </div>
  ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">${th1?'ดูคำตอบ':'ดูคำแปล'}</button></div>`}
@@ -509,7 +512,7 @@ function speak(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.items.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.items.length}</span></div>
  <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
- <div class="q"><div class="label">${it.kind==='word'?'พูดคำนี้':'พูดประโยคนี้'}</div>
+ <div class="q"><div class="label">${it.kind==='word'?`พูดคำนี้ ${ipa(w)}`:'พูดประโยคนี้'}</div>
  <div class="row" style="justify-content:space-between"><div class="${it.kind==='word'?'en':'thq'}" lang="en" style="${it.kind==='word'?'':'font-family:Prompt,sans-serif'}">${esc(t)}</div>${spk(t)}</div>
  <div class="note" style="font-size:15px">${esc(it.kind==='word'?w.th:w.exth)}</div>
  ${V.state==='done'?'':`<div class="row" style="margin-top:16px"><button class="cta mic" data-act="listen" ${V.state==='listening'?'aria-busy="true"':''}>${mic}</button><button class="back" data-act="speakSkip">ข้าม</button></div>`}

@@ -102,3 +102,14 @@ test('every story has Thai for each sentence, words that appear once and sound q
     }
   }
 });
+
+test('every word has its sounds, with a stress mark when it has more than one vowel', () => {
+  const { w } = load();
+  const IPA = w.eval('IPA');
+  assert.deepStrictEqual(Object.keys(IPA).sort(), app.W.map(x => x.id).sort());
+  for (const [k, v] of Object.entries(IPA)) {
+    assert.match(v, /^[a-zæðŋɑɔəɛɜɡɪʃʊʌʒθː ˈˌ]+$/, k + ': ' + v);
+    const vowels = v.match(/(aɪ|aʊ|eɪ|oʊ|ɔɪ|iː|uː|ɑː|ɔː|ɜː|[aeiouæɑɔəɪʊʌ])/g) || [];
+    if (vowels.length > 1) assert.ok(v.includes('ˈ'), k + ': which syllable is stressed?');
+  }
+});
