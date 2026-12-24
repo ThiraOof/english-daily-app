@@ -1,5 +1,36 @@
 // Short grammar lessons in Thai. Each question: [sentence with ___, [choices], right answer, why in Thai]
 const GRAMMAR=[
+ {id:'be',lv:'A1',en:'am / is / are',th:'เป็น อยู่ คือ',
+  points:[
+   ['am ใช้กับ I','I am tired.'],
+   ['is ใช้กับ he, she, it และของชิ้นเดียว','She is a nurse. The soup is hot.'],
+   ['are ใช้กับ you, we, they และของหลายชิ้น','They are at home.'],
+   ['ทำเป็นปฏิเสธโดยเติม not ข้างหลัง','He is not here. (ย่อเป็น isn\'t)']],
+  qs:[
+   ['My brother ___ a doctor.',['am','is','are'],'is','my brother คือ he จึงใช้ is'],
+   ['We ___ hungry.',['is','are','am'],'are','ประธานคือ we จึงใช้ are'],
+   ['I ___ not busy today.',['am','is','are'],'am','ประธานคือ I จึงใช้ am'],
+   ['___ your parents at home?',['Is','Are','Do'],'Are','your parents มีสองคน จึงใช้ Are และย้ายมาไว้หน้าประธานเมื่อเป็นคำถาม']]},
+ {id:'pron',lv:'A1',en:'I / me / my',th:'ฉัน และของฉัน',
+  points:[
+   ['คนที่ทำกริยา ใช้ I, you, he, she, we, they','She likes coffee.'],
+   ['คนที่ถูกกระทำ (อยู่หลังกริยา) ใช้ me, you, him, her, us, them','I called her.'],
+   ['บอกว่าเป็นของใคร ใช้ my, your, his, her, our, their แล้วตามด้วยคำนาม','This is my bag.']],
+  qs:[
+   ['Can you help ___ with my bag?',['I','me','my'],'me','อยู่หลังกริยา help จึงใช้ me'],
+   ['___ works at a bank.',['He','Him','His'],'He','เป็นคนที่ทำกริยา works จึงใช้ He'],
+   ['That is ___ house. They live there.',['they','them','their'],'their','บอกว่าเป็นบ้านของพวกเขา จึงใช้ their'],
+   ['Ton is my friend. I see ___ every day.',['he','him','his'],'him','อยู่หลังกริยา see จึงใช้ him']]},
+ {id:'plural',lv:'A1',en:'Plural nouns',th:'คำนามมากกว่าหนึ่ง',
+  points:[
+   ['ของมากกว่าหนึ่งชิ้น เติม s','one book → two books'],
+   ['คำที่ลงท้ายด้วย s, x, ch, sh เติม es','box → boxes, watch → watches'],
+   ['บางคำเปลี่ยนรูป ต้องจำเป็นคำๆ','child → children, person → people, foot → feet']],
+  qs:[
+   ['I have two ___ at home.',['cat','cats','cates'],'cats','มีสองตัว จึงเติม s'],
+   ['There are three ___ on the table.',['box','boxs','boxes'],'boxes','box ลงท้ายด้วย x จึงเติม es'],
+   ['The ___ are playing outside.',['childs','children','child'],'children','child เปลี่ยนรูปเป็น children'],
+   ['Many ___ live in Bangkok.',['person','people','peoples'],'people','คนหลายคนใช้ people ไม่เติม s']]},
  {id:'articles',lv:'A1',en:'a / an / the',th:'การใช้ a, an และ the',
   points:[
    ['ใช้ a หน้าคำนามนับได้ชิ้นเดียว ที่ขึ้นต้นด้วยเสียงพยัญชนะ','a book, a university (ออกเสียง "ยู")'],
@@ -40,6 +71,16 @@ const GRAMMAR=[
    ['___ he live near here?',['Do','Does','Is'],'Does','ประธานคือ he จึงใช้ Does'],
    ['___ they call you yesterday?',['Do','Does','Did'],'Did','yesterday เป็นอดีต จึงใช้ Did'],
    ['Does she ___ tea?',['like','likes','liked'],'like','หลัง Does ใช้กริยาช่องที่ 1 ไม่เติม s']]},
+ {id:'whq',lv:'A1',en:'What, who, where, when, why, how',th:'ถามว่าใคร อะไร ที่ไหน เมื่อไหร่',
+  points:[
+   ['What ถามถึงสิ่งของ และ Who ถามถึงคน','What is this? Who is she?'],
+   ['Where ถามสถานที่ และ When ถามเวลา','Where do you live? When is your birthday?'],
+   ['Why ถามเหตุผล และ How ถามวิธีหรือความเป็นอยู่','Why are you late? How are you?']],
+  qs:[
+   ['A: ___ is the toilet? B: It is over there.',['Where','When','Who'],'Where','คำตอบคือสถานที่ จึงถามด้วย Where'],
+   ['A: ___ is that man? B: He is my teacher.',['Where','Who','Why'],'Who','คำตอบคือคน จึงถามด้วย Who'],
+   ['A: ___ does the movie start? B: At eight.',['When','Where','Who'],'When','คำตอบคือเวลา จึงถามด้วย When'],
+   ['A: ___ are you tired? B: Because I worked late.',['Why','What','Where'],'Why','คำตอบขึ้นต้นด้วย Because คือเหตุผล จึงถามด้วย Why']]},
  {id:'thereis',lv:'A1',en:'There is / There are',th:'บอกว่ามีอะไรอยู่ที่ไหน',
   points:[
    ['There is ใช้กับของชิ้นเดียว หรือคำนามนับไม่ได้','There is a cat on the bed.'],
@@ -50,6 +91,16 @@ const GRAMMAR=[
    ['There ___ many people here today.',['is','are','be'],'are','many people เป็นหลายคน จึงใช้ are'],
    ['___ there any milk in the fridge?',['Is','Are','Do'],'Is','milk เป็นคำนามนับไม่ได้ จึงใช้ Is'],
    ['There ___ three bedrooms in this house.',['is','are','has'],'are','three bedrooms มีหลายห้อง จึงใช้ are']]},
+ {id:'place',lv:'A1',en:'in / on / under / between',th:'บอกตำแหน่งของสิ่งของ',
+  points:[
+   ['in แปลว่าข้างใน และ on แปลว่าบนพื้นผิว','The milk is in the fridge. The keys are on the table.'],
+   ['under แปลว่าข้างใต้','The cat is under the bed.'],
+   ['next to แปลว่าติดกับ และ between แปลว่าระหว่างสองสิ่ง','The bank is next to the school.']],
+  qs:[
+   ['Your phone is ___ your bag. Open it and look.',['in','on','between'],'in','ต้องเปิดกระเป๋าดู แปลว่าอยู่ข้างใน จึงใช้ in'],
+   ['There is a clock ___ the wall.',['in','on','under'],'on','ของที่ติดอยู่บนพื้นผิว เช่น ผนัง ใช้ on'],
+   ['The ball is ___ the sofa. Can you move the sofa?',['between','on','under'],'under','ต้องเลื่อนโซฟาก่อน แปลว่าลูกบอลอยู่ข้างใต้'],
+   ['My house is ___ the bank and the school.',['between','next to','on'],'between','อยู่ระหว่างสองที่ (... and ...) จึงใช้ between']]},
  {id:'prep',lv:'A2',en:'in / on / at (time)',th:'บอกเวลาด้วย in, on, at',
   points:[
    ['at ใช้กับเวลาที่ระบุชัด','at 7 o\'clock, at night'],
@@ -70,6 +121,16 @@ const GRAMMAR=[
    ['This phone is ___ than that one.',['expensiver','more expensive','expensive'],'more expensive','expensive เป็นคำยาว จึงใช้ more'],
    ['Her English is ___ than mine.',['gooder','better','more good'],'better','good เปลี่ยนรูปเป็น better'],
    ['A car is ___ than a bike.',['faster','more fast','fast'],'faster','fast เป็นคำสั้น จึงเติม -er']]},
+ {id:'super',lv:'A2',en:'Superlatives',th:'ที่สุด',
+  points:[
+   ['คำสั้นใช้ the แล้วเติม -est','tall → the tallest'],
+   ['คำยาวใช้ the most ข้างหน้า','expensive → the most expensive'],
+   ['บางคำเปลี่ยนรูปทั้งคำ','good → the best, bad → the worst']],
+  qs:[
+   ['This is the ___ building in the city.',['taller','tallest','most tall'],'tallest','tall เป็นคำสั้น จึงเติม -est'],
+   ['She is the ___ student in the class.',['better','goodest','best'],'best','good เปลี่ยนรูปเป็น the best'],
+   ['It is the ___ hotel in town.',['most expensive','expensivest','more expensive'],'most expensive','expensive เป็นคำยาว จึงใช้ most'],
+   ['April is ___ month in Thailand.',['hotter','the hottest','the most hot'],'the hottest','hot เป็นคำสั้น เติม -est (เพิ่ม t อีกตัว) และมี the ข้างหน้า']]},
  {id:'modals',lv:'A2',en:'can / should',th:'ทำได้ และ ควรทำ',
   points:[
    ['can แปลว่าทำได้ หรือใช้ขออนุญาต','I can swim. Can I sit here?'],
@@ -80,6 +141,16 @@ const GRAMMAR=[
    ['You look tired. You ___ go to bed early.',['should','can\'t','are'],'should','แนะนำว่าควรทำ จึงใช้ should'],
    ['___ I use your pen, please?',['Can','Am','Do'],'Can','ขออนุญาตใช้ Can'],
    ['He should ___ more water.',['drinks','drink','to drink'],'drink','หลัง should ใช้กริยาช่องที่ 1 ไม่เติม s และไม่มี to']]},
+ {id:'pastcont',lv:'A2',en:'Past continuous',th:'กำลังทำอยู่ในตอนนั้น',
+  points:[
+   ['was หรือ were + กริยาเติม -ing ใช้กับสิ่งที่กำลังทำอยู่ ณ เวลาหนึ่งในอดีต','I was sleeping at ten.'],
+   ['ใช้คู่กับ past simple เมื่อมีอีกเรื่องแทรกเข้ามา','I was cooking when the phone rang.'],
+   ['was ใช้กับ I, he, she, it ส่วน were ใช้กับ you, we, they','They were watching TV.']],
+  qs:[
+   ['I could not answer. I ___ a shower when you called.',['was taking','am taking','take'],'was taking','ตอนที่โทรมา กำลังอาบน้ำอยู่ จึงใช้ was + -ing'],
+   ['They ___ playing football at five yesterday.',['was','were','are'],'were','ประธานคือ they และเป็นอดีต จึงใช้ were'],
+   ['She was walking home when it ___ to rain.',['starts','started','starting'],'started','เรื่องที่แทรกเข้ามาใช้ past simple'],
+   ['What ___ you doing at nine last night?',['were','was','did'],'were','ประธานคือ you และมี doing จึงใช้ were']]},
  {id:'countable',lv:'A2',en:'much / many / a lot of',th:'บอกจำนวนมาก',
   points:[
    ['many ใช้กับคำนามที่นับได้ ในรูปพหูพจน์','How many books do you have?'],
@@ -130,6 +201,16 @@ const GRAMMAR=[
    ['If you hurry, you ___ the bus.',['catch','will catch','caught'],'will catch','ส่วนผลใช้ will ตามด้วยกริยาช่องที่ 1'],
    ['If I ___ time, I will call you.',['have','will have','had'],'have','ส่วนที่มี if ใช้ present simple ไม่ใช้ will'],
    ['She will be happy if you ___ her.',['visit','will visit','visits'],'visit','ส่วนที่มี if อยู่ท้ายประโยคก็ยังใช้ present simple และประธานคือ you จึงไม่เติม s']]},
+ {id:'cond2',lv:'B1',en:'If ... would',th:'ถ้า... (แต่ไม่เป็นจริง)',
+  points:[
+   ['ใช้พูดถึงสิ่งที่ไม่จริงในตอนนี้ หรือไม่น่าจะเกิดขึ้น','If I had a car, I would drive to work. (ตอนนี้ไม่มีรถ)'],
+   ['ส่วนที่มี if ใช้ past simple ส่วนผลใช้ would + กริยาช่องที่ 1','If she knew, she would tell us.'],
+   ['กับ be มักใช้ were กับทุกประธาน','If I were you, I would rest.']],
+  qs:[
+   ['If I ___ rich, I would travel the world.',['were','am','will be'],'were','ตอนนี้ไม่ได้รวยจริง ส่วนที่มี if จึงใช้ were'],
+   ['If we had more time, we ___ longer.',['will stay','would stay','stayed'],'would stay','ส่วนผลของเรื่องที่ไม่จริงใช้ would + กริยาช่องที่ 1'],
+   ['She would be happier if she ___ less.',['works','worked','will work'],'worked','ส่วนที่มี if ใช้ past simple แม้จะพูดถึงปัจจุบัน'],
+   ['What would you do if you ___ your phone?',['lost','lose','will lose'],'lost','มี would ในส่วนผล ส่วนที่มี if จึงใช้ past simple']]},
  {id:'usedto',lv:'B1',en:'Used to',th:'เคย... (แต่ตอนนี้ไม่แล้ว)',
   points:[
    ['used to + กริยาช่องที่ 1 ใช้บอกสิ่งที่เคยทำเป็นประจำในอดีต แต่ตอนนี้ไม่ทำแล้ว','I used to play football. (ตอนนี้ไม่เล่นแล้ว)'],

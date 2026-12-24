@@ -484,7 +484,7 @@ test('home page: only the level being studied is open, and exercises come first 
   assert.deepStrictEqual(order(t), ['หมวดคำศัพท์', 'แบบฝึก']);
   const t2 = load({ saved: { lv: 'B1', words: { confirm: { box: 1, due: 99999, r: 1, x: 0 } } } });
   assert.deepStrictEqual([...t2.d.querySelectorAll('.lvl')].map(x => x.open), [false, false, true]);
-  assert.deepStrictEqual(order(t2), ['แบบฝึก', 'หมวดคำศัพท์']);
+  assert.deepStrictEqual(order(t2), ['แผนวันนี้', 'แบบฝึก', 'หมวดคำศัพท์']);
 });
 
 test('reading: open a story, see a meaning and the translation, answer the questions, keep the score', () => {
@@ -608,4 +608,26 @@ test('daily reminder: the calendar link and file use the chosen time', async () 
   const text = await new Promise(r => { const f = new t.w.FileReader(); f.onload = () => r(f.result); f.readAsText(blob); });
   assert.match(text, /DTSTART:\d{8}T235000\r\n/);
   assert.match(text, /RRULE:FREQ=DAILY/);
+});
+
+test("today's plan ticks off words, grammar and a story or conversation, and starts again the next day", () => {
+  const t = load({ saved: { words: { hello: { box: 1, due: 99999, r: 1, x: 0 } } } });
+  const ticks = () => [...t.d.querySelectorAll('.plan .tick')].map(x => x.classList.contains('on'));
+  assert.deepStrictEqual(ticks(), [false, false, false]);
+  t.click('.plan [data-act=gramOpen]');
+  t.click('[data-act=gramStart]');
+  for (let i = 0; i < 4; i++) { t.click('[data-act=gramAns]'); t.click('[data-act=gramNext]'); }
+  assert.match(t.text(), /ต่อในแผนวันนี้: คำศัพท์/);
+  t.click('#tabs [data-v=home]');
+  assert.deepStrictEqual(ticks(), [false, true, false]);
+  t.click('.plan [data-act=daily]');
+  while (!t.app.V.finished) { t.click('.flash'); t.click('[data-act=grade][data-q="2"]'); }
+  t.click('#tabs [data-v=home]');
+  assert.deepStrictEqual(ticks(), [true, true, false]);
+  const saved = JSON.parse(t.w.localStorage.getItem('eng-app-v1'));
+  assert.strictEqual(saved.plan.w, 1);
+  saved.plan.k = '2020-01-01';
+  const t2 = load({ saved });
+  assert.strictEqual(t2.d.querySelectorAll('.plan .tick.on').length, 0);
+  assert.deepStrictEqual(load({ saved: { plan: 'x', words: saved.words } }).errors, []);
 });

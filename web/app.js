@@ -28,6 +28,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
+ if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
 }
@@ -199,9 +200,29 @@ function home(){
   <div class="ex"><span lang="en">${esc(wod.ex)}</span> ${spk(wod.ex,'spk sm')}<em>${esc(wod.exth)}</em></div>
  </div>
  </div></div>
- ${ln?homeModes()+homeTopics():homeTopics()+homeModes()}`;
+ ${ln?planBox()+homeModes()+homeTopics():homeTopics()+homeModes()}`;
 }
 // Topics by level. The level being studied is open, the others fold away so the page stays short on a phone.
+/* Today's plan: words, one grammar lesson, one story or conversation. S.plan keeps what is done today. */
+function mark(kind){const k=dayKey(today());if(!S.plan||S.plan.k!==k)S.plan={k};S.plan[kind]=1}
+const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
+function plan(){
+ const n=due().length,g=nextGrammar(),r=fromLevel(READINGS).find(x=>S.read[x.id]===undefined),c=fromLevel(DIALOGUES).find(x=>S.dlg[x.id]===undefined);
+ const story=r&&(today()%2===0||!c);
+ return [
+  {k:'w',t:'คำศัพท์',s:n?`ทบทวน ${n} คำที่ถึงกำหนดและคำใหม่`:'เรียนคำใหม่และทบทวน',b:'data-act="daily"'},
+  {k:'g',t:'ไวยากรณ์',s:g?g.th:'ทบทวนรวม 8 ข้อ',b:g?`data-act="gramOpen" data-g="${g.id}"`:'data-act="gramMix"'},
+  story?{k:'t',t:'อ่านเรื่องสั้น',s:r.th,b:`data-act="readOpen" data-r="${r.id}"`}
+   :c?{k:'t',t:'บทสนทนา',s:c.th,b:`data-act="dlgOpen" data-d="${c.id}"`}
+   :{k:'t',t:'ฝึกพูดโต้ตอบ',s:'เลือกบทที่ชอบ',b:'data-act="tab" data-v="dlist"'}];
+}
+function planBox(){
+ const p=plan(),left=p.filter(x=>!planDone(x.k)).length;
+ return `<section><div class="wrap"><h2>แผนวันนี้</h2>${left?'':'<p class="note" style="font-size:15px;margin:-8px 0 10px">ครบแล้ววันนี้ เยี่ยมมาก ถ้ายังมีแรงก็ทำต่อได้</p>'}
+ <ul class="wlist plan">${p.map(x=>{const ok=planDone(x.k);return `<li><span class="tick${ok?' on':''}" role="img" aria-label="${ok?'ทำแล้ว':'ยังไม่ได้ทำ'}"></span><span class="w"><b>${esc(x.t)}</b><span>${ok&&left?'ทำแล้ววันนี้':esc(x.s)}</span></span><button class="back" ${x.b} aria-label="${ok?'ทำต่อ':'เริ่ม'} ${esc(x.t)}">${ok?'ทำต่อ':'เริ่ม'}</button></li>`}).join('')}</ul></div></section>`;
+}
+// The next thing in the plan, offered when an exercise ends.
+function planBtn(){const x=plan().find(p=>!planDone(p.k));return x&&learnedCount()?`<button class="cta soft" ${x.b}>ต่อในแผนวันนี้: ${esc(x.t)}</button>`:''}
 const openLv={}; // levels the learner opened or closed by hand, kept until the app is closed
 function homeTopics(){
  const cur=(courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)))||TOPICS[0]).lv;
@@ -539,7 +560,7 @@ function glist(){
 function gram(){
  const g=curG();
  const head=`<div class="head"><button class="back" data-act="tab" data-v="glist">กลับ</button>${V.i>=0&&!V.finished?`<div class="prog bar"><b style="width:${V.i/g.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${g.qs.length}</span>`:''}</div>`;
- if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(g.th)}</h2><div class="big">${V.score}/${g.qs.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="${V.mix?'gramMix':'gramOpen'}" data-g="${g.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="glist">บทอื่น</button></div></div></div>`;
+ if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(g.th)}</h2><div class="big">${V.score}/${g.qs.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="${V.mix?'gramMix':'gramOpen'}" data-g="${g.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="glist">บทอื่น</button>${planBtn()}</div></div></div>`;
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(g.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(g.th)} · ระดับ ${esc(g.lv)}</p>
  <div class="q"><ul class="gpoints">${g.points.map(([th,ex])=>`<li><span>${esc(th)}</span><span class="gex" lang="en">${esc(ex)} ${spk(ex.replace(/\(.*?\)/g,'').replace(/→/g,','))}</span></li>`).join('')}</ul>
@@ -567,7 +588,7 @@ function bubble(l,hideTh){return `<div class="bub ${l[0]==='A'?'ba':'bb'}" role=
 function dlg(){
  const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);
  const head=`<div class="head"><button class="back" data-act="tab" data-v="dlist">กลับ</button>${V.mode!=='read'&&!V.finished?`<div class="prog bar"><b style="width:${V.i/pos.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${pos.length}</span>`:''}</div>`;
- if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(d.th)}</h2><div class="big">${V.score}/${pos.length}</div><p>${V.mode==='role'?'ประโยคที่พูดได้':`+${V.score*10} XP`}</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="${V.mode==='role'?'dlgOpen':'roleStart'}" data-d="${d.id}">${V.mode==='role'?'ทำอีกครั้ง':'ฝึกพูดบทนี้'}</button>${V.mode==='role'?'':`<button class="cta soft" data-act="dlgOpen" data-d="${d.id}">ทำอีกครั้ง</button>`}<button class="cta soft" data-act="dlgSent" data-d="${d.id}">เรียงประโยคจากบทนี้</button><button class="cta soft" data-act="tab" data-v="dlist">บทอื่น</button></div></div></div>`;
+ if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(d.th)}</h2><div class="big">${V.score}/${pos.length}</div><p>${V.mode==='role'?'ประโยคที่พูดได้':`+${V.score*10} XP`}</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="${V.mode==='role'?'dlgOpen':'roleStart'}" data-d="${d.id}">${V.mode==='role'?'ทำอีกครั้ง':'ฝึกพูดบทนี้'}</button>${V.mode==='role'?'':`<button class="cta soft" data-act="dlgOpen" data-d="${d.id}">ทำอีกครั้ง</button>`}<button class="cta soft" data-act="dlgSent" data-d="${d.id}">เรียงประโยคจากบทนี้</button><button class="cta soft" data-act="tab" data-v="dlist">บทอื่น</button>${planBtn()}</div></div></div>`;
  if(V.mode==='role')return role(d,pos,head);
  if(V.mode==='read')return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
@@ -623,7 +644,7 @@ function read(){
  const r=curR(),n=r.qs.length;
  const head=`<div class="head"><button class="back" data-act="tab" data-v="rlist">กลับ</button>${V.i>=0&&!V.finished?`<div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span>`:''}</div>`;
  if(V.finished){const nx=fromLevel(READINGS).find(x=>S.read[x.id]===undefined);
-  return `<div class="panel">${head}<div class="q done"><h2>${esc(r.th)}</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px">${nx?`<button class="cta" data-act="readOpen" data-r="${nx.id}">เรื่องต่อไป: ${esc(nx.th)}</button>`:''}<button class="cta soft" data-act="readOpen" data-r="${r.id}">อ่านอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="rlist">เรื่องอื่น</button></div></div></div>`}
+  return `<div class="panel">${head}<div class="q done"><h2>${esc(r.th)}</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px">${nx?`<button class="cta" data-act="readOpen" data-r="${nx.id}">เรื่องต่อไป: ${esc(nx.th)}</button>`:''}<button class="cta soft" data-act="readOpen" data-r="${r.id}">อ่านอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="rlist">เรื่องอื่น</button>${planBtn()}</div></div></div>`}
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(r.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(r.th)} · ระดับ ${esc(r.lv)}</p>
  <div class="row" style="margin-bottom:14px"><button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button><button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button></div>
@@ -638,7 +659,7 @@ function read(){
 }
 
 function finish(inner,btns){
- return `<div class="panel"><div class="q done">${inner}<div class="row" style="justify-content:center;margin-top:18px">${btns.join('')}<button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`;
+ return `<div class="panel"><div class="q done">${inner}<div class="row" style="justify-content:center;margin-top:18px">${btns.join('')}${V.daily?'':planBtn()}<button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`;
 }
 
 /* ---------- actions ---------- */
@@ -668,8 +689,7 @@ const A={
  grade(el,e){e.stopPropagation();const q=+el.dataset.q,id=V.list[V.i];V.rep=V.rep||{};grade(id,q);
   // A card marked "not yet" comes back once at the end of this session, so it is seen again while fresh.
   if(!V.rep[id]){V.res[q]++;addXP(5);if(q===0){V.rep[id]=true;V.list.push(id)}}
-  persist();
-  if(++V.i>=V.list.length)V.finished=true;V.shown=false;render();cardVoice()},
+  if(++V.i>=V.list.length){V.finished=true;mark('w')}V.shown=false;persist();render();cardVoice()},
  flashOpt(el){const k=el.dataset.k;S[k]=!S[k];persist();rerender();if(k==='auto')cardVoice()},
  startReview(){startFlash(shuffle(due()).slice(0,20),'ทบทวนคำที่ถึงกำหนด')},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
@@ -680,7 +700,7 @@ const A={
  quizAgain(){lastQuiz?startQuiz(...lastQuiz):A.quizAll()},
  ans(el){const q=V.qs[V.i],w=byId[q.id];V.pick=q.opts[+el.dataset.i];answer(V.pick===(q.ty==='en2th'?w.th:w.en))},
  skip(){V.typed='';answer(false)},
- next(){if(++V.i>=V.qs.length)V.finished=true;V.answered=false;V.typed='';V.pick=null;render();const q=V.qs[V.i];if(!V.finished)playQ(q)},
+ next(){if(++V.i>=V.qs.length){V.finished=true;mark('w');persist()}V.answered=false;V.typed='';V.pick=null;render();const q=V.qs[V.i];if(!V.finished)playQ(q)},
  sentence(el){const t=el.dataset.t;lastSent=[t?W.filter(w=>w.t===t):learnedPool(),t?'เรียงประโยค · '+TOPICS.find(x=>x.id===t).th:'เรียงประโยค'];startSent(...lastSent)},
  sentAgain(){startSent(...lastSent)},
  dlgSent(el){const d=DIALOGUES.find(x=>x.id===el.dataset.d);if(!d)return;lastSent=[d.lines.map(l=>({ex:l[1],exth:l[2]})),'เรียงประโยค · '+d.th];startSent(...lastSent)},
@@ -703,7 +723,7 @@ const A={
  gramOpen(el){V={view:'gram',g:el.dataset.g,i:-1,score:0};render()},
  gramStart(){const g=curG();V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
  gramAns(el){const g=curG();const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
- gramNext(){const g=curG();V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;if(!V.mix)S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
+ gramNext(){const g=curG();V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;if(!V.mix)S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);mark('g');persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่');V.daily=true},
  dlgOpen(el){V={view:'dlg',d:el.dataset.d,mode:'read',i:0,score:0};render()},
  topicPlay(el){sayAll(W.filter(w=>w.t===el.dataset.t).flatMap(w=>[['A',w.en+'.'],['B',w.ex]]))},
@@ -712,20 +732,20 @@ const A={
  dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.order=dlgOrder(d,bPos(d)[0]);render()},
  roleStart(){leave();V={view:'dlg',d:V.d,mode:'role',i:-1,score:0};A.roleNext()},
  roleNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;Object.assign(V,{state:'idle',tries:0,heard:'',err:'',ok:false,show:false});
-  if(V.i>=pos.length)V.finished=true;render();
+  if(V.i>=pos.length){V.finished=true;mark('t');persist()}render();
   if(!V.finished&&pos[V.i]>0)say(d.lines[pos[V.i]-1][1])},
  roleListen(){const d=DIALOGUES.find(x=>x.id===V.d);hear(d.lines[bPos(d)[V.i]][1],'line')},
  roleShow(){V.show=true;rerender()},
  roleSelf(el){try{rec&&rec.abort()}catch(e){}V.state='done';V.heard='';V.err='';if(el.dataset.ok==='1'){V.score++;addXP(5);persist()}rerender();const b=document.getElementById('nextBtn');if(b)b.focus()},
  dlgAns(el){const d=DIALOGUES.find(x=>x.id===V.d),at=bPos(d)[V.i],ans=d.lines[at][1];V.pick=V.order[+el.dataset.i];const ok=V.pick===ans;if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ใช่');say(ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
- dlgNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;V.pick=null;if(V.i>=pos.length){V.finished=true;S.dlg[d.id]=Math.max(S.dlg[d.id]||0,V.score);persist()}else V.order=dlgOrder(d,pos[V.i]);render()},
+ dlgNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;V.pick=null;if(V.i>=pos.length){V.finished=true;S.dlg[d.id]=Math.max(S.dlg[d.id]||0,V.score);mark('t');persist()}else V.order=dlgOrder(d,pos[V.i]);render()},
  readOpen(el){leave();V={view:'read',r:el.dataset.r,i:-1,score:0,open:{}};render()},
  gloss(el){const w=el.dataset.w,d=el.closest('details');V.open[w]=!V.open[w];rerender();if(d)app.querySelector('details.again').open=true;if(V.open[w])say(w)},
  readTh(){V.th=!V.th;rerender()},
  readPlay(){sayAll(curR().lines.map(l=>['B',l[0]]))},
  readStart(){leave();V.i=0;V.pick=null;V.th=false;V.order=shuffle(curR().qs[0][1]);render()},
  readAns(el){const q=curR().qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
- readNext(){const r=curR();V.i++;V.pick=null;if(V.i>=r.qs.length){V.finished=true;S.read[r.id]=Math.max(S.read[r.id]||0,V.score);persist()}else V.order=shuffle(r.qs[V.i][1]);render()},
+ readNext(){const r=curR();V.i++;V.pick=null;if(V.i>=r.qs.length){V.finished=true;S.read[r.id]=Math.max(S.read[r.id]||0,V.score);mark('t');persist()}else V.order=shuffle(r.qs[V.i][1]);render()},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  remindFile(){saveFile('english-daily-reminder.ics',remindFile(),'text/calendar')},
  backup(){saveFile('english-daily-backup-'+dayKey(today())+'.json',JSON.stringify(S),'application/json');V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
