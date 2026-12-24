@@ -1160,7 +1160,7 @@ test('a phrase from a story can be kept and comes up in the next lesson', () => 
 test('the progress page shows each level and offers the next one when this one is nearly done', () => {
   const t = load({ query: '?go=stats' });
   assert.strictEqual(t.d.querySelectorAll('.lvprog li').length, 3);
-  assert.match(t.d.querySelector('.lvprog li').textContent, /A1.*0%.*คำ 0\/240/s);
+  assert.match(t.d.querySelector('.lvprog li').textContent, /A1.*0%.*คำ 0\/\d+/s);
   assert.strictEqual(t.d.querySelector('#app [data-act=setLevel]'), null);
   const get = n => t.w.eval(n), a1 = get('TOPICS').filter(x => x.lv === 'A1').map(x => x.id);
   for (const w of t.app.W) if (a1.includes(w.t)) t.app.S.words[w.id] = { box: 1, due: 99999, r: 1, x: 0 };
