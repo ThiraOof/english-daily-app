@@ -13,7 +13,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const dayNum=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
 const dayKey=n=>{const d=new Date(n*864e5);return d.toISOString().slice(0,10)};
 const today=()=>dayNum();
-const fresh=()=>({xp:0,goal:50,rate:0.9,days:{},words:{},gram:{},dlg:{},updated:0});
+const fresh=()=>({xp:0,goal:50,rate:0.9,days:{},words:{},gram:{},dlg:{},read:{},updated:0});
 
 let S=fresh();
 // Accept saved progress only in the shape this app writes, so a bad file or old copy can't break it.
@@ -24,6 +24,7 @@ function clean(o){
  if(o.words&&typeof o.words==='object')for(const[k,v]of Object.entries(o.words))if(byId[k]&&v&&typeof v==='object')f.words[k]={box:Math.min(5,Math.max(0,v.box|0)),due:v.due|0,r:v.r|0,x:v.x|0};
  if(o.gram&&typeof o.gram==='object')for(const[k,v]of Object.entries(o.gram))if(GRAMMAR.some(g=>g.id===k)&&+v>=0&&+v<=4)f.gram[k]=+v;
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
+ if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
@@ -139,10 +140,10 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 const app=document.getElementById('app');
 let V={view:'home'};
 let shownDay=today();
-const busy=()=>['flash','quiz','sent','speak','gram','dlg'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg','read'].includes(V.view)&&!V.finished;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',review:'review',words:'words',stats:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',review:'review',words:'words',stats:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -150,11 +151,11 @@ function setTabs(){
 function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[\u0E00-\u0E7F]/.test(e.textContent))e.lang='en'}
 // Bigger text for people who find the normal size hard to read; saved with the progress.
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
+const screen=()=>({home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read}[V.view]||home)();
 function render(){
  applySize();
  setTabs();
- const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg}[V.view]||home;
- app.innerHTML=f();markLang();
+ app.innerHTML=screen();markLang();
  syncHistory();shownDay=today();
  window.scrollTo(0,0);
  const inp=document.getElementById('spell');if(inp)inp.focus();else try{app.focus({preventScroll:true})}catch(e){}
@@ -166,7 +167,7 @@ function focusBack(at){
  const same=[...app.querySelectorAll(`button[data-act="${at.act}"]:not(:disabled)`)],el=same.find(e=>JSON.stringify(e.dataset)===at.key)||same[0]||app;
  try{el.focus({preventScroll:true})}catch(e){}
 }
-function rerender(){const at=focusSpot();setTabs();const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg}[V.view];app.innerHTML=f();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus();else focusBack(at)}
+function rerender(){const at=focusSpot();setTabs();app.innerHTML=screen();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus();else focusBack(at)}
 
 function home(){
  const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
@@ -216,6 +217,7 @@ function homeModes(){
   ${canSpeak()?`<button class="mode" data-act="quizType" data-q="dict"><span class="ic">พิมพ์</span><span><b>ฟังประโยคแล้วพิมพ์</b><span>ฟังประโยคตัวอย่าง แล้วพิมพ์ตามที่ได้ยิน</span></span></button>`:''}
   ${SR?`<button class="mode" data-act="speakStart"><span class="ic">พูด</span><span><b>ฝึกพูด</b><span>พูดคำและประโยคใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม</span></span></button>`:''}
   <button class="mode" data-act="tab" data-v="dlist"><span class="ic">คุย</span><span><b>บทสนทนา</b><span>${DIALOGUES.length} สถานการณ์จริง ฟังทั้งบทแล้วฝึกเลือกคำตอบ</span></span></button>
+  <button class="mode" data-act="tab" data-v="rlist"><span class="ic">อ่าน</span><span><b>อ่านเรื่องสั้น</b><span>${READINGS.length} เรื่องสั้นๆ แตะดูคำแปลได้ แล้วตอบคำถาม 3 ข้อ</span></span></button>
   <button class="mode" data-act="tab" data-v="glist"><span class="ic">Gr</span><span><b>ไวยากรณ์</b><span>${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย พร้อมแบบฝึก</span></span></button>
   <button class="mode" data-act="sentence"><span class="ic">ประโยค</span><span><b>เรียงประโยค</b><span>เรียงคำให้เป็นประโยคที่ถูกต้อง</span></span></button>
  </div></div></section>`;
@@ -290,7 +292,7 @@ function progressExtras(){
  <div class="heat" role="img" aria-label="ฝึก ${cells.filter(c=>c.xp).length} วัน จาก 30 วัน">${cells.map(c=>`<i class="h${c.c}${c.n===t?' now':''}" title="${dayKey(c.n)}: ${c.xp} XP"></i>`).join('')}</div>
  <div class="legend"><span style="--c:var(--line)">ไม่ได้ฝึก</span><span style="--c:#9fb0ff">ฝึกบ้าง</span><span style="--c:var(--blue)">เกือบถึงเป้า</span><span style="--c:var(--acc)">ถึงเป้า</span></div></div>
  <div class="box"><b>รายหมวด</b><ul class="tprog">${TOPICS.map(tp=>{const all=W.filter(w=>w.t===tp.id),n=all.filter(w=>seen(w.id)).length,m=all.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;return `<li><span>${esc(tp.th)}</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span><span class="note">${n}/${all.length}${m?` · แม่น ${m}`:''}</span></li>`}).join('')}</ul></div>
- <div class="box"><b>ไวยากรณ์และบทสนทนา</b> <span class="note">ทำแล้ว ${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).length}/${GRAMMAR.length} บท · ${DIALOGUES.filter(d=>S.dlg[d.id]!==undefined).length}/${DIALOGUES.length} บทสนทนา</span>
+ <div class="box"><b>ไวยากรณ์ บทสนทนา และเรื่องอ่าน</b> <span class="note">ทำแล้ว ${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).length}/${GRAMMAR.length} บท · ${DIALOGUES.filter(d=>S.dlg[d.id]!==undefined).length}/${DIALOGUES.length} บทสนทนา · อ่าน ${READINGS.filter(r=>S.read[r.id]!==undefined).length}/${READINGS.length} เรื่อง</span>
  <ul class="tprog">${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).map(g=>`<li><span>${esc(g.th)}</span><span class="bar"><b style="width:${S.gram[g.id]/g.qs.length*100}%"></b></span><span class="note">${S.gram[g.id]}/${g.qs.length}</span></li>`).join('')||'<li class="note">ยังไม่ได้ทำบทไวยากรณ์</li>'}</ul></div>
  <div class="box"><b>เหรียญรางวัล</b> <span class="note">ได้แล้ว ${b.filter(x=>x[2]).length}/${b.length}</span><div class="badges">${b.map(([n,how,ok])=>`<div class="badge${ok?' got':''}"><b>${esc(n)}</b><span>${esc(how)}</span></div>`).join('')}</div></div>`;
 }
@@ -532,6 +534,43 @@ function dlgOrder(d,at){
  return shuffle([d.lines[at][1],...d.wrong[bPos(d).indexOf(at)]]);
 }
 
+/* reading: a short story, then questions about it */
+const curR=()=>READINGS.find(x=>x.id===V.r);
+function rlist(){
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">อ่านเรื่องสั้น</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านเรื่อง แตะคำที่ขีดเส้นใต้เพื่อดูความหมาย แล้วตอบคำถาม 3 ข้อ ตอบถูกข้อละ 10 XP</p>
+ <ul class="wlist">${READINGS.map(r=>{const b=S.read[r.id],n=r.qs.length;return `<li><span class="lvb">${esc(r.lv)}</span><span class="w"><b lang="en">${esc(r.en)}</b><span>${esc(r.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="readOpen" data-r="${r.id}">${b===undefined?'อ่าน':'อ่านอีกครั้ง'}</button></li>`}).join('')}</ul>
+ </div>`;
+}
+// The story text. Phrases from the word list become buttons that show their meaning.
+function story(r){
+ const list=Object.keys(r.words);
+ const line=en=>{
+  const w=list.find(k=>en.includes(k));if(!w)return esc(en);
+  const i=en.indexOf(w),open=V.open&&V.open[w];
+  return line(en.slice(0,i))+`<button class="gw" data-act="gloss" data-w="${esc(w)}" aria-expanded="${!!open}">${esc(w)}</button>${open?`<span class="gth" lang="th">${esc(r.words[w])}</span>`:''}`+line(en.slice(i+w.length));
+ };
+ return `<div class="story${V.th?' two':''}" lang="en">${r.lines.map(([en,th])=>`<p>${line(en)}${V.th?`<em lang="th">${esc(th)}</em>`:''}</p>`).join(' ')}</div>`;
+}
+function read(){
+ const r=curR(),n=r.qs.length;
+ const head=`<div class="head"><button class="back" data-act="tab" data-v="rlist">กลับ</button>${V.i>=0&&!V.finished?`<div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span>`:''}</div>`;
+ if(V.finished){const nx=fromLevel(READINGS).find(x=>S.read[x.id]===undefined);
+  return `<div class="panel">${head}<div class="q done"><h2>${esc(r.th)}</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px">${nx?`<button class="cta" data-act="readOpen" data-r="${nx.id}">เรื่องต่อไป: ${esc(nx.th)}</button>`:''}<button class="cta soft" data-act="readOpen" data-r="${r.id}">อ่านอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="rlist">เรื่องอื่น</button></div></div></div>`}
+ if(V.i<0)return `<div class="panel">${head}
+ <h1 style="font-size:30px" lang="en">${esc(r.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(r.th)} · ระดับ ${esc(r.lv)}</p>
+ <div class="row" style="margin-bottom:14px"><button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button><button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button></div>
+ <div class="q">${story(r)}</div>
+ <div class="row" style="margin-top:16px"><button class="cta" data-act="readStart">ตอบคำถาม</button></div></div>`;
+ const [q,,ans,why]=r.qs[V.i];
+ return `<div class="panel">${head}
+ <div class="q"><div class="label">ตอบคำถามจากเรื่อง</div><div class="thq" lang="en" style="font-family:Prompt,sans-serif;font-size:24px">${esc(q)}</div>
+ <div class="opts">${V.order.map((o,i)=>{let c='';if(V.pick){if(o===ans)c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="readAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>
+ ${V.pick?`<div class="fb ${V.pick===ans?'ok':'no'}"><b>${V.pick===ans?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(ans)}</b><p>${esc(why)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="readNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div>
+ <details class="again"><summary>เปิดเรื่องดูอีกครั้ง</summary>${story(r)}</details></div>`;
+}
+
 function finish(inner,btns){
  return `<div class="panel"><div class="q done">${inner}<div class="row" style="justify-content:center;margin-top:18px">${btns.join('')}<button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`;
 }
@@ -606,6 +645,13 @@ const A={
  dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.order=dlgOrder(d,bPos(d)[0]);render()},
  dlgAns(el){const d=DIALOGUES.find(x=>x.id===V.d),at=bPos(d)[V.i],ans=d.lines[at][1];V.pick=V.order[+el.dataset.i];const ok=V.pick===ans;if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ใช่');say(ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
  dlgNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;V.pick=null;if(V.i>=pos.length){V.finished=true;S.dlg[d.id]=Math.max(S.dlg[d.id]||0,V.score);persist()}else V.order=dlgOrder(d,pos[V.i]);render()},
+ readOpen(el){leave();V={view:'read',r:el.dataset.r,i:-1,score:0,open:{}};render()},
+ gloss(el){const w=el.dataset.w,d=el.closest('details');V.open[w]=!V.open[w];rerender();if(d)app.querySelector('details.again').open=true;if(V.open[w])say(w)},
+ readTh(){V.th=!V.th;rerender()},
+ readPlay(){sayAll(curR().lines.map(l=>['B',l[0]]))},
+ readStart(){leave();V.i=0;V.pick=null;V.th=false;V.order=shuffle(curR().qs[0][1]);render()},
+ readAns(el){const q=curR().qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ readNext(){const r=curR();V.i++;V.pick=null;if(V.i>=r.qs.length){V.finished=true;S.read[r.id]=Math.max(S.read[r.id]||0,V.score);persist()}else V.order=shuffle(r.qs[V.i][1]);render()},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='english-daily-backup-'+dayKey(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
  async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
@@ -647,11 +693,10 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '||e.key==='Enter'){if(!V.shown){e.preventDefault();A.flip()}}
   else if(V.shown&&['1','2','3'].includes(e.key)){const b=app.querySelector(`[data-act=grade][data-q="${+e.key-1}"]`);if(b)b.click()}
  }
- if(V.view==='dlg'&&V.mode==='practice'&&!V.pick&&!V.finished&&/^[1-3]$/.test(e.key)){const b=app.querySelectorAll('[data-act=dlgAns]')[+e.key-1];if(b)b.click()}
- if(V.view==='gram'&&V.i>=0&&!V.pick&&/^[1-3]$/.test(e.key)){const b=app.querySelectorAll('[data-act=gramAns]')[+e.key-1];if(b)b.click()}
+ // Number keys pick a choice in every kind of question.
+ if(/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('.opts .opt')[+e.key-1];if(b&&!b.disabled)b.click()}
  // Enter moves on to the next question once an answer is shown (a focused button handles its own Enter).
  if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){const nb=document.getElementById('nextBtn');if(nb){e.preventDefault();nb.click();return}}
- if(V.view==='quiz'&&!V.finished&&!V.answered&&/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('[data-act=ans]')[+e.key-1];if(b)b.click()}
 });
 
 /* ---------- going back ---------- */
@@ -661,7 +706,7 @@ function leave(){try{rec&&rec.abort()}catch(e){}if(reading)stopSay()}
 function goBack(){
  if(V.view==='home')return false;
  leave();
- const up={gram:'glist',dlg:'dlist'}[V.view];
+ const up={gram:'glist',dlg:'dlist',read:'rlist'}[V.view];
  V=up?{view:up}:V.topic&&V.view!=='topic'?{view:'topic',topic:V.topic}:{view:'home'};
  render();return true;
 }

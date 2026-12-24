@@ -83,3 +83,22 @@ test('every conversation alternates speakers and has Thai for each line', () => 
     });
   }
 });
+
+test('every story has Thai for each sentence, words that appear once and sound questions', () => {
+  const { w } = load();
+  const R = w.eval('READINGS'), ids = new Set();
+  assert.ok(R.length >= 9);
+  for (const r of R) {
+    assert.ok(!ids.has(r.id)); ids.add(r.id);
+    const all = r.lines.map(l => l[0]).join(' ');
+    for (const [en, th] of r.lines) { assert.match(en, /^[A-Z].*[.?!]$/, en); assert.match(th, THAI, en); }
+    for (const [k, th] of Object.entries(r.words)) { assert.strictEqual(all.split(k).length, 2, `${r.id}: "${k}" should appear once`); assert.match(th, THAI); }
+    assert.strictEqual(r.qs.length, 3, r.id);
+    for (const [q, opts, ans, why] of r.qs) {
+      assert.match(q, /\?$/, q);
+      assert.strictEqual(new Set(opts).size, 3, q);
+      assert.ok(opts.includes(ans), q);
+      assert.match(why, THAI, q);
+    }
+  }
+});

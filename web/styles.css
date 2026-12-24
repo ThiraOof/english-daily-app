@@ -202,3 +202,13 @@ main:focus{outline:none}
 .lvl summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .lvl .topics{padding-bottom:18px}
 main section:last-child{padding-bottom:50px}
+.story{font:500 19px/1.75 Prompt,"IBM Plex Sans Thai",sans-serif}
+.story p{display:inline}
+.story.two p{display:block;margin:0 0 12px}
+.story em{display:block;font:400 15px/1.5 "IBM Plex Sans Thai",sans-serif;color:var(--mute)}
+.gw{font:inherit;padding:2px 0;text-decoration:underline dotted 2px;text-underline-offset:5px;text-decoration-color:var(--acc);display:inline;text-align:left}
+.gth{font:500 15px "IBM Plex Sans Thai",sans-serif;background:var(--blue2);border-radius:8px;padding:2px 8px;margin:0 4px}
+.again{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--blue2)}
+.again summary{cursor:pointer;font-weight:500;min-height:32px}
+.again .gth{background:var(--card)}
+.back[aria-pressed=true]{background:var(--blue);color:#fff}

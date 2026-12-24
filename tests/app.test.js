@@ -486,3 +486,27 @@ test('home page: only the level being studied is open, and exercises come first 
   assert.deepStrictEqual([...t2.d.querySelectorAll('.lvl')].map(x => x.open), [false, false, true]);
   assert.deepStrictEqual(order(t2), ['แบบฝึก', 'หมวดคำศัพท์']);
 });
+
+test('reading: open a story, see a meaning and the translation, answer the questions, keep the score', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=rlist]');
+  t.click('[data-act=readOpen][data-r=lostphone]');
+  t.click('[data-act=gloss][data-w=worried]');
+  assert.match(t.d.querySelector('.gth').textContent, /กังวล/);
+  assert.ok(t.said.includes('worried'));
+  t.click('[data-act=readTh]');
+  assert.strictEqual(t.d.querySelectorAll('.story em').length, 7);
+  t.click('[data-act=readStart]');
+  const r = t.w.eval('READINGS').find(x => x.id === 'lostphone');
+  for (const q of r.qs) {
+    const i = [...t.d.querySelectorAll('[data-act=readAns]')].findIndex(b => b.textContent.slice(1) === q[2]);
+    t.d.body.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: String(i + 1), bubbles: true }));
+    assert.ok(t.d.querySelector('.fb.ok'), q[0]);
+    t.click('[data-act=readNext]');
+  }
+  const saved = JSON.parse(t.w.localStorage.getItem('eng-app-v1'));
+  assert.strictEqual(saved.read.lostphone, 3);
+  assert.strictEqual(saved.xp, 30);
+  assert.strictEqual(load({ saved: { read: { lostphone: 3, nope: 2, trip: 9 } } }).app.S.read.trip, undefined);
+  assert.deepStrictEqual(t.errors, []);
+});
