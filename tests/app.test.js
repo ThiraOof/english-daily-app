@@ -1044,7 +1044,7 @@ test('a page that did not load completely offers to try again', async () => {
 
 test('the plan changes from day to day and every version of it works', () => {
   const day = 864e5, base = Date.now(), seen = new Set();
-  for (let n = 0; n < 45; n++) {
+  for (let n = 0; n < 50; n++) {
     const t = load({ saved: { xp: 5, days: {}, words: { hello: { box: 1, due: 99999, r: 1, x: 0 } }, gram: { be: 4, pron: 4, plural: 4, this: 4 }, updated: 1 }, now: base + n * day });
     const rows = [...t.d.querySelectorAll('.plan li')];
     assert.strictEqual(rows.length, 3);

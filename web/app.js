@@ -294,7 +294,7 @@ function mark(kind){const k=dayKey(today());if(!S.plan||S.plan.k!==k)S.plan={k};
 const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
 // Once every five days the third step is one of the short drills, so they are not forgotten.
 function shortDrill(){
- const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'}];
+ const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'},{t:'เขียนวันละนิด',s:'2 ถึง 3 ประโยค',b:'data-act="diaryOpen"'}];
  if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'},{t:'เน้นเสียงพยางค์ไหน',s:'8 ข้อ',b:'data-act="stressStart"'},{t:'ฟังตัวเลข',s:'10 ข้อ',b:'data-act="numsStart"'},{t:'เสียงท้าย -ed และ -s',s:'10 ข้อ',b:'data-act="endsStart"'});
  return list[(today()/5|0)%list.length];
 }
@@ -466,6 +466,8 @@ function badges(){
   ['250 คำ','เรียนครบ 250 คำ',ln>=250],
   ['500 คำ','เรียนครบ 500 คำ',ln>=500],
   ['ครบทุกคำ',`เรียนครบ ${W.length} คำ`,ln>=W.length],
+  ['นักเขียน','เขียนวันละนิดครบ 10 ครั้ง',(S.diary||[]).length>=10],
+  ['พร้อมออกเดินทาง','จำประโยคพร้อมใช้ได้ 50 ประโยค',Object.keys(S.phr||{}).length>=50],
   ['จำแม่น 50','จำแม่น 50 คำ',ms>=50],
   ['7 วันติด','ฝึกต่อเนื่อง 7 วัน',bs>=7],
   ['30 วันติด','ฝึกต่อเนื่อง 30 วัน',bs>=30],
