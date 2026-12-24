@@ -56,6 +56,7 @@ function clean(o){
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
  for(const[k,list]of[['mist',MISTAKES],['verb',VERBS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
+ if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
  if('bak' in f)f.bak=f.bak|0;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
@@ -67,7 +68,7 @@ syncMine();
 let docRef=null,dbReady=false,writing=false,again=false;
 let saveWarned=false;
 function persist(){
- S.updated=Date.now();
+ award();S.updated=Date.now();
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){
   // Private browsing or a full phone can refuse to save. Say so once, so nobody loses a week of work unaware.
   if(!saveWarned&&!window.claude){saveWarned=true;setTimeout(()=>toast('เครื่องนี้บันทึกความคืบหน้าไม่ได้ ลองปิดโหมดไม่ระบุตัวตน หรือคัดลอกรหัสสำรองในหน้าตั้งค่า'),0)}
@@ -182,9 +183,12 @@ function addXP(n){
  S.xp+=n;const k=dayKey(today());const before=S.days[k]||0;S.days[k]=before+n;
  if(before<S.goal&&S.days[k]>=S.goal)setTimeout(()=>toast(`ถึงเป้าหมายวันนี้แล้ว ${S.goal} XP เก่งมาก`),0);
 }
+// One message at a time: a second one waits for the first to go.
 function toast(text){
+ if(Date.now()<(toast.until||0)){toast.next=(toast.next||[]).concat(text);return}
  let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}
- t.textContent=text;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3500);
+ t.textContent=text;t.classList.add('show');toast.until=Date.now()+3900;setTimeout(()=>t.classList.remove('show'),3500);
+ setTimeout(()=>{toast.until=0;const n=toast.next&&toast.next.shift();if(n)toast(n)},3950);
 }
 // Days practised in a row. One missed day is forgiven when the week before it has no other, so a sick day does not wipe out a month.
 function streakAt(n,rest=-1){
@@ -398,7 +402,7 @@ function nextDueText(){
 function bestStreak(){return Math.max(0,...Object.keys(S.days).map(k=>Math.round(Date.parse(k)/864e5)).filter(n=>!S.days[dayKey(n+1)]).map(n=>streakAt(n)))}
 function badges(){
  const ln=learnedCount(),ms=mastered(),bs=bestStreak(),goalHit=Object.values(S.days).some(v=>v>=S.goal),gramAll=GRAMMAR.every(g=>S.gram[g.id]===4);
- return [
+ const all=[
   ['เริ่มต้นแล้ว','เรียนคำแรก',ln>=1],
   ['ถึงเป้าหมาย','ได้ XP ถึงเป้าหมายใน 1 วัน',goalHit],
   ['50 คำ','เรียนครบ 50 คำ',ln>=50],
@@ -410,6 +414,15 @@ function badges(){
   ['นักอ่าน',`อ่านครบ ${READINGS.length} เรื่อง`,READINGS.every(r=>S.read[r.id]!==undefined)],
   ['คุยเก่ง',`ฝึกครบ ${DIALOGUES.length} บทสนทนา`,DIALOGUES.every(d=>S.dlg[d.id]!==undefined)],
   ['ไวยากรณ์ครบ','ได้คะแนนเต็มทุกบทไวยากรณ์',gramAll]];
+ // A badge once earned stays, even when new lessons make the course longer.
+ for(const b of all)if(S.got&&S.got[b[0]])b[2]=true;
+ return all;
+}
+// Records new badges and says so. The first time, badges earned before this existed are recorded quietly.
+function award(){
+ const now=badges().filter(b=>b[2]&&!(S.got&&S.got[b[0]])).map(b=>b[0]);if(!now.length)return;
+ const quiet=!S.got&&now.length>1;S.got=S.got||{};for(const n of now)S.got[n]=1;
+ if(!quiet)setTimeout(()=>toast('ได้เหรียญใหม่: '+now.join(', ')),0);
 }
 function progressExtras(){
  const t=today(),cells=[];for(let i=29;i>=0;i--){const n=t-i,xp=S.days[dayKey(n)]||0;cells.push({n,xp,c:xp===0?0:xp<S.goal/2?1:xp<S.goal?2:3})}
@@ -761,7 +774,7 @@ const gpoints=g=>`<ul class="gpoints">${g.points.map(([th,ex])=>`<li><span>${esc
 function gram(){
  const g=curG();
  const head=`<div class="head"><button class="back" data-act="tab" data-v="glist">กลับ</button>${V.i>=0&&!V.finished?`<div class="prog bar"><b style="width:${V.i/g.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${g.qs.length}</span>`:''}</div>`;
- if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(g.th)}</h2><div class="big">${V.score}/${g.qs.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="${V.mix?'gramMix':'gramOpen'}" data-g="${g.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="glist">บทอื่น</button>${planBtn()}</div></div></div>`;
+ if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(g.th)}</h2><div class="big">${V.score}/${g.qs.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px">${V.miss&&V.miss.length?`<button class="cta" data-act="gramMiss">ทำข้อที่ผิดอีกครั้ง (${V.miss.length})</button>`:''}<button class="cta${V.miss&&V.miss.length?' soft':''}" data-act="${V.mix?'gramMix':'gramOpen'}" data-g="${g.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="glist">บทอื่น</button>${planBtn()}</div></div></div>`;
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(g.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(g.th)} · ระดับ ${esc(g.lv)}</p>
  <div class="q">${gpoints(g)}
@@ -848,7 +861,7 @@ function read(){
   return `<div class="panel">${head}<div class="q done"><h2>${esc(r.th)}</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px">${nx?`<button class="cta" data-act="readOpen" data-r="${nx.id}">เรื่องต่อไป: ${esc(nx.th)}</button>`:''}<button class="cta soft" data-act="readOpen" data-r="${r.id}">อ่านอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="rlist">เรื่องอื่น</button>${planBtn()}</div></div></div>`}
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(r.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(r.th)} · ระดับ ${esc(r.lv)}</p>
- <div class="row" style="margin-bottom:14px"><button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button><button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="back spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button></div>
+ <div class="row" style="margin-bottom:14px">${V.hide?'':`<button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button>`}<button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="back spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button></div>
  <div class="q">${V.hide?'<p style="font-size:17px;margin:0">ซ่อนเรื่องไว้แล้ว ฟังให้จบสักหนึ่งหรือสองรอบ แล้วลองตอบคำถามโดยไม่เปิดเรื่องดู</p>':story(r)}</div>
  <div class="row" style="margin-top:16px"><button class="cta" data-act="readStart">ตอบคำถาม</button></div></div>`;
  const [q,,ans,why]=r.qs[V.i];
@@ -965,9 +978,10 @@ const A={
  weakQuiz(){lastQuiz=[weak(),null,'แบบทดสอบคำที่ตอบผิดบ่อย'];startQuiz(...lastQuiz)},
  missFlash(){startFlash([...new Set(V.miss)].map(id=>byId[id]),'ทบทวนคำที่ผิด')},
  gramMix(){const done=GRAMMAR.filter(g=>S.gram[g.id]!==undefined);const qs=shuffle((done.length>=2?done:GRAMMAR).flatMap(g=>g.qs)).slice(0,8);V={view:'gram',g:'mix',mix:{id:'mix',en:'Mixed review',th:'ทบทวนไวยากรณ์รวม',lv:'รวม',points:[],qs},i:0,score:0,pick:null,order:shuffle(qs[0][1])};render()},
+ gramMiss(){const qs=shuffle(V.miss),g=curG();V={view:'gram',g:'mix',mix:{...g,id:'mix',points:[],qs},i:0,score:0,pick:null,order:shuffle(qs[0][1])};render()},
  gramOpen(el){V={view:'gram',g:el.dataset.g,i:-1,score:0};render()},
  gramStart(){const g=curG();V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
- gramAns(el){const g=curG();const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ gramAns(el){const g=curG();const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}else(V.miss=V.miss||[]).push(q);rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  gramNext(){const g=curG();V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;if(!V.mix)S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);mark('g');persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่');V.daily=true},
  dlgOpen(el){V={view:'dlg',d:el.dataset.d,mode:'read',i:0,score:0};render()},

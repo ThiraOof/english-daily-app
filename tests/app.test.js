@@ -959,3 +959,33 @@ test('the progress page offers a backup once there is something to lose', () => 
   t.click('[data-act=backup]');
   assert.doesNotMatch(t.text(), /เก็บสำเนาความคืบหน้าไว้หน่อยไหม/);
 });
+
+test('badges: a new one is announced once and never taken away', async () => {
+  const t = load();
+  t.click('[data-act=learn]');
+  t.click('[data-act=flip]');
+  t.click('[data-act=grade][data-q="2"]');
+  await until(() => /ได้เหรียญใหม่: เริ่มต้นแล้ว/.test((t.d.getElementById('toast') || {}).textContent || ''));
+  assert.strictEqual(t.app.S.got['เริ่มต้นแล้ว'], 1);
+  const u = load({ saved: { xp: 1, days: {}, words: {}, got: { 'คุยเก่ง': 1 }, updated: 1 } });
+  u.click('#tabs [data-v=stats]');
+  assert.deepStrictEqual([...u.d.querySelectorAll('.badge.got b')].map(b => b.textContent), ['คุยเก่ง']);
+});
+
+test('grammar: missed questions can be tried again on their own', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=glist]');
+  t.click('[data-act=gramOpen][data-g=be]');
+  t.click('[data-act=gramStart]');
+  const answer = right => {
+    const q = (t.app.V.mix || t.w.eval('GRAMMAR').find(g => g.id === 'be')).qs[t.app.V.i];
+    t.click([...t.d.querySelectorAll('[data-act=gramAns]')][t.app.V.order.findIndex(o => (o === q[2]) === right)]);
+    t.click('#nextBtn');
+  };
+  answer(false); answer(true); answer(true); answer(false);
+  t.click('[data-act=gramMiss]');
+  answer(true); answer(true);
+  assert.match(t.text(), /2\/2/);
+  assert.strictEqual(t.app.S.gram.be, 2, 'the lesson keeps its own score');
+  assert.deepStrictEqual(t.errors, []);
+});

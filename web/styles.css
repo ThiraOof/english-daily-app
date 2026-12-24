@@ -251,3 +251,4 @@ h2+.grp{margin-top:-4px}
 :root:not(.can-speak) .story p{cursor:auto}
 .story p.now{background:light-dark(#ffe6d2,#4a2a10);box-shadow:0 0 0 4px light-dark(#ffe6d2,#4a2a10)}
 .bub.now{outline:3px solid var(--acc);outline-offset:1px}
+#wlist li{content-visibility:auto;contain-intrinsic-size:auto 92px}
