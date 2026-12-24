@@ -94,3 +94,40 @@ test('a wrong backup code is refused with a message', () => {
   t.click('[data-act=restoreText]');
   assert.match(t.text(), /อ่านข้อมูลสำรองไม่ได้/);
 });
+
+test('listen and type: a sentence typed right is marked right, a wrong one is not', () => {
+  const t = load();
+  t.click('[data-act=quizType][data-q=dict]');
+  const first = t.app.W.find(x => x.id === t.app.V.qs[0].id);
+  assert.ok(t.said.includes(first.ex), 'the sentence is read aloud');
+  t.d.getElementById('spell').value = first.ex.toLowerCase().replace(/[.?!,]/g, '');
+  t.d.querySelector('form[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.ok(t.d.querySelector('.fb.ok'));
+  t.click('[data-act=next]');
+  t.d.getElementById('spell').value = 'banana';
+  t.d.querySelector('form[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.ok(t.d.querySelector('.fb.no'));
+});
+
+test('speaking practice is hidden when the browser cannot listen', () => {
+  const t = load();
+  assert.strictEqual(t.d.querySelector('[data-act=speakStart]'), null);
+});
+
+test('speaking practice: saying the word passes, saying something else does not', async () => {
+  const t = load({ speech: true });
+  t.click('[data-act=speakStart]');
+  const it = t.app.V.items[0];
+  const target = t.app.W.find(x => x.id === it.id).en;
+  t.w.__heard = ['something else entirely'];
+  t.click('[data-act=listen]');
+  await new Promise(r => setTimeout(r, 5));
+  assert.match(t.text(), /ยังไม่ตรง/);
+  t.w.__heard = [target];
+  t.click('[data-act=listen]');
+  await new Promise(r => setTimeout(r, 5));
+  assert.match(t.text(), /ออกเสียงถูกต้อง/);
+  assert.strictEqual(t.app.S.xp, 10);
+  for (let i = 0; i < 8; i++) { const b = t.d.querySelector('[data-act=speakNext]') || t.d.querySelector('[data-act=speakSkip]'); if (!b) break; t.click(b); }
+  assert.match(t.text(), /ฝึกพูดผ่าน/);
+});

@@ -4,7 +4,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const WEB = path.join(__dirname, '..', 'web');
 
-function load({ saved } = {}) {
+function load({ saved, speech } = {}) {
   let html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
   html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, f) =>
     '<script>' + fs.readFileSync(path.join(WEB, f), 'utf8') + '</script>');
@@ -19,6 +19,17 @@ function load({ saved } = {}) {
       w.addEventListener('error', e => errors.push(e.message));
       w.speechSynthesis = { cancel() {}, speak(u) { said.push(u.text); }, getVoices() { return []; } };
       w.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      if (speech) {
+        // A pretend speech recogniser that "hears" whatever the test sets in w.__heard.
+        w.webkitSpeechRecognition = function () {
+          this.start = () => setTimeout(() => {
+            const alts = [].concat(w.__heard || []).map(t => ({ transcript: t }));
+            this.onresult && this.onresult({ results: [alts] });
+            this.onend && this.onend();
+          }, 0);
+          this.abort = () => {};
+        };
+      }
       if (saved !== undefined) w.localStorage.setItem('eng-app-v1', typeof saved === 'string' ? saved : JSON.stringify(saved));
     },
   });

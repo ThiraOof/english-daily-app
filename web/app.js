@@ -98,7 +98,7 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 /* ---------- views ---------- */
 const app=document.getElementById('app');
 let V={view:'home'};
-const busy=()=>['flash','quiz','sent'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak'].includes(V.view)&&!V.finished;
 
 function setTabs(){
  const map={home:'home',topic:'home',review:'review',stats:'stats'};
@@ -107,12 +107,12 @@ function setTabs(){
 }
 function render(){
  setTabs();
- const f={home,topic,review,stats,flash,quiz,sent}[V.view]||home;
+ const f={home,topic,review,stats,flash,quiz,sent,speak}[V.view]||home;
  app.innerHTML=f();
  window.scrollTo(0,0);
  const inp=document.getElementById('spell');if(inp)inp.focus();
 }
-function rerender(){setTabs();const f={home,topic,review,stats,flash,quiz,sent}[V.view];app.innerHTML=f();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
+function rerender(){setTabs();const f={home,topic,review,stats,flash,quiz,sent,speak}[V.view];app.innerHTML=f();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
 
 function home(){
  const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
@@ -151,6 +151,8 @@ function home(){
   <button class="mode" data-act="quizAll"><span class="ic">10</span><span><b>แบบทดสอบรวม</b><span>10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว</span></span></button>
   ${canSpeak()?`<button class="mode" data-act="quizType" data-q="listen"><span class="ic">ฟัง</span><span><b>ฟังแล้วเลือก</b><span>ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน</span></span></button>`:''}
   <button class="mode" data-act="quizType" data-q="spell"><span class="ic">ABC</span><span><b>สะกดคำ</b><span>ดูความหมายภาษาไทย แล้วพิมพ์คำอังกฤษ</span></span></button>
+  ${canSpeak()?`<button class="mode" data-act="quizType" data-q="dict"><span class="ic">พิมพ์</span><span><b>ฟังประโยคแล้วพิมพ์</b><span>ฟังประโยคตัวอย่าง แล้วพิมพ์ตามที่ได้ยิน</span></span></button>`:''}
+  ${SR?`<button class="mode" data-act="speakStart"><span class="ic">พูด</span><span><b>ฝึกพูด</b><span>พูดคำและประโยคใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม</span></span></button>`:''}
   <button class="mode" data-act="sentence"><span class="ic">ประโยค</span><span><b>เรียงประโยค</b><span>เรียงคำให้เป็นประโยคที่ถูกต้อง</span></span></button>
  </div></div></section>`;
 }
@@ -225,6 +227,14 @@ function flash(){
 }
 
 /* quiz */
+function playQ(q){if(!q)return;if(q.ty==='listen')say(byId[q.id].en);if(q.ty==='dict')say(byId[q.id].ex)}
+// How much of a sentence someone got right, word by word, in order (0 to 1).
+function tokScore(got,want){
+ const a=norm(got).split(' ').filter(Boolean),b=norm(want).split(' ').filter(Boolean);if(!b.length)return 0;
+ const dp=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+ return dp[a.length][b.length]/Math.max(b.length,a.length);
+}
 function pickOpts(w,key){
  const same=shuffle(W.filter(x=>x.t===w.t&&x.id!==w.id)),other=shuffle(W.filter(x=>x.t!==w.t));
  const d=[];for(const x of same.concat(other)){if(d.length===3)break;if(x[key]!==w[key]&&!d.some(y=>y[key]===x[key]))d.push(x)}
@@ -235,9 +245,9 @@ function startQuiz(pool,type,label){
  let picks=shuffle(pool);while(picks.length<10&&pool.length)picks=picks.concat(shuffle(pool));picks=picks.slice(0,10);
  const types=['en2th','th2en','spell'].concat(canSpeak()?['listen']:[]);
  const qs=picks.map(w=>{const ty=type||types[Math.random()*types.length|0];
-  return {id:w.id,ty,opts:ty==='spell'?null:pickOpts(w,ty==='en2th'?'th':'en')}});
+  return {id:w.id,ty,opts:ty==='spell'||ty==='dict'?null:pickOpts(w,ty==='en2th'?'th':'en')}});
  V={view:'quiz',qs,i:0,score:0,answered:false,label,miss:[]};render();
- const q=qs[0];if(q.ty==='listen')say(byId[q.id].en);
+ playQ(qs[0]);
 }
 function quiz(){
  if(V.finished){const m=[...new Set(V.miss)];return finish(`<h2>ได้คะแนน</h2><div class="big">${V.score}/${V.qs.length}</div><p>+${V.score*10} XP</p>${m.length?`<p><b>คำที่ควรทบทวน</b></p><ul>${m.map(id=>`<li>${esc(byId[id].en)} = ${esc(byId[id].th)}</li>`).join('')}</ul>`:'<p>ถูกทุกข้อ ยอดเยี่ยมมาก</p>'}`,[`<button class="cta" data-act="quizAgain">ทำอีกรอบ</button>`])}
@@ -246,10 +256,12 @@ function quiz(){
  if(q.ty==='en2th')body=`<div class="label">คำนี้แปลว่าอะไร</div><div class="row" style="justify-content:space-between"><div class="en">${esc(w.en)}</div>${spk(w.en)}</div>`;
  if(q.ty==='th2en')body=`<div class="label">คำภาษาอังกฤษของคำนี้คือ</div><div class="thq">${esc(w.th)}</div>`;
  if(q.ty==='listen')body=`<div class="label">ฟังแล้วเลือกคำที่ได้ยิน</div><div class="listen">${spk(w.en)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>`;
+ if(q.ty==='dict')body=`<div class="label">ฟังประโยคแล้วพิมพ์ให้ครบ</div><div class="listen">${spk(w.ex)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
+  <form data-form="spell"><input class="inp" id="spell" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์ประโยคที่ได้ยิน" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
  if(q.ty==='spell')body=`<div class="label">พิมพ์คำภาษาอังกฤษ</div><div class="thq">${esc(w.th)}</div><div class="note" style="font-size:15px">ขึ้นต้นด้วย "${esc(w.en[0])}" · ${w.en.replace(/[^ ]/g,'_ ').trim()}</div>
   <form data-form="spell"><input class="inp" id="spell" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำตอบ" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
  const opts=q.opts?`<div class="opts">${q.opts.map((o,i)=>{let c='';if(V.answered){if(o===(q.ty==='en2th'?w.th:w.en))c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="ans" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>`:'';
- const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${V.ok?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}<p>${esc(w.ex)} ${spk(w.ex)}<em>${esc(w.exth)}</em></p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
+ const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${q.ty==='dict'&&V.typed?`<span class="note">คุณพิมพ์ตรง ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>`:''}${V.ok||q.ty==='dict'?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}<p>${esc(w.ex)} ${spk(w.ex)}<em>${esc(w.exth)}</em></p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.qs.length}</span></div>
  <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
@@ -284,6 +296,51 @@ function sent(){
  ${fb}</div></div>`;
 }
 
+/* speaking practice: the phone listens and checks the words it heard */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+let rec=null;
+function startSpeak(pool,label){
+ const p=shuffle(pool),items=p.slice(0,4).map(w=>({id:w.id,kind:'word'})).concat(p.slice(4,8).map(w=>({id:w.id,kind:'sent'})));
+ V={view:'speak',items,i:0,score:0,tries:0,heard:'',state:'idle',label};render();
+}
+function speakTarget(it){const w=byId[it.id];return it.kind==='word'?w.en:w.ex}
+function speakCheck(alts,it){
+ const t=speakTarget(it);
+ return alts.some(a=>it.kind==='word'?(' '+norm(a)+' ').includes(' '+norm(t)+' '):tokScore(a,t)>=0.75);
+}
+function listen(){
+ if(!SR||V.state==='listening')return;
+ try{rec&&rec.abort()}catch(e){}
+ rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=5;
+ const it=V.items[V.i];V.state='listening';V.heard='';rerender();
+ rec.onresult=e=>{const alts=[...e.results[0]].map(r=>r.transcript);V.heard=alts[0]||'';V.tries++;
+  if(speakCheck(alts,it)){V.state='done';V.ok=true;V.score++;addXP(10);grade(it.id,2);persist()}
+  else{V.state=V.tries>=3?'done':'idle';V.ok=false;if(V.state==='done'){grade(it.id,1);persist()}}
+  rerender()};
+ rec.onerror=e=>{V.state='idle';V.err=e&&e.error==='not-allowed'?'เบราว์เซอร์ไม่ได้อนุญาตให้ใช้ไมค์ เปิดสิทธิ์ไมค์ให้เว็บนี้ แล้วลองอีกครั้ง':'ไม่ได้ยินเสียง ลองพูดใกล้ไมค์อีกครั้ง';rerender()};
+ rec.onend=()=>{if(V.view==='speak'&&V.state==='listening'){V.state='idle';rerender()}};
+ V.err='';
+ try{rec.start()}catch(e){V.state='idle';rerender()}
+}
+function speak(){
+ if(V.finished)return finish(`<h2>ฝึกพูดผ่าน</h2><div class="big">${V.score}/${V.items.length}</div><p>+${V.score*10} XP</p>`,[`<button class="cta" data-act="speakStart">ฝึกอีกรอบ</button>`]);
+ const it=V.items[V.i],w=byId[it.id],t=speakTarget(it);
+ const mic=V.state==='listening'?'กำลังฟัง...':V.tries?'พูดอีกครั้ง':'แตะแล้วพูด';
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.items.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.items.length}</span></div>
+ <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
+ <div class="q"><div class="label">${it.kind==='word'?'พูดคำนี้':'พูดประโยคนี้'}</div>
+ <div class="row" style="justify-content:space-between"><div class="${it.kind==='word'?'en':'thq'}" lang="en" style="${it.kind==='word'?'':'font-family:Prompt,sans-serif'}">${esc(t)}</div>${spk(t)}</div>
+ <div class="note" style="font-size:15px">${esc(it.kind==='word'?w.th:w.exth)}</div>
+ ${V.state==='done'?'':`<div class="row" style="margin-top:16px"><button class="cta mic" data-act="listen" ${V.state==='listening'?'aria-busy="true"':''}>${mic}</button><button class="back" data-act="speakSkip">ข้าม</button></div>`}
+ <div role="status" aria-live="polite">
+ ${V.heard?`<div class="fb ${V.ok?'ok':V.state==='done'?'no':''}" style="${V.ok||V.state==='done'?'':'background:var(--blue2)'}"><b>${V.ok?'ออกเสียงถูกต้อง +10 XP':V.state==='done'?'ลองครบ 3 ครั้งแล้ว ไปข้อต่อไปกัน':'ยังไม่ตรง ลองฟังตัวอย่างแล้วพูดอีกครั้ง'}</b><p>ระบบได้ยินว่า: <span lang="en">${esc(V.heard)}</span></p></div>`:''}
+ ${V.err?`<p class="note" style="font-size:15px">${esc(V.err)}</p>`:''}
+ </div>
+ ${V.state==='done'?`<div class="row" style="margin-top:14px"><button class="cta" data-act="speakNext" id="nextBtn">${V.i+1<V.items.length?'ข้อต่อไป':'ดูผล'}</button></div>`:''}
+ </div></div>`;
+}
+
 function finish(inner,btns){
  return `<div class="panel"><div class="q done">${inner}<div class="row" style="justify-content:center;margin-top:18px">${btns.join('')}<button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`;
 }
@@ -298,7 +355,7 @@ function learnTopic(t){
 function learnedPool(){const p=W.filter(w=>seen(w.id));return p.length>=4?p:W.filter(w=>w.t==='basic')}
 let lastQuiz=null,lastSent=null;
 const A={
- tab(el){V={view:el.dataset.v};render()},
+ tab(el){try{rec&&rec.abort()}catch(e){}V={view:el.dataset.v};render()},
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
  learn(el){learnTopic(el.dataset.t)},
  say(el,e){e.stopPropagation();say(el.dataset.t)},
@@ -307,14 +364,14 @@ const A={
   if(++V.i>=V.list.length)V.finished=true;V.shown=false;render()},
  startReview(){startFlash(shuffle(due()).slice(0,20),'ทบทวนคำที่ถึงกำหนด')},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
- quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,ty==='listen'?'ฟังแล้วเลือก':'สะกดคำ'];startQuiz(...lastQuiz)},
+ quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์'}[ty]];startQuiz(...lastQuiz)},
  quizTopic(el){const t=el.dataset.t;lastQuiz=[W.filter(w=>w.t===t),null,'แบบทดสอบ · '+TOPICS.find(x=>x.id===t).th];startQuiz(...lastQuiz)},
  quizReview(){lastQuiz=[due(),null,'แบบทดสอบจากคำที่ถึงกำหนด'];startQuiz(...lastQuiz)},
  quizList(){lastQuiz=[V.list.map(id=>byId[id]),null,'แบบทดสอบจากคำชุดนี้'];startQuiz(...lastQuiz)},
  quizAgain(){lastQuiz?startQuiz(...lastQuiz):A.quizAll()},
  ans(el){const q=V.qs[V.i],w=byId[q.id];V.pick=q.opts[+el.dataset.i];answer(V.pick===(q.ty==='en2th'?w.th:w.en))},
  skip(){V.typed='';answer(false)},
- next(){if(++V.i>=V.qs.length)V.finished=true;V.answered=false;V.typed='';V.pick=null;render();const q=V.qs[V.i];if(!V.finished&&q.ty==='listen')say(byId[q.id].en)},
+ next(){if(++V.i>=V.qs.length)V.finished=true;V.answered=false;V.typed='';V.pick=null;render();const q=V.qs[V.i];if(!V.finished)playQ(q)},
  sentence(el){const t=el.dataset.t;lastSent=[t?W.filter(w=>w.t===t):learnedPool(),t?'เรียงประโยค · '+TOPICS.find(x=>x.id===t).th:'เรียงประโยค'];startSent(...lastSent)},
  sentAgain(){startSent(...lastSent)},
  pickTile(el){const r=V.rounds[V.i];r.ans.push(r.bank.splice(+el.dataset.i,1)[0]);rerender()},
@@ -322,6 +379,10 @@ const A={
  sentClear(){const r=V.rounds[V.i];r.bank=r.bank.concat(r.ans);r.ans=[];rerender()},
  sentCheck(){const r=V.rounds[V.i];if(r.bank.length)return;V.checked=true;V.ok=r.ans.map(x=>x.t).join(' ')===r.tok.join(' ');if(V.ok){V.score++;addXP(10);persist()}rerender();if(V.ok)say(byId[r.id].ex);const b=document.getElementById('nextBtn');if(b)b.focus()},
  sentNext(){if(++V.i>=V.rounds.length)V.finished=true;V.checked=false;render()},
+ speakStart(){startSpeak(learnedPool(),'ฝึกพูด')},
+ listen(){listen()},
+ speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
+ speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='english-daily-backup-'+dayKey(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
  async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
@@ -347,7 +408,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();
- if(e.target.dataset.form==='spell'&&!V.answered){const v=document.getElementById('spell').value;if(!v.trim())return;V.typed=v;answer(norm(v)===norm(byId[V.qs[V.i].id].en))}
+ if(e.target.dataset.form==='spell'&&!V.answered){const v=document.getElementById('spell').value;if(!v.trim())return;V.typed=v;const q=V.qs[V.i],w=byId[q.id];answer(q.ty==='dict'?tokScore(v,w.ex)>=0.8:norm(v)===norm(w.en))}
 });
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
