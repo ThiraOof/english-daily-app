@@ -774,17 +774,34 @@ test('listening questions do not give the answer to a screen reader', () => {
 test('common mistakes: right answers are remembered and new ones come first', () => {
   const t = load();
   t.click('[data-act=mistStart]');
-  const first = [...t.app.V.items].map(m => m[0]);
+  const first = [...t.app.V.items].map(q => q.id);
   for (let i = 0; i < 8; i++) {
-    const m = t.app.V.items[i];
-    t.click(t.d.querySelectorAll('[data-act=mistAns]')[t.app.V.order.indexOf(i ? m[2] : m[3])]);
+    const q = t.app.V.items[i], good = q.opts.indexOf(q.ans);
+    t.click(t.d.querySelectorAll('[data-act=drillAns]')[i ? good : 1 - good]);
     assert.ok(t.d.querySelector(i ? '.fb.ok' : '.fb.no'));
-    t.click('[data-act=mistNext]');
+    t.click('[data-act=drillNext]');
   }
   assert.match(t.text(), /7\/8/);
   t.click('[data-act=mistStart]');
-  assert.ok([...t.app.V.items].every(m => !first.slice(1).includes(m[0])));
+  assert.ok([...t.app.V.items].every(q => !first.slice(1).includes(q.id)));
   assert.strictEqual(Object.keys(load({ saved: { mist: { age: 1, nope: 1 } } }).app.S.mist).join(), 'age');
+});
+
+test('irregular verbs: the list and a practice round', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=vlist]');
+  assert.strictEqual(t.d.querySelectorAll('.verbs li').length, t.w.eval('VERBS').length);
+  for (let r = 0; r < 12; r++) {
+    t.app.A.verbStart();
+    for (const q of t.app.V.items) { assert.strictEqual(new Set(q.opts).size, 3, q.opts.join()); assert.ok(q.opts.includes(q.ans)); }
+  }
+  for (let i = 0; i < 10; i++) {
+    const q = t.app.V.items[i];
+    t.click(t.d.querySelectorAll('[data-act=drillAns]')[q.opts.indexOf(q.ans)]);
+    t.click('[data-act=drillNext]');
+  }
+  assert.match(t.text(), /10\/10/);
+  assert.strictEqual(Object.keys(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).verb).length, 10);
 });
 
 test('a wrong tap on a card can be taken back', () => {

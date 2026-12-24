@@ -54,7 +54,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
- if('mist' in f){const m={};if(f.mist&&typeof f.mist==='object')for(const x of MISTAKES)if(f.mist[x[0]])m[x[0]]=1;f.mist=m}
+ for(const[k,list]of[['mist',MISTAKES],['verb',VERBS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
@@ -190,10 +190,10 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 const app=document.getElementById('app');
 let V={view:'home'};
 let shownDay=today();
-const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','mist'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill'].includes(V.view)&&!V.finished;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -203,7 +203,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,mist}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -298,6 +298,7 @@ function homeModes(){
   ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
   ['อ่านและเขียน',true,'อ่าน','อ่านเรื่องสั้น',`${READINGS.length} เรื่อง แตะดูความหมายได้ แล้วตอบคำถาม`,go('rlist')],
   ['อ่านและเขียน',true,'Gr','ไวยากรณ์',`${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย`,go('glist')],
+  ['อ่านและเขียน',true,'V1-3','กริยา 3 ช่อง',`${VERBS.length} คำที่ต้องจำ เช่น go went gone`,go('vlist')],
   ['อ่านและเขียน',true,'ผิด?','จุดที่คนไทยมักผิด',`${MISTAKES.length} ประโยค เลือกแบบที่ถูก แล้วดูเหตุผล`,'data-act="mistStart"'],
   ['อ่านและเขียน',true,'ABC','สะกดคำ','ดูความหมายไทย แล้วพิมพ์คำอังกฤษ',quiz('spell')],
   ['อ่านและเขียน',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
@@ -483,16 +484,35 @@ function settings(){
  </div>`;
 }
 
-/* common mistakes: which of two sentences is right? S.mist keeps the ones answered right last time */
-function mist(){
+/* Choice drills: verbs and common mistakes share one screen.
+   items: {id,label,prompt,en,opts,ans,why}. S[store] keeps the ids answered right last time. */
+const passed=(store,id)=>!!(S[store]&&S[store][id]);
+function startDrill(store,pool,make,count,total,again){
+ const left=pool.filter(x=>!passed(store,x[0])),done=pool.filter(x=>passed(store,x[0]));
+ V={view:'drill',store,total,again,items:shuffle(left).concat(shuffle(done)).slice(0,count).map(make),i:0,score:0,pick:null};render();
+}
+function drill(){
  const n=V.items.length;
- if(V.finished)return finish(`<h2>เลือกถูก</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><p class="note" style="font-size:15px">ผ่านแล้ว ${MISTAKES.filter(m=>S.mist&&S.mist[m[0]]).length} จาก ${MISTAKES.length} ประโยค</p>`,[`<button class="cta" data-act="mistStart">ทำอีกรอบ</button>`]);
- const [,th,good,,why]=V.items[V.i];
+ if(V.finished)return finish(`<h2>ตอบถูก</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><p class="note" style="font-size:15px">ผ่านแล้ว ${Object.keys(S[V.store]||{}).length} จาก ${V.total} ข้อ</p>`,[`<button class="cta" data-act="${V.again}">ทำอีกรอบ</button>`]);
+ const q=V.items[V.i],ok=V.pick===q.ans;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
- <div class="q"><div class="label">ประโยคไหนถูก</div><div class="thq">${esc(th)}</div>
- <div class="opts">${V.order.map((o,i)=>`<button class="opt ${V.pick?(o===good?'right':o===V.pick?'wrong':''):''}" data-act="mistAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>
- ${V.pick?`<div class="fb ${V.pick===good?'ok':'no'}"><b>${V.pick===good?'ถูกต้อง +10 XP':'ยังไม่ถูก'}</b><p><span lang="en">${esc(good)}</span> ${spk(good)}</p><p>${esc(why)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="mistNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
+ <div class="q"><div class="label">${esc(q.label)}</div>${q.en?`<div class="en">${esc(q.en)}</div>`:''}<div class="${q.en?'note':'thq'}"${q.en?' style="font-size:16px"':''}>${esc(q.prompt)}</div>
+ <div class="opts">${q.opts.map((o,i)=>`<button class="opt ${V.pick?(o===q.ans?'right':o===V.pick?'wrong':''):''}" data-act="drillAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>
+ ${V.pick?`<div class="fb ${ok?'ok':'no'}"><b>${ok?'ถูกต้อง +10 XP':'ยังไม่ถูก'}</b><p><span lang="en">${esc(q.full)}</span> ${spk(q.full)}</p>${q.why?`<p>${esc(q.why)}</p>`:''}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="drillNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
+}
+// One question about a verb: its past form or its participle, against the usual wrong guesses.
+function verbQ(v){
+ const[b,p2,p3,th]=v,k=b==='be'?2:1+(Math.random()*2|0),ans=v[k];
+ const pool=[guessEd(b),v[3-k].split('/')[0],b,b+'en',b+'t'].filter((x,i,a)=>x!==ans&&a.indexOf(x)===i);
+ return{id:b,label:`กริยาช่องที่ ${k+1} ของคำนี้คือ`,en:b,prompt:th,opts:shuffle([ans,pool[0],pool[1]]),ans,full:`${b}, ${p2.replace('/',' or ')}, ${p3}`,why:b==='read'?'เขียนเหมือนกันทั้งสามช่อง แต่ช่องที่ 2 และ 3 ออกเสียงว่า เรด':''};
+}
+function vlist(){
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">กริยา 3 ช่อง</h1><p class="note" style="font-size:15px;margin:4px 0 14px">กริยาที่เปลี่ยนรูปและต้องจำ ${VERBS.length} คำ ช่องที่ 2 ใช้เล่าเรื่องที่ผ่านไปแล้ว ช่องที่ 3 ใช้หลัง have และในประโยคถูกกระทำ</p>
+ <div class="row" style="margin-bottom:14px"><button class="cta" data-act="verbStart">ฝึก 10 ข้อ</button><span class="note" style="font-size:14px">ผ่านแล้ว ${Object.keys(S.verb||{}).length}/${VERBS.length}</span></div>
+ <ul class="wlist verbs">${VERBS.map(([b,p,q,th])=>`<li>${spk(`${b}, ${p.replace('/',' or ')}, ${q}`)}<span class="w"><b lang="en">${b} · ${p.replace('/',' / ')} · ${q}</b><span>${esc(th)}</span></span>${passed('verb',b)?'<span class="lv l2">ผ่านแล้ว</span>':''}</li>`).join('')}</ul></div>`;
 }
 /* listening for numbers */
 function nums(){
@@ -833,15 +853,13 @@ let lastQuiz=null,lastSent=null;
 const A={
  tab(el){leave();V={view:el.dataset.v};render()},
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
- mistStart(){
-  const left=MISTAKES.filter(m=>!(S.mist&&S.mist[m[0]])),done=MISTAKES.filter(m=>!left.includes(m));
-  const items=shuffle(left).concat(shuffle(done)).slice(0,8);
-  V={view:'mist',items,i:0,score:0,pick:null,order:shuffle(items[0].slice(2,4))};render()},
- mistAns(el){
-  const m=V.items[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===m[2];
-  S.mist=S.mist||{};if(ok){V.score++;addXP(10);S.mist[m[0]]=1}else delete S.mist[m[0]];
-  persist();rerender();feedback(ok,(ok?'ถูกต้อง ':'ยังไม่ถูก คำตอบคือ ')+m[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
- mistNext(){V.i++;V.pick=null;if(V.i>=V.items.length)V.finished=true;else V.order=shuffle(V.items[V.i].slice(2,4));render()},
+ mistStart(){startDrill('mist',MISTAKES,m=>({id:m[0],label:'ประโยคไหนถูก',prompt:m[1],opts:shuffle(m.slice(2,4)),ans:m[2],full:m[2],why:m[4]}),8,MISTAKES.length,'mistStart')},
+ verbStart(){startDrill('verb',VERBS,verbQ,10,VERBS.length,'verbStart')},
+ drillAns(el){
+  const q=V.items[V.i],ok=q.opts[+el.dataset.i]===q.ans,m=S[V.store]=S[V.store]||{};V.pick=q.opts[+el.dataset.i];
+  if(ok){V.score++;addXP(10);m[q.id]=1}else delete m[q.id];
+  persist();rerender();feedback(ok,(ok?'ถูกต้อง ':'ยังไม่ถูก คำตอบคือ ')+q.ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ drillNext(){V.i++;V.pick=null;if(V.i>=V.items.length)V.finished=true;render()},
  numsStart(){V={view:'nums',items:NUMS.round(),i:0,score:0};render();say(V.items[0].say)},
  numsAns(el){V.pick=V.items[V.i].opts[+el.dataset.i];numCheck(V.pick===V.items[V.i].ans)},
  numsSkip(){V.typed='';numCheck(false)},
@@ -1044,7 +1062,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','settings','glist','dlist','rlist'].includes(go))V={view:go};
+  if(['review','words','stats','settings','vlist','glist','dlist','rlist'].includes(go))V={view:go};
  }
  render();
 }
