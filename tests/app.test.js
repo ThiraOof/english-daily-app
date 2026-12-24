@@ -1263,3 +1263,18 @@ test('saying a story or a conversation after the voice, one sentence at a time',
   assert.strictEqual(t.app.V.view, 'dlg');
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('the number of cards in a lesson can be chosen and is remembered', () => {
+  const t = load({ query: '?go=settings' });
+  t.app.A.daily();
+  assert.strictEqual(t.app.V.list.length, 10);
+  t.click('#tabs [data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
+  t.click('[data-act=setCards][data-n="5"]');
+  t.app.A.daily();
+  assert.strictEqual(t.app.V.list.length, 5);
+  t.click('#tabs [data-v=home]');
+  assert.strictEqual(load({ saved: { set: 15 } }).app.S.set, 15);
+  assert.strictEqual(load({ saved: { set: 700 } }).app.S.set, undefined);
+  assert.deepStrictEqual(t.errors, []);
+});

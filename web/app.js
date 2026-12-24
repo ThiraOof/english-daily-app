@@ -46,6 +46,8 @@ const dayKey=n=>{const d=new Date(n*864e5);return d.toISOString().slice(0,10)};
 const today=()=>dayNum();
 const fresh=()=>({xp:0,goal:50,rate:0.9,days:{},words:{},gram:{},dlg:{},read:{},updated:0});
 
+// Cards in one lesson: 10 unless the learner picks a shorter or longer one.
+const SETS=[5,10,15],setSize=()=>S.set||10;
 let S=fresh();
 // Accept saved progress only in the shape this app writes, so a bad file or old copy can't break it.
 function clean(o){
@@ -63,6 +65,7 @@ function clean(o){
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
  if('bak' in f)f.bak=f.bak|0;
+ if('set' in f&&!SETS.includes(f.set))delete f.set;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
 }
@@ -554,6 +557,8 @@ function settings(){
  <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div>${voiceBox()}</div>
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
+ <div class="box"><b>จำนวนคำต่อบทเรียน</b><div class="seg">${SETS.map(n=>`<button data-act="setCards" data-n="${n}" aria-pressed="${setSize()===n}">${n} คำ</button>`).join('')}</div>
+ <p class="note">ใช้กับบทเรียนวันนี้และบัตรคำของแต่ละหมวด วันไหนไม่ค่อยมีเวลา เลือก 5 คำก็พอ</p></div>
  <details class="box"><summary><b>วิธีใช้แอปให้ได้ผล</b></summary><ul style="margin:10px 0 0;padding-left:20px;display:grid;gap:8px">
  <li>ทำแผนวันนี้ให้ครบ 3 ข้อ ใช้เวลาไม่นาน และทำทุกวันดีกว่าทำเยอะวันเดียว</li>
  <li>บนบัตรคำ ลองนึกคำตอบก่อนพลิก แล้วกดตามจริง คำที่กดว่ายังไม่รู้จะกลับมาให้ทวนเร็วขึ้น</li>
@@ -1004,18 +1009,18 @@ function finish(inner,btns){
 }
 
 /* ---------- actions ---------- */
-// Today's lesson: up to 5 words that are due, then new words in course order, 10 in all.
+// Today's lesson: words that are due for up to half of it, then new words in course order.
 function dailyList(){
- const d=shuffle(due()).slice(0,5);
- const fresh=newWords().slice(0,10-d.length);
- const more=d.length+fresh.length<10?shuffle(W.filter(w=>seen(w.id)&&!d.includes(w))).slice(0,10-d.length-fresh.length):[];
+ const n=setSize(),d=shuffle(due()).slice(0,Math.floor(n/2));
+ const fresh=newWords().slice(0,n-d.length);
+ const more=d.length+fresh.length<n?shuffle(W.filter(w=>seen(w.id)&&!d.includes(w))).slice(0,n-d.length-fresh.length):[];
  return d.concat(fresh,more);
 }
 // The next grammar lesson to study: the first one not yet answered all right.
 function nextGrammar(){return fromLevel(GRAMMAR).find(g=>(S.gram[g.id]||0)<g.qs.length)||null}
 function learnTopic(t){
  const all=W.filter(w=>w.t===t);
- const list=all.filter(w=>!seen(w.id)).concat(all.filter(w=>seen(w.id)&&S.words[w.id].due<=today()),shuffle(all.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,10);
+ const list=all.filter(w=>!seen(w.id)).concat(all.filter(w=>seen(w.id)&&S.words[w.id].due<=today()),shuffle(all.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,setSize());
  const tp=topicOf(t);
  startFlash(list,'บัตรคำ · '+tp.th);V.topic=t;
 }
@@ -1173,6 +1178,7 @@ const A={
  readStart(){leave();V.i=0;V.pick=null;V.th=false;V.order=shuffle(curR().qs[0][1]);render()},
  readAns(el){const q=curR().qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  readNext(){const r=curR();V.i++;V.pick=null;if(V.i>=r.qs.length){V.finished=true;S.read[r.id]=Math.max(S.read[r.id]||0,V.score);mark('t');persist()}else V.order=shuffle(r.qs[V.i][1]);render()},
+ setCards(el){S.set=+el.dataset.n;persist();rerender()},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  share(){navigator.share({title:'ฝึกอังกฤษทุกวัน',text:`ฝึกภาษาอังกฤษต่อเนื่อง ${streak()} วัน เรียนไปแล้ว ${learnedCount()} คำ`,url:SITE}).catch(()=>{})},
  remindFile(){saveFile('english-daily-reminder.ics',remindFile(),'text/calendar')},
@@ -1184,7 +1190,7 @@ const A={
  askReset(){V.confirmReset=true;rerender()},
  noReset(){V.confirmReset=false;rerender()},
  undoReplace(){const o=safeCopy();if(o)restoreFrom(o)},
- doReset(){keepSafe();const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem','theme','voice'])if(k in old)S[k]=old[k];syncMine();persist();V={view:'settings',msg:'ล้างความคืบหน้าแล้ว'};render()}
+ doReset(){keepSafe();const old=S;S=fresh();for(const k of ['goal','set','rate','big','auto','rev','rem','theme','voice'])if(k in old)S[k]=old[k];syncMine();persist();V={view:'settings',msg:'ล้างความคืบหน้าแล้ว'};render()}
 };
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
