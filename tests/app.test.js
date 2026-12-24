@@ -1561,3 +1561,17 @@ test('a page that cannot be drawn says so and keeps the way home', () => {
   assert.match(t.text(), /หมวดคำศัพท์/);
   assert.strictEqual(t.app.S.xp, 70);
 });
+
+test('list pages open at the level with the next lesson, and remember a level opened by hand', () => {
+  const t = load({ saved: { xp: 5, lv: 'A2', words: {}, days: {} } });
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=tab][data-v=rlist]');
+  const open = () => [...t.d.querySelectorAll('.lvl')].map(d => d.open ? 1 : 0).join('');
+  assert.strictEqual(open(), '010');
+  t.click(t.d.querySelectorAll('.lvl>summary')[2]);
+  t.d.querySelectorAll('.lvl')[2].open = true;
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=tab][data-v=rlist]');
+  assert.strictEqual(open(), '011');
+  assert.deepStrictEqual(t.errors, []);
+});

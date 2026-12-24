@@ -909,7 +909,11 @@ function speak(){
 }
 
 // A list of lessons under a heading for each level, with how many are done.
-const byLevel=(list,row,done)=>LEVELS.map(l=>{const a=list.filter(x=>x.lv===l.id);return a.length?`<h2 class="lesh">${l.id} ${esc(l.th)} <span class="note">ทำแล้ว ${a.filter(done).length}/${a.length}</span></h2><ul class="wlist">${a.map(row).join('')}</ul>`:''}).join('');
+// Only the level with the next thing to do is open; the others fold, so fifty rows do not have to be scrolled past.
+function byLevel(list,row,done){
+ const next=fromLevel(list).find(x=>!done(x)),cur=next?next.lv:S.lv||'A1';
+ return LEVELS.map(l=>{const a=list.filter(x=>x.lv===l.id),k=V.view+l.id;return a.length?`<details class="lvl" data-lv="${k}"${(k in openLv?openLv[k]:l.id===cur)?' open':''}><summary><h2 class="lesh">${l.id} ${esc(l.th)} <span class="note">ทำแล้ว ${a.filter(done).length}/${a.length}</span></h2></summary><ul class="wlist">${a.map(row).join('')}</ul></details>`:''}).join('');
+}
 /* grammar lessons */
 // The lesson on screen: a real lesson, or a mixed review built from several.
 const allQs=g=>g.qs.concat(MOREQ[g.id]||[]);
