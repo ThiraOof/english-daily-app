@@ -174,14 +174,24 @@ function focusBack(at){
 }
 function rerender(){const at=focusSpot();setTabs();app.innerHTML=screen();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus();else focusBack(at)}
 
+// Word of the day
+function wodBox(){
+ const wod=W[(today()*7)%W.length];
+ return `<div class="wod">
+  <small>คำประจำวัน · ${esc(wod.pos)}</small>
+  ${spk(wod.en)}
+  <div class="en">${esc(wod.en)}</div>${ipa(wod)}
+  <div class="th">${esc(wod.th)}</div>
+  <div class="ex"><span lang="en">${esc(wod.ex)}</span> ${spk(wod.ex,'spk sm')}<em>${esc(wod.exth)}</em></div>
+ </div>`;
+}
 function home(){
  const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
  const nextT=courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)));
- const wod=W[(today()*7)%W.length];
  let title,sub,cta;
- if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub='ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${d} คำ</button><button class="cta ghost" data-act="daily">บทเรียนวันนี้</button>`}
+ if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub='ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${d} คำ</button>`}
  else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-lv="${lv}" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div><p style="margin:12px 0 0"><button class="lnkbtn" data-act="placeStart">ไม่แน่ใจ ลองวัดระดับ ใช้ไม่กี่นาที</button></p></div>`}
- else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือลองแบบฝึกด้านล่าง';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`;cta+=`<button class="cta ghost" data-act="daily">บทเรียนวันนี้</button>`}
+ else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือทำตามแผนวันนี้';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`;}
  return `<div class="hero"><div class="wrap">
  <div>
   <h1>${esc(title)}</h1><p>${esc(sub)}</p>
@@ -194,15 +204,9 @@ function home(){
    <div><b>${mastered()}</b><span>คำที่จำแม่นแล้ว</span></div>
   </div>
  </div>
- <div class="wod">
-  <small>คำประจำวัน · ${esc(wod.pos)}</small>
-  ${spk(wod.en)}
-  <div class="en">${esc(wod.en)}</div>${ipa(wod)}
-  <div class="th">${esc(wod.th)}</div>
-  <div class="ex"><span lang="en">${esc(wod.ex)}</span> ${spk(wod.ex,'spk sm')}<em>${esc(wod.exth)}</em></div>
- </div>
+ ${ln?planBox():wodBox()}
  </div></div>
- ${ln?planBox()+homeModes()+homeTopics():homeTopics()+homeModes()}`;
+ ${ln?homeModes()+homeTopics()+`<section><div class="wrap">${wodBox()}</div></section>`:homeTopics()+homeModes()}`;
 }
 // Topics by level. The level being studied is open, the others fold away so the page stays short on a phone.
 /* Today's plan: words, one grammar lesson, one story or conversation. S.plan keeps what is done today. */
@@ -220,8 +224,8 @@ function plan(){
 }
 function planBox(){
  const p=plan(),left=p.filter(x=>!planDone(x.k)).length;
- return `<section><div class="wrap"><h2>แผนวันนี้</h2>${left?'':'<p class="note" style="font-size:15px;margin:-8px 0 10px">ครบแล้ววันนี้ เยี่ยมมาก ถ้ายังมีแรงก็ทำต่อได้</p>'}
- <ul class="wlist plan">${p.map(x=>{const ok=planDone(x.k);return `<li><span class="tick${ok?' on':''}" role="img" aria-label="${ok?'ทำแล้ว':'ยังไม่ได้ทำ'}"></span><span class="w"><b>${esc(x.t)}</b><span>${ok&&left?'ทำแล้ววันนี้':esc(x.s)}</span></span><button class="back" ${x.b} aria-label="${ok?'ทำต่อ':'เริ่ม'} ${esc(x.t)}">${ok?'ทำต่อ':'เริ่ม'}</button></li>`}).join('')}</ul></div></section>`;
+ return `<div class="plancard"><h2>แผนวันนี้</h2>${left?'':'<p class="note" style="font-size:15px;margin:-8px 0 10px">ครบแล้ววันนี้ เยี่ยมมาก ถ้ายังมีแรงก็ทำต่อได้</p>'}
+ <ul class="wlist plan">${p.map(x=>{const ok=planDone(x.k);return `<li><span class="tick${ok?' on':''}" role="img" aria-label="${ok?'ทำแล้ว':'ยังไม่ได้ทำ'}"></span><span class="w"><b>${esc(x.t)}</b><span>${ok&&left?'ทำแล้ววันนี้':esc(x.s)}</span></span><button class="back" ${x.b} aria-label="${ok?'ทำต่อ':'เริ่ม'} ${esc(x.t)}">${ok?'ทำต่อ':'เริ่ม'}</button></li>`}).join('')}</ul></div>`;
 }
 // The next thing in the plan, offered when an exercise ends.
 function planBtn(){const x=plan().find(p=>!planDone(p.k));return x&&learnedCount()?`<button class="cta soft" ${x.b}>ต่อในแผนวันนี้: ${esc(x.t)}</button>`:''}
@@ -234,19 +238,22 @@ function homeTopics(){
  </div></details>`}).join('')}
  </div></section>`;
 }
+// Every exercise on the home page: [group, needs sound, icon, title, description, what the button does]
 function homeModes(){
- return `<section><div class="wrap"><h2>แบบฝึก</h2><div class="modes">
-  <button class="mode" data-act="quizAll"><span class="ic">10</span><span><b>แบบทดสอบรวม</b><span>10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว</span></span></button>
-  ${canSpeak()?`<button class="mode" data-act="quizType" data-q="listen"><span class="ic">ฟัง</span><span><b>ฟังแล้วเลือก</b><span>ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน</span></span></button>`:''}
-  <button class="mode" data-act="quizType" data-q="spell"><span class="ic">ABC</span><span><b>สะกดคำ</b><span>ดูความหมายภาษาไทย แล้วพิมพ์คำอังกฤษ</span></span></button>
-  ${canSpeak()?`<button class="mode" data-act="quizType" data-q="dict"><span class="ic">พิมพ์</span><span><b>ฟังประโยคแล้วพิมพ์</b><span>ฟังประโยคตัวอย่าง แล้วพิมพ์ตามที่ได้ยิน</span></span></button>`:''}
-  ${canSpeak()?`<button class="mode" data-act="numsStart"><span class="ic">123</span><span><b>ฟังตัวเลข</b><span>ราคา เวลา เบอร์โทร และคู่ที่ฟังสับสน เช่น 13 กับ 30</span></span></button>`:''}
-  ${SR?`<button class="mode" data-act="speakStart"><span class="ic">พูด</span><span><b>ฝึกพูด</b><span>พูดคำและประโยคใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม</span></span></button>`:''}
-  <button class="mode" data-act="tab" data-v="dlist"><span class="ic">คุย</span><span><b>บทสนทนา</b><span>${DIALOGUES.length} สถานการณ์จริง ฟังทั้งบทแล้วฝึกเลือกคำตอบ</span></span></button>
-  <button class="mode" data-act="tab" data-v="rlist"><span class="ic">อ่าน</span><span><b>อ่านเรื่องสั้น</b><span>${READINGS.length} เรื่องสั้นๆ แตะดูคำแปลได้ แล้วตอบคำถาม 3 ข้อ</span></span></button>
-  <button class="mode" data-act="tab" data-v="glist"><span class="ic">Gr</span><span><b>ไวยากรณ์</b><span>${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย พร้อมแบบฝึก</span></span></button>
-  <button class="mode" data-act="sentence"><span class="ic">ประโยค</span><span><b>เรียงประโยค</b><span>เรียงคำให้เป็นประโยคที่ถูกต้อง</span></span></button>
- </div></div></section>`;
+ const go=v=>`data-act="tab" data-v="${v}"`,quiz=q=>`data-act="quizType" data-q="${q}"`,snd=canSpeak();
+ const list=[
+  ['ฟังและพูด',snd,'ฟัง','ฟังแล้วเลือก','ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน',quiz('listen')],
+  ['ฟังและพูด',snd,'123','ฟังตัวเลข','ราคา เวลา เบอร์โทร และคู่ที่ฟังสับสน เช่น 13 กับ 30','data-act="numsStart"'],
+  ['ฟังและพูด',snd,'พิมพ์','ฟังแล้วพิมพ์','ฟังประโยค แล้วพิมพ์ตามที่ได้ยิน',quiz('dict')],
+  ['ฟังและพูด',!!SR,'พูด','ฝึกพูด','พูดใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม','data-act="speakStart"'],
+  ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
+  ['อ่านและเขียน',true,'อ่าน','อ่านเรื่องสั้น',`${READINGS.length} เรื่อง แตะดูความหมายได้ แล้วตอบคำถาม`,go('rlist')],
+  ['อ่านและเขียน',true,'Gr','ไวยากรณ์',`${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย`,go('glist')],
+  ['อ่านและเขียน',true,'ABC','สะกดคำ','ดูความหมายไทย แล้วพิมพ์คำอังกฤษ',quiz('spell')],
+  ['อ่านและเขียน',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
+  ['อ่านและเขียน',true,'10','แบบทดสอบรวม','10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว','data-act="quizAll"']].filter(m=>m[1]);
+ return `<section><div class="wrap"><h2>แบบฝึก</h2>${[...new Set(list.map(m=>m[0]))].map(g=>`<h3 class="grp">${g}</h3><div class="modes">
+ ${list.filter(m=>m[0]===g).map(([,,ic,t,d,act])=>`<button class="mode" ${act}><span class="ic" aria-hidden="true">${ic}</span><span><b>${t}</b><span>${d}</span></span></button>`).join('')}</div>`).join('')}</div></section>`;
 }
 
 function topic(){
