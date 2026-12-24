@@ -410,3 +410,53 @@ test('clearing progress keeps text size, speech speed and the daily goal', () =>
   const { S } = t.app;
   assert.deepStrictEqual([S.xp, Object.keys(S.words).length, S.goal, S.rate, S.big], [0, 0, 100, 0.7, 1]);
 });
+
+test('someone who starts at B1 keeps getting B1 words and grammar', () => {
+  const t = load();
+  t.click('.hero [data-act=learn][data-lv=B1]');
+  for (let i = 0; i < 10; i++) { t.click('.flash'); t.click('[data-act=grade][data-q="2"]'); }
+  t.click('#tabs [data-v=home]');
+  t.click('.hero [data-act=daily]');
+  const lv = id => t.app.TOPICS.find(x => x.id === t.app.W.find(w => w.id === id).t).lv;
+  const fresh = t.app.V.list.filter(id => !t.app.S.words[id]);
+  assert.strictEqual(fresh.length, 10);
+  assert.ok(fresh.every(id => lv(id) === 'B1'));
+  t.click('#tabs [data-v=stats]');
+  assert.strictEqual(t.d.querySelector('[data-act=setLevel][data-lv=B1]').getAttribute('aria-pressed'), 'true');
+  t.click('[data-act=setLevel][data-lv=A1]');
+  t.click('#tabs [data-v=home]');
+  t.click('.hero [data-act=daily]');
+  assert.strictEqual(lv(t.app.V.list[0]), 'A1');
+});
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+test('the phone back button goes one screen back and stays in the app', async () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=glist]');
+  t.click('[data-act=gramOpen][data-g=past]');
+  t.w.history.back(); await wait(30);
+  assert.strictEqual(t.app.V.view, 'glist');
+  t.w.history.back(); await wait(30);
+  assert.strictEqual(t.app.V.view, 'home');
+  assert.ok(!t.w.history.state);
+  // going home with the app's own button leaves no extra step behind
+  t.click('[data-act=topic][data-t=food]');
+  t.click('#tabs [data-v=home]'); await wait(30);
+  assert.ok(!t.w.history.state);
+  // moving on quickly while that is being tidied up does not send anyone back home
+  t.click('[data-act=topic][data-t=food]'); t.click('#tabs [data-v=home]'); t.click('[data-act=topic][data-t=shop]');
+  await wait(50);
+  assert.strictEqual(t.app.V.topic, 'shop');
+  assert.ok(t.w.history.state && t.w.history.state.inside);
+  assert.deepStrictEqual(t.errors, []);
+});
+
+test('progress saved in another tab is picked up', () => {
+  const t = load({ saved: { xp: 10, updated: 5 } });
+  const newer = JSON.stringify({ xp: 90, updated: 9 });
+  t.w.dispatchEvent(new t.w.StorageEvent('storage', { key: 'eng-app-v1', newValue: newer }));
+  assert.strictEqual(t.app.S.xp, 90);
+  assert.match(t.d.getElementById('xpPill').textContent, /90 XP/);
+  t.w.dispatchEvent(new t.w.StorageEvent('storage', { key: 'eng-app-v1', newValue: JSON.stringify({ xp: 1, updated: 2 }) }));
+  assert.strictEqual(t.app.S.xp, 90);
+});

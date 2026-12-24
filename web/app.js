@@ -25,6 +25,7 @@ function clean(o){
  if(o.gram&&typeof o.gram==='object')for(const[k,v]of Object.entries(o.gram))if(GRAMMAR.some(g=>g.id===k)&&+v>=0&&+v<=4)f.gram[k]=+v;
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
+ if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
 }
 try{const l=clean(JSON.parse(localStorage.getItem(KEY)||'null'));if(l)S=l}catch(e){}
@@ -81,13 +82,16 @@ async function say(text){
  if(hasSS){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=S.rate;const v=speechSynthesis.getVoices().find(v=>/^en(-|_)US/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 }
 // Read a whole conversation, one line after another.
+let reading=false;
 function sayAll(lines){
+ reading=true;
  if(AND){try{AND.speak(lines.map(l=>l[1]).join(' '),S.rate)}catch(e){}return}
  if(tts){try{tts.speak(lines.map(l=>({text:l[1],voice:l[0]==='A'?'airy':'rounded',language:'en'})))}catch(e){}return}
  if(hasSS){try{speechSynthesis.cancel();for(const l of lines){const u=new SpeechSynthesisUtterance(l[1]);u.lang='en-US';u.rate=S.rate;u.pitch=l[0]==='A'?1.15:0.9;speechSynthesis.speak(u)}}catch(e){}}
 }
 // Stop whatever is being read aloud.
 function stopSay(){
+ reading=false;
  if(AND){try{AND.speak(' ',S.rate)}catch(e){}return}
  if(tts){try{if(tts.stop)tts.stop();else if(tts.cancel)tts.cancel()}catch(e){}return}
  if(hasSS){try{speechSynthesis.cancel()}catch(e){}}
@@ -99,6 +103,10 @@ const ws=id=>S.words[id];
 const seen=id=>!!S.words[id];
 const due=()=>W.filter(w=>seen(w.id)&&S.words[w.id].due<=today());
 // Words someone keeps getting wrong: missed at least twice and more often than they got right.
+// The course starts at the level the learner chose, goes on to the harder ones, then picks up the easier ones.
+const fromLevel=list=>{const p=list.findIndex(x=>x.lv===S.lv);return p>0?list.slice(p).concat(list.slice(0,p)):list};
+const courseTopics=()=>fromLevel(TOPICS);
+const newWords=()=>courseTopics().flatMap(t=>W.filter(w=>w.t===t.id&&!seen(w.id)));
 const weak=()=>W.filter(w=>{const s=S.words[w.id];return s&&s.x>=2&&s.x>=s.r}).sort((a,b)=>(S.words[b.id].x-S.words[b.id].r)-(S.words[a.id].x-S.words[a.id].r));
 const learnedCount=()=>W.filter(w=>seen(w.id)).length;
 const mastered=()=>W.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;
@@ -130,6 +138,7 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 /* ---------- views ---------- */
 const app=document.getElementById('app');
 let V={view:'home'};
+let shownDay=today();
 const busy=()=>['flash','quiz','sent','speak','gram','dlg'].includes(V.view)&&!V.finished;
 
 function setTabs(){
@@ -146,6 +155,7 @@ function render(){
  setTabs();
  const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg}[V.view]||home;
  app.innerHTML=f();markLang();
+ syncHistory();shownDay=today();
  window.scrollTo(0,0);
  const inp=document.getElementById('spell');if(inp)inp.focus();else try{app.focus({preventScroll:true})}catch(e){}
 }
@@ -153,11 +163,11 @@ function rerender(){setTabs();const f={home,topic,review,words,stats,flash,quiz,
 
 function home(){
  const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
- const nextT=TOPICS.find(t=>W.some(w=>w.t===t.id&&!seen(w.id)));
+ const nextT=courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)));
  const wod=W[(today()*7)%W.length];
  let title,sub,cta;
  if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub='ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${d} คำ</button><button class="cta ghost" data-act="daily">บทเรียนวันนี้</button>`}
- else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div></div>`}
+ else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-lv="${lv}" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div></div>`}
  else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือลองแบบฝึกด้านล่าง';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`;cta+=`<button class="cta ghost" data-act="daily">บทเรียนวันนี้</button>`}
  return `<div class="hero"><div class="wrap">
  <div>
@@ -283,6 +293,8 @@ function stats(){
  <div class="split"><b style="width:${ms/W.length*100}%;background:var(--ok)"></b><b style="width:${lr/W.length*100}%;background:var(--acc)"></b></div>
  <div class="legend"><span style="--c:var(--ok)">จำแม่นแล้ว ${ms}</span><span style="--c:var(--acc)">กำลังจำ ${lr}</span><span style="--c:var(--line)">ยังไม่เรียน ${nw}</span></div></div>
  ${progressExtras()}
+ <div class="box"><b>ระดับที่เรียน</b><div class="seg">${LEVELS.map(l=>`<button data-act="setLevel" data-lv="${l.id}" aria-pressed="${(S.lv||'A1')===l.id}">${l.id} ${esc(l.th)}</button>`).join('')}</div>
+ <p class="note">คำใหม่และไวยากรณ์ในบทเรียนวันนี้จะเริ่มจากระดับนี้</p></div>
  <div class="box"><b>ขนาดตัวอักษร</b><div class="seg">${[[0,'ปกติ'],[1,'ใหญ่'],[2,'ใหญ่มาก']].map(([v,l])=>`<button data-act="textSize" data-s="${v}" aria-pressed="${(S.big||0)===v}">${l}</button>`).join('')}</div></div>
  <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div></div>
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
@@ -507,12 +519,12 @@ function finish(inner,btns){
 // Today's lesson: up to 5 words that are due, then new words in course order, 10 in all.
 function dailyList(){
  const d=shuffle(due()).slice(0,5);
- const fresh=W.filter(w=>!seen(w.id)).slice(0,10-d.length);
+ const fresh=newWords().slice(0,10-d.length);
  const more=d.length+fresh.length<10?shuffle(W.filter(w=>seen(w.id)&&!d.includes(w))).slice(0,10-d.length-fresh.length):[];
  return d.concat(fresh,more);
 }
 // The next grammar lesson to study: the first one not yet answered all right.
-function nextGrammar(){return GRAMMAR.find(g=>(S.gram[g.id]||0)<g.qs.length)||null}
+function nextGrammar(){return fromLevel(GRAMMAR).find(g=>(S.gram[g.id]||0)<g.qs.length)||null}
 function learnTopic(t){
  const all=W.filter(w=>w.t===t);
  const list=all.filter(w=>!seen(w.id)).concat(all.filter(w=>seen(w.id)&&S.words[w.id].due<=today()),shuffle(all.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,10);
@@ -522,9 +534,9 @@ function learnTopic(t){
 function learnedPool(){const p=W.filter(w=>seen(w.id));return p.length>=4?p:W.filter(w=>w.t==='basic')}
 let lastQuiz=null,lastSent=null;
 const A={
- tab(el){try{rec&&rec.abort()}catch(e){}V={view:el.dataset.v};render()},
+ tab(el){leave();V={view:el.dataset.v};render()},
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
- learn(el){learnTopic(el.dataset.t)},
+ learn(el){if(el.dataset.lv){S.lv=el.dataset.lv;persist()}learnTopic(el.dataset.t)},
  say(el,e){e.stopPropagation();say(el.dataset.t)},
  flip(){if(!V.shown){V.shown=true;rerender()}},
  grade(el,e){e.stopPropagation();const q=+el.dataset.q,id=V.list[V.i];V.rep=V.rep||{};grade(id,q);
@@ -554,6 +566,7 @@ const A={
  listen(){listen()},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
+ setLevel(el){S.lv=el.dataset.lv;persist();rerender()},
  textSize(el){S.big=+el.dataset.s;applySize();persist();rerender()},
  rate(el){S.rate=+el.dataset.r;persist();rerender();say('This is how fast I will speak.')},
  weakFlash(){startFlash(weak().slice(0,10),'ทบทวนคำที่ตอบผิดบ่อย')},
@@ -619,7 +632,42 @@ document.addEventListener('keydown',e=>{
  if(V.view==='quiz'&&!V.finished&&!V.answered&&/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('[data-act=ans]')[+e.key-1];if(b)b.click()}
 });
 
-window.__back=()=>{if(V.view==='home')return false;V={view:'home'};render();return true};
+/* ---------- going back ---------- */
+// Leaving a screen stops the microphone and any long reading.
+function leave(){try{rec&&rec.abort()}catch(e){}if(reading)stopSay()}
+// One step back inside the app. Says false on the home page, where there is nothing to go back to.
+function goBack(){
+ if(V.view==='home')return false;
+ leave();
+ const up={gram:'glist',dlg:'dlist'}[V.view];
+ V=up?{view:up}:V.topic&&V.view!=='topic'?{view:'topic',topic:V.topic}:{view:'home'};
+ render();return true;
+}
+window.__back=goBack;
+// The phone's back button or gesture: one extra history entry stands for "somewhere inside the app",
+// so going back returns to the screen before instead of closing the app.
+const useHistory=!AND&&!window.claude;
+let undoing=false;
+function syncHistory(){
+ if(!useHistory||undoing)return;
+ const inside=!!(history.state&&history.state.inside);
+ try{if(V.view!=='home'&&!inside)history.pushState({inside:true},'');
+ else if(V.view==='home'&&inside){undoing=true;history.back()}}catch(e){}
+}
+addEventListener('popstate',()=>{
+ if(!useHistory)return;
+ if(undoing){undoing=false;syncHistory();return}
+ if(!(history.state&&history.state.inside))goBack();
+});
+/* ---------- staying up to date ---------- */
+// Redraw a page that only shows numbers; never interrupt an exercise, a search or a restore.
+function refresh(){if(['home','topic','review','stats'].includes(V.view)&&!V.restore)rerender()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==shownDay){shownDay=today();refresh()}});
+// The same app open in another tab saved something newer: use it, so neither tab overwrites the other.
+addEventListener('storage',e=>{
+ if(e.key!==KEY||!e.newValue)return;
+ try{const o=clean(JSON.parse(e.newValue));if(o&&o.updated>S.updated){S=o;refresh()}}catch(x){}
+});
 /* keep place across a new version */
 const hot=window.claude&&window.claude.hot;
 function start(d){
