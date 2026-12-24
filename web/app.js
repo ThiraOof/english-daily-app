@@ -41,7 +41,7 @@ function persist(){
  S.updated=Date.now();
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){
   // Private browsing or a full phone can refuse to save. Say so once, so nobody loses a week of work unaware.
-  if(!saveWarned&&!window.claude){saveWarned=true;setTimeout(()=>toast('เครื่องนี้บันทึกความคืบหน้าไม่ได้ ลองปิดโหมดไม่ระบุตัวตน หรือคัดลอกรหัสสำรองในหน้าความคืบหน้า'),0)}
+  if(!saveWarned&&!window.claude){saveWarned=true;setTimeout(()=>toast('เครื่องนี้บันทึกความคืบหน้าไม่ได้ ลองปิดโหมดไม่ระบุตัวตน หรือคัดลอกรหัสสำรองในหน้าตั้งค่า'),0)}
  }
  push();
 }
@@ -143,10 +143,10 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 const app=document.getElementById('app');
 let V={view:'home'};
 let shownDay=today();
-const busy=()=>['flash','quiz','sent','speak','gram','dlg','read'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place'].includes(V.view)&&!V.finished;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',review:'review',words:'words',stats:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',review:'review',words:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -154,9 +154,11 @@ function setTabs(){
 function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[\u0E00-\u0E7F]/.test(e.textContent))e.lang='en'}
 // Bigger text for people who find the normal size hard to read; saved with the progress.
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
-const screen=()=>({home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read}[V.view]||home)();
+// Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
+function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place}[V.view]||home)();
 function render(){
- applySize();
+ applySize();applyTheme();
  setTabs();
  app.innerHTML=screen();markLang();
  syncHistory();shownDay=today();
@@ -178,7 +180,7 @@ function home(){
  const wod=W[(today()*7)%W.length];
  let title,sub,cta;
  if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub='ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${d} คำ</button><button class="cta ghost" data-act="daily">บทเรียนวันนี้</button>`}
- else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-lv="${lv}" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div></div>`}
+ else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-lv="${lv}" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div><p style="margin:12px 0 0"><button class="lnkbtn" data-act="placeStart">ไม่แน่ใจ ลองวัดระดับ ใช้ไม่กี่นาที</button></p></div>`}
  else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือลองแบบฝึกด้านล่าง';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`;cta+=`<button class="cta ghost" data-act="daily">บทเรียนวันนี้</button>`}
  return `<div class="hero"><div class="wrap">
  <div>
@@ -306,6 +308,8 @@ function badges(){
   ['จำแม่น 50','จำแม่น 50 คำ',ms>=50],
   ['7 วันติด','ฝึกต่อเนื่อง 7 วัน',bs>=7],
   ['30 วันติด','ฝึกต่อเนื่อง 30 วัน',bs>=30],
+  ['นักอ่าน',`อ่านครบ ${READINGS.length} เรื่อง`,READINGS.every(r=>S.read[r.id]!==undefined)],
+  ['คุยเก่ง',`ฝึกครบ ${DIALOGUES.length} บทสนทนา`,DIALOGUES.every(d=>S.dlg[d.id]!==undefined)],
   ['ไวยากรณ์ครบ','ได้คะแนนเต็มทุกบทไวยากรณ์',gramAll]];
 }
 function progressExtras(){
@@ -315,7 +319,7 @@ function progressExtras(){
  return `<div class="box"><b>ฝึกใน 30 วันล่าสุด</b> <span class="note">ต่อเนื่องนานสุด ${bestStreak()} วัน${acc===null?'':` · ตอบถูก ${acc}%`}</span>
  <div class="heat" role="img" aria-label="ฝึก ${cells.filter(c=>c.xp).length} วัน จาก 30 วัน">${cells.map(c=>`<i class="h${c.c}${c.n===t?' now':''}" title="${dayKey(c.n)}: ${c.xp} XP"></i>`).join('')}</div>
  <div class="legend"><span style="--c:var(--line)">ไม่ได้ฝึก</span><span style="--c:#9fb0ff">ฝึกบ้าง</span><span style="--c:var(--blue)">เกือบถึงเป้า</span><span style="--c:var(--acc)">ถึงเป้า</span></div></div>
- <div class="box"><b>รายหมวด</b><ul class="tprog">${TOPICS.map(tp=>{const all=W.filter(w=>w.t===tp.id),n=all.filter(w=>seen(w.id)).length,m=all.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;return `<li><span>${esc(tp.th)}</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span><span class="note">${n}/${all.length}${m?` · แม่น ${m}`:''}</span></li>`}).join('')}</ul></div>
+ <details class="box"><summary><b>รายหมวด</b> <span class="note">เรียนครบ ${TOPICS.filter(tp=>W.every(w=>w.t!==tp.id||seen(w.id))).length}/${TOPICS.length} หมวด</span></summary><ul class="tprog">${TOPICS.map(tp=>{const all=W.filter(w=>w.t===tp.id),n=all.filter(w=>seen(w.id)).length,m=all.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;return `<li><span>${esc(tp.th)}</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span><span class="note">${n}/${all.length}${m?` · แม่น ${m}`:''}</span></li>`}).join('')}</ul></details>
  <div class="box"><b>ไวยากรณ์ บทสนทนา และเรื่องอ่าน</b> <span class="note">ทำแล้ว ${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).length}/${GRAMMAR.length} บท · ${DIALOGUES.filter(d=>S.dlg[d.id]!==undefined).length}/${DIALOGUES.length} บทสนทนา · อ่าน ${READINGS.filter(r=>S.read[r.id]!==undefined).length}/${READINGS.length} เรื่อง</span>
  <ul class="tprog">${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).map(g=>`<li><span>${esc(g.th)}</span><span class="bar"><b style="width:${S.gram[g.id]/g.qs.length*100}%"></b></span><span class="note">${S.gram[g.id]}/${g.qs.length}</span></li>`).join('')||'<li class="note">ยังไม่ได้ทำบทไวยากรณ์</li>'}</ul></div>
  <div class="box"><b>เหรียญรางวัล</b> <span class="note">ได้แล้ว ${b.filter(x=>x[2]).length}/${b.length}</span><div class="badges">${b.map(([n,how,ok])=>`<div class="badge${ok?' got':''}"><b>${esc(n)}</b><span>${esc(how)}</span></div>`).join('')}</div></div>`;
@@ -360,16 +364,25 @@ function stats(){
  const max=Math.max(S.goal,...week.map(x=>x.xp));
  const ln=learnedCount(),ms=mastered(),lr=ln-ms,nw=W.length-ln;
  return `<div class="panel">
- <h1 style="font-size:34px;margin-bottom:14px">ความคืบหน้า</h1>
+ <div class="row" style="justify-content:space-between;margin-bottom:14px"><h1 style="font-size:34px">ความคืบหน้า</h1><button class="back" data-act="tab" data-v="settings">ตั้งค่า</button></div>
  <div class="box"><b>XP 7 วันล่าสุด</b> <span class="note">รวมทั้งหมด ${S.xp} XP</span>
  <div class="days">${week.map(x=>`<div class="${x.n===t?'today':''}"><span>${x.xp||''}</span><i style="height:${x.xp/max*100}%"></i><span>${x.lab}</span></div>`).join('')}</div></div>
  <div class="box"><b>คำศัพท์ ${W.length} คำ</b>
  <div class="split"><b style="width:${ms/W.length*100}%;background:var(--ok)"></b><b style="width:${lr/W.length*100}%;background:var(--acc)"></b></div>
  <div class="legend"><span style="--c:var(--ok)">จำแม่นแล้ว ${ms}</span><span style="--c:var(--acc)">กำลังจำ ${lr}</span><span style="--c:var(--line)">ยังไม่เรียน ${nw}</span></div></div>
  ${progressExtras()}
+ <div class="row"><button class="cta soft" data-act="tab" data-v="settings">ตั้งค่า สำรองข้อมูล และการเตือน</button></div>
+ </div>`;
+}
+/* settings: level, text, sound, goal, reminder, backup */
+function settings(){
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="stats">กลับ</button></div>
+ <h1 style="font-size:34px;margin-bottom:14px">ตั้งค่า</h1>
  <div class="box"><b>ระดับที่เรียน</b><div class="seg">${LEVELS.map(l=>`<button data-act="setLevel" data-lv="${l.id}" aria-pressed="${(S.lv||'A1')===l.id}">${l.id} ${esc(l.th)}</button>`).join('')}</div>
- <p class="note">คำใหม่และไวยากรณ์ในบทเรียนวันนี้จะเริ่มจากระดับนี้</p></div>
+ <p class="note">คำใหม่และไวยากรณ์ในบทเรียนวันนี้จะเริ่มจากระดับนี้</p><button class="back" data-act="placeStart">วัดระดับ</button></div>
  <div class="box"><b>ขนาดตัวอักษร</b><div class="seg">${[[0,'ปกติ'],[1,'ใหญ่'],[2,'ใหญ่มาก']].map(([v,l])=>`<button data-act="textSize" data-s="${v}" aria-pressed="${(S.big||0)===v}">${l}</button>`).join('')}</div></div>
+ ${window.claude?'':`<div class="box"><b>สีหน้าจอ</b><div class="seg">${[['','ตามเครื่อง'],['light','สว่าง'],['dark','มืด']].map(([v,l])=>`<button data-act="theme" data-s="${v}" aria-pressed="${(S.theme||'')===v}">${l}</button>`).join('')}</div></div>`}
  <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div></div>
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
@@ -384,6 +397,26 @@ function stats(){
  </div>`;
 }
 
+/* Finding the right level: four questions for each level, going up while three or more are right. */
+function placeSet(lv){
+ const inLv=w=>TOPICS.find(t=>t.id===w.t).lv===lv;
+ const words=shuffle(W.filter(inLv)).slice(0,2).map(w=>({w,opts:pickOpts(w,'th'),ans:w.th}));
+ const gram=shuffle(GRAMMAR.filter(g=>g.lv===lv)).slice(0,2).map(g=>{const q=g.qs[Math.random()*g.qs.length|0];return {q:q[0],opts:shuffle(q[1]),ans:q[2]}});
+ return shuffle([...words,...gram]);
+}
+function place(){
+ if(V.finished){const l=LEVELS.find(x=>x.id===S.lv);
+  return `<div class="panel"><div class="q done"><h2>ระดับที่เหมาะกับคุณ</h2><div class="big">${l.id}</div><p><b>${esc(l.th)}</b><br>${esc(l.note)}</p><p class="note" style="font-size:15px">เปลี่ยนระดับได้ทุกเมื่อในหน้าตั้งค่า</p>
+  <div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="learnNext">เริ่มเรียนคำแรก</button><button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`}
+ const q=V.qs[V.i],n=V.st*4+V.i;
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${n/12*100}%"></b></div><span class="count">ข้อ ${n+1}</span></div>
+ <p class="note" style="margin:0 0 8px">วัดระดับ · ไม่เกิน 12 ข้อ ไม่รู้ก็กดไม่แน่ใจได้เลย</p>
+ <div class="q"><div class="label">${q.w?'คำนี้แปลว่าอะไร':'เลือกคำที่เติมในช่องว่างได้ถูกต้อง'}</div>
+ ${q.w?`<div class="en">${esc(q.w.en)}</div>`:`<div class="thq" lang="en" style="font-family:Prompt,sans-serif">${esc(q.q).replace('___','<span class="blank">_____</span>')}</div>`}
+ <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-act="placeAns" data-i="${i}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>
+ <div class="row" style="margin-top:14px"><button class="back" data-act="placeAns" data-i="-1">ไม่แน่ใจ</button></div></div></div>`;
+}
 /* flashcards */
 // Thai first only works for words met before; a new word always shows its English.
 const thaiFirst=()=>!!S.rev&&seen(V.list[V.i]);
@@ -685,6 +718,16 @@ let lastQuiz=null,lastSent=null;
 const A={
  tab(el){leave();V={view:el.dataset.v};render()},
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
+ placeStart(){V={view:'place',st:0,i:0,ok:0,qs:placeSet(LEVELS[0].id)};render()},
+ placeAns(el){
+  if(V.qs[V.i].opts[+el.dataset.i]===V.qs[V.i].ans)V.ok++;
+  if(++V.i===V.qs.length){
+   const up=V.ok>=3;
+   if(up&&V.st<LEVELS.length-1){V.st++;V.i=0;V.ok=0;V.qs=placeSet(LEVELS[V.st].id)}
+   else{V.finished=true;S.lv=LEVELS[V.st].id;persist()}
+  }
+  render()},
+ learnNext(){const t=courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)));t?learnTopic(t.id):A.quizAll()},
  learn(el){if(el.dataset.lv){S.lv=el.dataset.lv;persist()}learnTopic(el.dataset.t)},
  say(el,e){e.stopPropagation();say(el.dataset.t)},
  flip(){if(!V.shown){const quiet=!thaiFirst();V.shown=true;rerender();if(!quiet)cardVoice();const r=app.querySelector('.reveal');if(r)r.focus({preventScroll:true})}},
@@ -715,6 +758,7 @@ const A={
  listen(){const it=V.items[V.i];hear(speakTarget(it),it.kind,ok=>grade(it.id,ok?2:1))},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
+ theme(el){S.theme=el.dataset.s;applyTheme();persist();rerender()},
  setLevel(el){S.lv=el.dataset.lv;persist();rerender()},
  textSize(el){S.big=+el.dataset.s;applySize();persist();rerender()},
  rate(el){S.rate=+el.dataset.r;persist();rerender();say('This is how fast I will speak.')},
@@ -757,7 +801,7 @@ const A={
  restoreText(){const t=document.getElementById('restoreText').value.trim();let o=null;try{o=JSON.parse(t)}catch(e){try{o=JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e2){}}restoreFrom(o)},
  askReset(){V.confirmReset=true;rerender()},
  noReset(){V.confirmReset=false;rerender()},
- doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem'])if(k in old)S[k]=old[k];persist();V={view:'stats'};render()}
+ doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem','theme'])if(k in old)S[k]=old[k];persist();V={view:'settings',msg:'ล้างความคืบหน้าแล้ว'};render()}
 };
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
@@ -766,7 +810,7 @@ document.addEventListener('click',e=>{
 function restoreFrom(o){
  const c=clean(o);
  if(!c||(!Object.keys(c.words).length&&!c.xp)){V.msg='อ่านข้อมูลสำรองไม่ได้ ลองตรวจว่าคัดลอกมาครบ';rerender();return}
- S=c;persist();V={view:'stats',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
+ S=c;persist();V={view:'settings',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
 }
 document.addEventListener('click',e=>{const s=e.target.closest('.lvl>summary');if(s)openLv[s.parentNode.dataset.lv]=!s.parentNode.open});
 document.addEventListener('input',e=>{
@@ -804,7 +848,7 @@ function leave(){try{rec&&rec.abort()}catch(e){}if(reading)stopSay()}
 function goBack(){
  if(V.view==='home')return false;
  leave();
- const up={gram:'glist',dlg:'dlist',read:'rlist'}[V.view];
+ const up={gram:'glist',dlg:'dlist',read:'rlist',settings:'stats'}[V.view];
  V=up?{view:up}:V.topic&&V.view!=='topic'?{view:'topic',topic:V.topic}:{view:'home'};
  render();return true;
 }
@@ -826,7 +870,7 @@ addEventListener('popstate',()=>{
 });
 /* ---------- staying up to date ---------- */
 // Redraw a page that only shows numbers; never interrupt an exercise, a search or a restore.
-function refresh(){if(['home','topic','review','stats'].includes(V.view)&&!V.restore)rerender()}
+function refresh(){if(['home','topic','review','stats','settings'].includes(V.view)&&!V.restore)rerender()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==shownDay){shownDay=today();refresh()}});
 // The same app open in another tab saved something newer: use it, so neither tab overwrites the other.
 addEventListener('storage',e=>{
@@ -844,7 +888,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','glist','dlist','rlist'].includes(go))V={view:go};
+  if(['review','words','stats','settings','glist','dlist','rlist'].includes(go))V={view:go};
  }
  render();
 }

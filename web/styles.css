@@ -79,7 +79,8 @@ section{padding:30px 0 6px}
 .flash .en{font-size:clamp(38px,8vw,58px);color:var(--blue);padding-right:50px}
 :root[data-theme=dark] .flash .en,:root[data-theme=dark] .q .en{color:#9fb0ff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .flash .en,:root:not([data-theme=light]) .q .en{color:#9fb0ff}}
-.flash .spk{position:absolute;top:22px;right:22px}
+.flash>.spk{position:absolute;top:22px;right:22px}
+.reveal .spk{width:40px;height:40px;vertical-align:middle}
 .pos{font-size:14px;color:var(--mute)}
 .reveal{margin-top:auto;border-top:1px solid var(--line);padding-top:14px}
 .reveal .th{font-size:24px;font-weight:600}
@@ -178,9 +179,9 @@ main:focus{outline:none}
 .tprog{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .tprog li{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:8px;margin-top:10px}
-.badge{border-radius:14px;padding:10px 12px;background:var(--blue2);opacity:.55}
+.badge{border-radius:14px;padding:10px 12px;border:2px dashed var(--line);color:var(--mute)}
 .badge b{display:block;font-family:Prompt,sans-serif}.badge span{font-size:13px;color:var(--mute)}
-.badge.got{opacity:1;background:var(--acc);color:var(--acc-ink)}.badge.got span{color:var(--acc-ink)}
+.badge.got{border-color:var(--acc);background:var(--acc);color:var(--acc-ink)}.badge.got span{color:var(--acc-ink)}
 .chat{display:flex;flex-direction:column;gap:10px}
 .bub{max-width:88%;padding:10px 14px;border-radius:18px;background:var(--blue2);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:500 17px Prompt,sans-serif}
 .bub em{flex-basis:100%;font:400 14px "IBM Plex Sans Thai",sans-serif;font-style:normal;color:var(--mute)}
@@ -224,3 +225,6 @@ main section:last-child{padding-bottom:50px}
 .tick{flex:none;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--mute);display:grid;place-items:center}
 .tick.on{box-shadow:none;background:#0f8a4a}
 .tick.on::after{content:"";width:7px;height:13px;margin-top:-3px;border-right:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(45deg)}
+details.box>summary{cursor:pointer;min-height:28px}
+.lnkbtn{min-height:44px;color:inherit;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+.hero .lnkbtn{color:#fff}

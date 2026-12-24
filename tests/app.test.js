@@ -82,6 +82,7 @@ test('backup code restores the same progress', () => {
   const code = Buffer.from(JSON.stringify(t.app.S)).toString('base64');
   const fresh = load();
   fresh.click('#tabs [data-v=stats]');
+  fresh.click('[data-act=tab][data-v=settings]');
   fresh.click('[data-act=restoreOpen]');
   fresh.d.getElementById('restoreText').value = code;
   fresh.click('[data-act=restoreText]');
@@ -92,6 +93,7 @@ test('backup code restores the same progress', () => {
 test('a wrong backup code is refused with a message', () => {
   const t = load();
   t.click('#tabs [data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
   t.click('[data-act=restoreOpen]');
   t.d.getElementById('restoreText').value = 'hello world';
   t.click('[data-act=restoreText]');
@@ -138,6 +140,7 @@ test('speaking practice: saying the word passes, saying something else does not'
 test('speech speed can be changed and is kept', () => {
   const t = load();
   t.click('#tabs [data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
   t.click('[data-act=rate][data-r="0.7"]');
   assert.strictEqual(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).rate, 0.7);
   const again = load({ saved: t.w.localStorage.getItem('eng-app-v1') });
@@ -346,6 +349,7 @@ test('a phone that refuses to save gets one clear warning', async () => {
   const t = load();
   t.w.Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); };
   t.click('[data-act=tab][data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
   t.click('[data-act=goal][data-g="30"]');
   t.click('[data-act=goal][data-g="100"]');
   await new Promise(r => setTimeout(r, 10));
@@ -373,6 +377,7 @@ test('a whole topic can be listened to, word then example', () => {
 test('text size can be made bigger and is remembered', () => {
   const t = load();
   t.click('[data-act=tab][data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
   t.click('[data-act=textSize][data-s="2"]');
   assert.strictEqual(t.d.documentElement.dataset.size, '2');
   const saved = t.w.localStorage.getItem('eng-app-v1');
@@ -405,6 +410,7 @@ test('new words come in the order of the topics, easy to hard', () => {
 test('clearing progress keeps text size, speech speed and the daily goal', () => {
   const t = load({ saved: { xp: 50, goal: 100, rate: 0.7, big: 1, words: { hello: { box: 1, due: 1, r: 1, x: 0 } } } });
   t.click('[data-act=tab][data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
   t.click('[data-act=askReset]');
   t.click('[data-act=doReset]');
   const { S } = t.app;
@@ -422,6 +428,7 @@ test('someone who starts at B1 keeps getting B1 words and grammar', () => {
   assert.strictEqual(fresh.length, 10);
   assert.ok(fresh.every(id => lv(id) === 'B1'));
   t.click('#tabs [data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
   assert.strictEqual(t.d.querySelector('[data-act=setLevel][data-lv=B1]').getAttribute('aria-pressed'), 'true');
   t.click('[data-act=setLevel][data-lv=A1]');
   t.click('#tabs [data-v=home]');
@@ -469,6 +476,7 @@ test('keyboard focus stays in place when a page redraws', () => {
   const show = t.d.querySelector('.grades [data-act=flip]'); show.focus(); t.click(show);
   assert.ok(t.d.activeElement.classList.contains('reveal'), 'the meaning gets focus, so it is read out');
   t.click('#tabs [data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
   const b = t.d.querySelector('[data-act=goal][data-g="100"]'); b.focus(); t.click(b);
   assert.strictEqual(t.d.activeElement.dataset.g, '100');
   t.click('#tabs [data-v=home]');
@@ -595,6 +603,7 @@ test('icon shortcuts open the right place once', () => {
 test('daily reminder: the calendar link and file use the chosen time', async () => {
   const t = load();
   t.click('#tabs [data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
   const inp = t.d.getElementById('remTime');
   inp.value = '23:50';
   inp.dispatchEvent(new t.w.Event('change', { bubbles: true }));
@@ -643,4 +652,37 @@ test('choices never hold two words with the same meaning', () => {
       assert.strictEqual(new Set(m).size, 4, q.opts.join(' | '));
     }
   }
+});
+
+test('finding the level: all right leads to B1, unsure from the start leads to A1', () => {
+  const t = load();
+  t.click('[data-act=placeStart]');
+  let n = 0;
+  while (!t.app.V.finished) {
+    const q = t.app.V.qs[t.app.V.i];
+    t.click(t.d.querySelectorAll('.opt')[q.opts.indexOf(q.ans)]);
+    assert.ok(++n <= 12);
+  }
+  assert.strictEqual(n, 12);
+  assert.strictEqual(t.app.S.lv, 'B1');
+  assert.strictEqual(t.app.S.xp, 0);
+  t.click('[data-act=learnNext]');
+  assert.strictEqual(t.app.TOPICS.find(x => x.id === t.app.V.topic).lv, 'B1');
+  const u = load();
+  u.click('[data-act=placeStart]');
+  for (let i = 0; i < 4; i++) u.click('[data-act=placeAns][data-i="-1"]');
+  assert.ok(u.app.V.finished);
+  assert.strictEqual(u.app.S.lv, 'A1');
+});
+
+test('light or dark can be chosen and is applied before the page shows', () => {
+  const t = load();
+  t.click('#tabs [data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
+  t.click('[data-act=theme][data-s=dark]');
+  assert.strictEqual(t.d.documentElement.dataset.theme, 'dark');
+  t.click('[data-act=theme][data-s=""]');
+  assert.strictEqual(t.d.documentElement.dataset.theme, undefined);
+  assert.strictEqual(load({ saved: { theme: 'light' } }).d.documentElement.dataset.theme, 'light');
+  assert.strictEqual(load({ saved: { theme: 'pink' } }).d.documentElement.dataset.theme, undefined);
 });
