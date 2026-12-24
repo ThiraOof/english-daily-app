@@ -1714,3 +1714,33 @@ test('picture questions: every picture belongs to a course word, and no wrong ch
   assert.match(t.text(), /10\/10/);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('letters: tap to hear one, then write down what is spelled out', () => {
+  const t = load();
+  const L = t.w.eval('LETTERS');
+  assert.strictEqual(L.ABC.length, 26);
+  for (let k = 0; k < 200; k++) for (const it of L.round()) {
+    if (it.opts) { assert.strictEqual(new Set(it.opts).size, 4); assert.ok(it.opts.includes(it.ans)); }
+    if (it.k === 'name') assert.strictEqual(it.say.replace(/, /g, ''), it.ans.toUpperCase());
+    if (it.email) assert.match(it.ans, /^[a-z]+[._]?[a-z0-9]+@example\.com$/);
+  }
+  t.click('[data-act=tab][data-v=abc]');
+  assert.strictEqual(t.d.querySelectorAll('.abc > *').length, 26);
+  t.click('.abc [data-act=say]');
+  assert.strictEqual(t.said[t.said.length - 1], 'A.');
+  t.click('[data-act=abcStart]');
+  while (!t.app.V.finished) {
+    const it = t.app.V.items[t.app.V.i];
+    assert.strictEqual(t.said[t.said.length - 1], it.say);
+    if (it.opts) t.click(t.d.querySelectorAll('[data-act=numsAns]')[it.opts.indexOf(it.ans)]);
+    else {
+      t.d.getElementById('spell').value = ' ' + it.ans.toUpperCase();
+      t.d.querySelector('form').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+    }
+    assert.ok(t.d.querySelector('.fb.ok'), it.say);
+    t.click('[data-act=numsNext]');
+  }
+  assert.match(t.text(), /ฟังการสะกดถูก/);
+  assert.match(t.text(), /10\/10/);
+  assert.deepStrictEqual(t.errors, []);
+});

@@ -236,7 +236,7 @@ let shownDay=today();
 const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow','exam'].includes(V.view)&&!V.finished||V.view==='diary'&&!V.done&&!!V.text;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',sheets:'home',exam:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',abc:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',sheets:'home',exam:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -246,7 +246,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets,abc}[V.view]||home)();
 // A fault in one page must not leave an empty screen or cost anyone their progress.
 function draw(){
  try{return screen()}catch(e){
@@ -374,6 +374,7 @@ function homeModes(){
   ['ฟังและพูด',!!SR,'พูด','ฝึกพูด','พูดใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม','data-act="speakStart"'],
   ['ฟังและพูด',snd,'ใจ','ฟังจับใจความ',`ฟังบทสนทนาโดยไม่เห็นข้อความ แล้วตอบคำถาม ทำแล้ว ${Object.keys(S.hear||{}).length}/${DIALOGUES.length}`,'data-act="hearNext"'],
   ['ฟังและพูด',snd,'123','ฟังตัวเลข','ราคา เวลา วันที่ ปี เบอร์โทร และคู่ที่สับสน เช่น 13 กับ 30','data-act="numsStart"'],
+  ['ฟังและพูด',true,'A B','ตัวอักษรและการสะกด','ฟังชื่อตัวอักษร แล้วฝึกจดชื่อ รหัสจอง และอีเมลที่คนสะกดให้ฟัง',go('abc')],
   ['ฟังและพูด',snd,'r l','แยกเสียงที่คล้ายกัน',`${PAIRS.length} คู่เสียงที่คนไทยมักสับสน เช่น right กับ light`,go('plist')],
   ['ฟังและพูด',snd,'เน้น','เน้นเสียงพยางค์ไหน','ฟังคำ แล้วบอกว่าเสียงหนักอยู่ตรงไหน เช่น hoTEL','data-act="stressStart"'],
   ['ฟังและพูด',snd,'พิมพ์','ฟังแล้วพิมพ์','ฟังประโยค แล้วพิมพ์ตามที่ได้ยิน',quiz('dict')],
@@ -705,14 +706,14 @@ function plist(){
 }
 /* listening for numbers */
 function nums(){
- if(V.finished)return finish(`<h2>${V.pairs?'แยกเสียงถูก':'ฟังตัวเลขถูก'}</h2><div class="big">${V.score}/${V.items.length}</div><p>+${V.score*10} XP</p>`,[V.pairs?`<button class="cta" data-act="pairStart" data-p="${V.pairs}">ฟังอีกรอบ</button><button class="cta soft" data-act="tab" data-v="plist">เสียงอื่น</button>`:`<button class="cta" data-act="numsStart">ฟังอีกรอบ</button>`]);
+ if(V.finished)return finish(`<h2>${V.pairs?'แยกเสียงถูก':V.abc?'ฟังการสะกดถูก':'ฟังตัวเลขถูก'}</h2><div class="big">${V.score}/${V.items.length}</div><p>+${V.score*10} XP</p>`,[V.pairs?`<button class="cta" data-act="pairStart" data-p="${V.pairs}">ฟังอีกรอบ</button><button class="cta soft" data-act="tab" data-v="plist">เสียงอื่น</button>`:V.abc?`<button class="cta" data-act="abcStart">ฟังอีกรอบ</button><button class="cta soft" data-act="tab" data-v="abc">ดูตัวอักษร</button>`:`<button class="cta" data-act="numsStart">ฟังอีกรอบ</button>`]);
  const it=V.items[V.i],n=V.items.length;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
  <div class="q"><div class="label">${it.label}</div><div class="listen">${spkQ(it.say)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
  ${it.opts?`<div class="opts two">${it.opts.map((o,i)=>`<button class="opt ${V.answered?(o===it.ans?'right':o===V.pick?'wrong':''):''}" data-act="numsAns" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${o}</button>`).join('')}</div>`
- :`<form data-form="nums"><input class="inp" id="spell" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-label="${it.label}" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="numsSkip">ไม่รู้</button>'}</div></form>`}
- ${V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(numShow(it))}</b>${it.both?`<div class="pairs">${it.both.map(pairWord).join('')}</div>${V.ok?'':`<p>${esc(it.tip)}</p>`}`:`<p lang="en">${esc(it.say)}</p>`}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="numsNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
+ :`<form data-form="nums"><input class="inp" id="spell" ${V.abc?`inputmode="${it.email?'email':'text'}" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en"`:'inputmode="numeric"'} autocomplete="off" enterkeyhint="go" aria-label="${it.label}" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="numsSkip">ไม่รู้</button>'}</div></form>`}
+ ${V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(numShow(it))}</b>${it.both?`<div class="pairs">${it.both.map(pairWord).join('')}</div>${V.ok?'':`<p>${esc(it.tip)}</p>`}`:`<p lang="en">${esc(it.say)}</p>${it.tip&&!V.ok?`<p>${esc(it.tip)}</p>`:''}`}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="numsNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
 }
 const numShow=it=>it.k==='price'?(+it.ans).toLocaleString('en-US'):it.k==='phone'?it.ans.replace(/(...)(...)(....)/,'$1-$2-$3'):it.ans;
 function numCheck(ok){
@@ -1002,6 +1003,17 @@ function sheets(){
  <ul class="sheet">${s.rows.map(([f,when,ex,th,g])=>`<li><b>${esc(f)}</b><span>${esc(when)}</span><span class="gex"><span lang="en">${esc(ex)}</span> ${spk(ex)}</span><small>${esc(th)}</small><button class="keepw" data-act="gramOpen" data-g="${g}" aria-label="เปิดบทเรียน ${esc(GRAMMAR.find(x=>x.id===g).th)}">ดูบทเรียน</button></li>`).join('')}</ul></details>`).join('')}
  </div>`;
 }
+/* letter names */
+function abc(){
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">ตัวอักษรและการสะกด</h1><p class="note" style="font-size:15px;margin:4px 0 14px">ใช้ตอนบอกชื่อ อีเมล หรือรหัสจองทางโทรศัพท์${canSpeak()?' แตะตัวอักษรเพื่อฟัง':''}</p>
+ ${canSpeak()?'<div class="row" style="margin:0 0 14px"><button class="cta" data-act="abcStart">ฝึกฟังแล้วจด 10 ข้อ</button></div>':''}
+ <div class="abc">${LETTERS.ABC.map(([l,th])=>canSpeak()?`<button data-act="say" data-t="${l}." aria-label="ฟังเสียงตัว ${l} อ่านว่า ${esc(th)}"><b lang="en">${l}</b><small>${esc(th)}</small></button>`:`<div><b lang="en">${l}</b><small>${esc(th)}</small></div>`).join('')}</div>
+ <h2 style="font-size:22px;margin-top:22px">คู่ที่มักฟังสลับ</h2><ul class="sheet">${LETTERS.LIKE.map(([s,tip])=>`<li><b lang="en">${s.join(' ')}</b><span>${esc(tip)}</span></li>`).join('')}</ul>
+ <h2 style="font-size:22px;margin-top:22px">ประโยคที่ใช้ตอนสะกด</h2><ul class="sheet">${LETTERS.ASK.map(([en,th])=>`<li><span class="gex"><span lang="en">${esc(en)}</span> ${spk(en)}</span><small>${esc(th)}</small></li>`).join('')}</ul>
+ </div>`;
+}
 /* free writing */
 let diaryDraft={}; // unfinished text, kept while the app is open
 // A topic not written about yet, at the learner's level, otherwise the one written longest ago.
@@ -1238,6 +1250,7 @@ const A={
   let picks=shuffle(all);while(picks.length<10)picks=picks.concat(shuffle(all));
   const items=picks.slice(0,10).map(([g,[a,ta,b,tb]])=>{const say=Math.random()<.5?a:b;return{label:'ได้ยินคำไหน',say,ans:say,opts:shuffle([a,b]),both:[[a,ta],[b,tb]],tip:g.tip}});
   V={view:'nums',pairs:p,items,i:0,score:0};render();say(items[0].say)},
+ abcStart(){V={view:'nums',abc:true,items:LETTERS.round(),i:0,score:0};render();say(V.items[0].say)},
  numsStart(){V={view:'nums',items:NUMS.round(),i:0,score:0};render();say(V.items[0].say)},
  numsAns(el){V.pick=V.items[V.i].opts[+el.dataset.i];numCheck(V.pick===V.items[V.i].ans)},
  numsSkip(){V.typed='';numCheck(false)},
@@ -1448,6 +1461,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();
+ if(e.target.dataset.form==='nums'&&V.abc&&!V.answered){const f=s=>s.toLowerCase().replace(/\s/g,''),v=document.getElementById('spell').value;if(!v.trim())return;V.typed=v;numCheck(f(v)===f(V.items[V.i].ans));return}
  if(e.target.dataset.form==='nums'&&!V.answered){const v=document.getElementById('spell').value.replace(/\D/g,'');if(!v)return;V.typed=document.getElementById('spell').value;numCheck(v===V.items[V.i].ans);return}
  if(e.target.dataset.form==='spell'&&!V.answered){const v=document.getElementById('spell').value;if(!v.trim())return;V.typed=v;const q=V.qs[V.i],w=byId[q.id];answer(q.ty==='dict'||q.ty==='write'?tokScore(v,w.ex)>=0.8:norm(v)===norm(w.en))}
 });
@@ -1510,7 +1524,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases','sheets'].includes(go))V={view:go};
+  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases','sheets','abc'].includes(go))V={view:go};
  }
  render();
 }
