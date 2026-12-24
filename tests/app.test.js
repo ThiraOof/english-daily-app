@@ -1905,3 +1905,22 @@ test('turning a sentence into its negative or question: three different choices,
   assert.strictEqual(t.app.S.turn[q.id], 1);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('emails to copy: every one has Thai, copies whole, and its phrases can be practised', async () => {
+  const t = load();
+  const M = t.w.eval('MAILS'), Q = t.w.eval('MAILQ');
+  for (const m of M) for (const [en, th] of m.lines) { assert.match(en, /^[A-Z].*[.?!,]$/, en); assert.match(th, /[\u0E00-\u0E7F]/, en); }
+  for (const [id, s, o, th, why] of Q) { assert.strictEqual(s.split('___').length, 2, id); assert.strictEqual(new Set(o).size, 3, id); assert.match(th + why, /[\u0E00-\u0E7F]/); }
+  let copied = '';
+  Object.defineProperty(t.w.navigator, 'clipboard', { value: { writeText: async x => { copied = x; } }, configurable: true });
+  t.click('[data-act=tab][data-v=mails]');
+  assert.strictEqual(t.d.querySelectorAll('.pgrp').length, M.length);
+  t.click('[data-act=mailCopy]');
+  await new Promise(r => setTimeout(r, 20));
+  assert.ok(copied.startsWith('Subject: ' + M[0].sub) && copied.includes(M[0].lines[1][0]));
+  t.click('[data-act=mailStart]');
+  const q = t.app.V.items[0];
+  t.click(`[data-act=drillAns][data-i="${q.opts.indexOf(q.ans)}"]`);
+  assert.strictEqual(t.app.S.mailq[q.id], 1);
+  assert.deepStrictEqual(t.errors, []);
+});

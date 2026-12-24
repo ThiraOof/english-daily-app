@@ -68,7 +68,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
- for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['fam',FAMILIES],['stress',STRESS],['ends',ENDS],['opp',OPPS],['turn',TURNS],['phr',PHRASES.flatMap(g=>g.lines)]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
+ for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['fam',FAMILIES],['stress',STRESS],['ends',ENDS],['opp',OPPS],['turn',TURNS],['mailq',MAILQ],['phr',PHRASES.flatMap(g=>g.lines)]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('fav' in f)f.fav=Array.isArray(f.fav)?[...new Set(f.fav)].filter(en=>typeof en==='string'&&sentences().has(en)).slice(0,FAV_MAX):[];
  if('pat' in f){const m={};if(f.pat&&typeof f.pat==='object')for(const p of PATTERNS)if(+f.pat[p.id]>=0)m[p.id]=Math.min(p.lines.length,+f.pat[p.id]);f.pat=m}
@@ -264,7 +264,7 @@ let shownDay=today();
 const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow','exam'].includes(V.view)&&!V.finished||V.view==='diary'&&!V.done&&!!V.text;
 
 function setTabs(){
- const map={home:'home',favs:'home',abc:'home',pats:'home',pat:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',sheets:'home',exam:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',mails:'home',favs:'home',abc:'home',pats:'home',pat:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',sheets:'home',exam:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -274,7 +274,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets,abc,pats,pat,favs}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets,abc,pats,pat,favs,mails}[V.view]||home)();
 // A fault in one page must not leave an empty screen or cost anyone their progress.
 function draw(){
  try{return screen()}catch(e){
@@ -424,6 +424,7 @@ function homeModes(){
   ['เขียนและทดสอบ',true,'ABC','สะกดคำ','ดูความหมายไทย แล้วพิมพ์คำอังกฤษ',quiz('spell')],
   ['เขียนและทดสอบ',true,'เขียน','เขียนประโยค','ดูคำแปล แล้วพิมพ์ทั้งประโยคเป็นอังกฤษ',quiz('write')],
   ['เขียนและทดสอบ',true,'วันนี้','เขียนวันละนิด',`หัวข้อสั้นๆ พร้อมวลีช่วยเริ่ม แล้วเทียบกับตัวอย่าง${S.diary&&S.diary.length?` เขียนแล้ว ${S.diary.length} ครั้ง`:''}`,'data-act="diaryOpen"'],
+  ['เขียนและทดสอบ',true,'@','อีเมลตัวอย่าง',`${MAILS.length} แบบ เช่น ลางาน นัดประชุม สมัครงาน คัดลอกไปใช้ได้`,go('mails')],
   ['เขียนและทดสอบ',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
   ['เขียนและทดสอบ',true,'สอบ','สอบจบระดับ',`${EXAM_N} ข้อ คำศัพท์ ไวยากรณ์ ฟัง และอ่าน ของระดับ ${S.lv||'A1'}`,'data-act="examStart"'],
   ['เขียนและทดสอบ',true,'10','แบบทดสอบรวม','10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว','data-act="quizAll"']].filter(m=>m[1]);
@@ -722,7 +723,7 @@ const oppQ=([id,a,b,f])=>{
  for(const x of shuffle(pool.filter(x=>byId[x[1]].pos[0]===p)).concat(shuffle(pool)))if(wrong.length<3&&!wrong.includes(x[1]))wrong.push(x[1]);
  return {id,label:'คำไหนตรงข้ามกับคำนี้',en:a,prompt:byId[a].th,opts:shuffle([b,...wrong]),ans:b,full:a+', '+b,why:`${b} แปลว่า ${byId[b].th}`}};
 const turnQ=([id,s,th,o,why])=>({id,sent:1,label:id[0]==='n'?'ทำเป็นประโยคปฏิเสธ':'ทำเป็นประโยคคำถาม',en:s,prompt:th,opts:shuffle(o),ans:o[0],full:o[0],why});
-const AGAIN={turn:()=>[TURNS,turnQ],opp:()=>[OPPS,oppQ],mist:()=>[MISTAKES,mistQ],verb:()=>[VERBS,verbQ],vsent:()=>[VERB_SENTS,verbSentQ],combo:()=>[COMBOS,gapQ('คำไหนใช้คู่กัน')],mixup:()=>[MIXUPS,gapQ('คำไหนถูก')],fam:()=>[FAMILIES,gapQ('เลือกรูปที่ถูกของคำ')],gq:()=>[GRAMMAR.flatMap(allQs),gramQ]};
+const AGAIN={mailq:()=>[MAILQ,gapQ('เติมคำในอีเมล')],turn:()=>[TURNS,turnQ],opp:()=>[OPPS,oppQ],mist:()=>[MISTAKES,mistQ],verb:()=>[VERBS,verbQ],vsent:()=>[VERB_SENTS,verbSentQ],combo:()=>[COMBOS,gapQ('คำไหนใช้คู่กัน')],mixup:()=>[MIXUPS,gapQ('คำไหนถูก')],fam:()=>[FAMILIES,gapQ('เลือกรูปที่ถูกของคำ')],gq:()=>[GRAMMAR.flatMap(allQs),gramQ]};
 // Keeps a missed question until it is answered right; the oldest go first when there are too many.
 function slip(st,id,ok){
  if(!AGAIN[st])return;const k=st+'|'+id,m=S.slip=S.slip||{};delete m[k];
@@ -1054,6 +1055,18 @@ function sheets(){
  <ul class="sheet">${s.rows.map(([f,when,ex,th,g])=>`<li><b>${esc(f)}</b><span>${esc(when)}</span><span class="gex"><span lang="en">${esc(ex)}</span> ${spk(ex)}</span><small>${esc(th)}</small><button class="keepw" data-act="gramOpen" data-g="${g}" aria-label="เปิดบทเรียน ${esc(GRAMMAR.find(x=>x.id===g).th)}">ดูบทเรียน</button></li>`).join('')}</ul></details>`).join('')}
  </div>`;
 }
+/* emails to copy */
+function mails(){
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">อีเมลตัวอย่าง</h1><p class="note" style="font-size:15px;margin:4px 0 14px">แตะหัวข้อเพื่อเปิด คัดลอกแล้วเปลี่ยนชื่อ วันที่ และรายละเอียดเป็นของคุณ</p>
+ <div class="row" style="margin-bottom:6px"><button class="cta" data-act="mailStart">ฝึกเติมคำ 8 ข้อ</button></div>
+ ${MAILS.map(m=>`<details class="again pgrp"><summary><b>${esc(m.th)}</b> <span class="note" lang="en">${esc(m.en)}</span></summary>
+ <p style="margin:8px 0 0"><span class="note">หัวเรื่อง</span> <b lang="en">${esc(m.sub)}</b></p>
+ <ul class="wlist">${m.lines.map(([en,th])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span></li>`).join('')}</ul>
+ <div class="row" style="margin-top:12px"><button class="cta soft" data-act="mailCopy" data-m="${m.id}">คัดลอกอีเมลนี้</button></div></details>`).join('')}
+ </div>`;
+}
 /* kept sentences */
 const sentRow=([en,th])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span>${star(en)}</li>`;
 const favLines=()=>(S.fav||[]).map(en=>[en,sentences().get(en)]).filter(l=>l[1]);
@@ -1322,6 +1335,8 @@ const A={
   startDrill('ends',ENDS,([w,at,th])=>({id:w,hear:1,label:'ท้ายคำนี้ออกเสียงแบบไหน',prompt:th,en:w,opts:ed.includes(at)?ed:s,ans:at,full:w,
    why:{'/t/':'-ed ตามหลังเสียงไม่ก้อง จึงเป็น /t/','/d/':'-ed ตามหลังสระหรือเสียงก้อง จึงเป็น /d/','/ɪd/':'-ed ตามหลัง t หรือ d จึงเพิ่มเป็นอีกพยางค์ /ɪd/','/s/':'-s ตามหลังเสียงไม่ก้อง จึงเป็น /s/','/z/':'-s ตามหลังสระหรือเสียงก้อง จึงเป็น /z/','/ɪz/':'ตามหลังเสียง s z sh ch หรือ j จึงเพิ่มเป็นอีกพยางค์ /ɪz/'}[at]}),10,ENDS.length,'endsStart');say(V.items[0].en)},
  comboStart(){startDrill('combo',COMBOS,gapQ('คำไหนใช้คู่กัน'),8,COMBOS.length,'comboStart')},
+ mailStart(){startDrill('mailq',MAILQ,gapQ('เติมคำในอีเมล'),8,MAILQ.length,'mailStart')},
+ async mailCopy(el){const m=MAILS.find(x=>x.id===el.dataset.m);try{await navigator.clipboard.writeText('Subject: '+m.sub+'\n\n'+m.lines.map(l=>l[0]).join('\n'));toast('คัดลอกแล้ว อย่าลืมเปลี่ยนชื่อและวันที่')}catch(e){toast('คัดลอกไม่ได้ ลองกดค้างที่ข้อความแทน')}},
  turnStart(){startDrill('turn',TURNS,turnQ,8,TURNS.length,'turnStart')},
  oppStart(){startDrill('opp',OPPS,oppQ,10,OPPS.length,'oppStart')},
  famStart(){startDrill('fam',FAMILIES,gapQ('เลือกรูปที่ถูกของคำ'),8,FAMILIES.length,'famStart')},
@@ -1623,7 +1638,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases','sheets','abc','pats','favs'].includes(go))V={view:go};
+  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases','sheets','abc','pats','favs','mails'].includes(go))V={view:go};
  }
  render();
 }
