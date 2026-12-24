@@ -98,4 +98,16 @@ const IPA={
 "by the way":"baɪ ðə ˈweɪ","it depends":"ɪt dɪˈpendz","keep in touch":"kiːp ɪn ˈtʌtʃ","good luck":"ɡʊd ˈlʌk","no idea":"noʊ aɪˈdiːə",
 "how come":"haʊ ˈkʌm","see you later":"siː juː ˈleɪtər","piece of cake":"ˌpiːs əv ˈkeɪk","under the weather":"ˌʌndər ðə ˈweðər","call it a day":"ˌkɔːl ɪt ə ˈdeɪ",
 "in the same boat":"ɪn ðə ˌseɪm ˈboʊt","on the same page":"ɑːn ðə ˌseɪm ˈpeɪdʒ","break the ice":"ˌbreɪk ði ˈaɪs","once in a while":"ˌwʌns ɪn ə ˈwaɪl","keep an eye on":"ˌkiːp ən ˈaɪ ɑːn",
-"make up your mind":"ˌmeɪk ʌp jʊr ˈmaɪnd","out of the blue":"ˌaʊt əv ðə ˈbluː","get the hang of":"ˌɡet ðə ˈhæŋ əv","cost a fortune":"ˌkɔːst ə ˈfɔːrtʃən"};
+"make up your mind":"ˌmeɪk ʌp jʊr ˈmaɪnd","out of the blue":"ˌaʊt əv ðə ˈbluː","get the hang of":"ˌɡet ðə ˈhæŋ əv","cost a fortune":"ˌkɔːst ə ˈfɔːrtʃən",
+"important":"ɪmˈpɔːrtənt","different":"ˈdɪfrənt","dangerous":"ˈdeɪndʒərəs","safe":"seɪf","popular":"ˈpɑːpjələr",
+"famous":"ˈfeɪməs","strange":"streɪndʒ","possible":"ˈpɑːsəbəl","necessary":"ˈnesəseri","convenient":"kənˈviːniənt",
+"special":"ˈspeʃəl","useful":"ˈjuːsfəl","fix":"fɪks","repair":"rɪˈper","lend":"lend",
+"return":"rɪˈtɜːrn","deliver":"dɪˈlɪvər","sign":"saɪn","print":"prɪnt","charge":"tʃɑːrdʒ",
+"pack":"pæk","queue":"kjuː","form":"fɔːrm","cancel":"ˈkænsəl","however":"haʊˈevər",
+"therefore":"ˈðerfɔːr","although":"ɔːlˈðoʊ","unless":"ənˈles","while":"waɪl","besides":"bɪˈsaɪdz",
+"otherwise":"ˈʌðərwaɪz","in addition":"ɪn əˈdɪʃən","for example":"fɔːr ɪɡˈzæmpəl","as soon as":"æz ˈsuːn æz","so far":"soʊ ˈfɑːr",
+"in fact":"ɪn ˈfækt","reliable":"rɪˈlaɪəbəl","patient":"ˈpeɪʃənt","confident":"ˈkɑːnfɪdənt","creative":"kriˈeɪtɪv",
+"stubborn":"ˈstʌbərn","ambitious":"æmˈbɪʃəs","generous":"ˈdʒenərəs","selfish":"ˈselfɪʃ","curious":"ˈkjʊriəs",
+"independent":"ˌɪndɪˈpendənt","organized":"ˈɔːrɡənaɪzd","easygoing":"ˌiːziˈɡoʊɪŋ","apply for":"əˈplaɪ fɔːr","hire":"ˈhaɪər",
+"quit":"kwɪt","retire":"rɪˈtaɪər","promotion":"prəˈmoʊʃən","experience":"ɪkˈspɪriəns","career":"kəˈrɪr",
+"contract":"ˈkɑːntrækt","candidate":"ˈkændɪdət","employer":"ɪmˈplɔɪər","training":"ˈtreɪnɪŋ","overtime":"ˈoʊvərtaɪm"};
