@@ -135,11 +135,17 @@ function sayAll(lines){
  reading=true;
  if(AND){try{AND.speak(lines.map(l=>l[1]).join(' '),S.rate)}catch(e){}return}
  if(tts){try{tts.speak(lines.map(l=>({text:l[1],voice:l[0]==='A'?'airy':'rounded',language:'en'})))}catch(e){}return}
- if(hasSS){try{speechSynthesis.cancel();for(const l of lines)speechSynthesis.speak(utter(l[1],l[0]==='A'?1.15:0.9))}catch(e){}}
+ if(hasSS){try{speechSynthesis.cancel();const from=V;lines.forEach((l,i)=>{const u=utter(l[1],l[0]==='A'?1.15:0.9);u.onstart=()=>{if(V===from)followLine(i)};if(i===lines.length-1)u.onend=()=>followLine(-1);speechSynthesis.speak(u)})}catch(e){}}
+}
+// Marks the line being read, and keeps it on screen.
+function followLine(i){
+ for(const e of app.querySelectorAll('.now[data-line]'))e.classList.remove('now');
+ const el=i>=0&&app.querySelector(`[data-line="${i}"]`);if(!el)return;
+ el.classList.add('now');try{const r=el.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-90)el.scrollIntoView({block:'center'})}catch(e){}
 }
 // Stop whatever is being read aloud.
 function stopSay(){
- reading=false;
+ reading=false;followLine(-1);
  if(AND){try{AND.speak(' ',S.rate)}catch(e){}return}
  if(tts){try{if(tts.stop)tts.stop();else if(tts.cancel)tts.cancel()}catch(e){}return}
  if(hasSS){try{speechSynthesis.cancel()}catch(e){}}
@@ -457,7 +463,7 @@ function stats(){
  <div class="split"><b style="width:${ms/W.length*100}%;background:var(--ok)"></b><b style="width:${lr/W.length*100}%;background:var(--acc)"></b></div>
  <div class="legend"><span style="--c:var(--ok)">จำแม่นแล้ว ${ms}</span><span style="--c:var(--acc)">กำลังจำ ${lr}</span><span style="--c:var(--line)">ยังไม่เรียน ${nw}</span></div></div>
  ${progressExtras()}
- <div class="row"><button class="cta soft" data-act="tab" data-v="settings">ตั้งค่า สำรองข้อมูล และการเตือน</button></div>
+ <div class="row">${navigator.share&&!window.claude&&!AND&&S.xp?'<button class="cta soft" data-act="share">แชร์ความคืบหน้า</button>':''}<button class="cta soft" data-act="tab" data-v="settings">ตั้งค่า สำรองข้อมูล และการเตือน</button></div>
  </div>`;
 }
 /* settings: level, text, sound, goal, reminder, backup */
@@ -754,7 +760,7 @@ function dlist(){
  <ul class="wlist">${DIALOGUES.map(d=>{const b=S.dlg[d.id],n=bPos(d).length;return `<li><span class="lvb">${esc(d.lv)}</span><span class="w"><b lang="en">${esc(d.en)}</b><span>${esc(d.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="dlgOpen" data-d="${d.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(d.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
  </div>`;
 }
-function bubble(l,hideTh){return `<div class="bub ${l[0]==='A'?'ba':'bb'}" role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
+function bubble(l,hideTh,i){return `<div class="bub ${l[0]==='A'?'ba':'bb'}"${i===undefined?'':` data-line="${i}"`} role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
 function dlg(){
  const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);
  const head=`<div class="head"><button class="back" data-act="tab" data-v="dlist">กลับ</button>${V.mode!=='read'&&!V.finished?`<div class="prog bar"><b style="width:${V.i/pos.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${pos.length}</span>`:''}</div>`;
@@ -763,7 +769,7 @@ function dlg(){
  if(V.mode==='read')return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
  <div class="row" style="margin-bottom:14px"><button class="cta soft" data-act="dlgPlay">ฟังทั้งบท</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button></div>
- <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map(l=>bubble(l)).join('')}</div></div>`;
+ <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map((l,i)=>bubble(l,false,i)).join('')}</div></div>`;
  const at=pos[V.i],ans=d.lines[at][1];
  return `<div class="panel">${head}
  <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.slice(0,at).map(l=>bubble(l)).join('')}
@@ -796,7 +802,7 @@ const curR=()=>READINGS.find(x=>x.id===V.r);
 function rlist(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
- <h1 style="font-size:34px">อ่านเรื่องสั้น</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านเรื่อง แตะคำที่ขีดเส้นใต้เพื่อดูความหมาย แล้วตอบคำถาม 3 ข้อ ตอบถูกข้อละ 10 XP</p>
+ <h1 style="font-size:34px">อ่านเรื่องสั้น</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านเรื่อง แตะคำที่ขีดเส้นใต้เพื่อดูความหมาย แตะประโยคเพื่อฟังเสียง แล้วตอบคำถาม 3 ข้อ ตอบถูกข้อละ 10 XP</p>
  <ul class="wlist">${READINGS.map(r=>{const b=S.read[r.id],n=r.qs.length;return `<li><span class="lvb">${esc(r.lv)}</span><span class="w"><b lang="en">${esc(r.en)}</b><span>${esc(r.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="readOpen" data-r="${r.id}" aria-label="${b===undefined?'อ่าน':'อ่านอีกครั้ง'} ${esc(r.th)}">${b===undefined?'อ่าน':'อ่านอีกครั้ง'}</button></li>`}).join('')}</ul>
  </div>`;
 }
@@ -808,7 +814,7 @@ function story(r){
   const i=en.indexOf(w),open=V.open&&V.open[w];
   return line(en.slice(0,i))+`<button class="gw" data-act="gloss" data-w="${esc(w)}" aria-expanded="${!!open}">${esc(w)}</button>${open?`<span class="gth" lang="th">${esc(r.words[w])}</span>`:''}`+line(en.slice(i+w.length));
  };
- return `<div class="story${V.th?' two':''}" lang="en">${r.lines.map(([en,th])=>`<p>${line(en)}${V.th?`<em lang="th">${esc(th)}</em>`:''}</p>`).join(' ')}</div>`;
+ return `<div class="story${V.th?' two':''}" lang="en">${r.lines.map(([en,th],i)=>`<p data-line="${i}" data-act="line" data-t="${esc(en)}">${line(en)}${V.th?`<em lang="th">${esc(th)}</em>`:''}</p>`).join(' ')}</div>`;
 }
 function read(){
  const r=curR(),n=r.qs.length;
@@ -953,6 +959,7 @@ const A={
  dlgAns(el){const d=DIALOGUES.find(x=>x.id===V.d),at=bPos(d)[V.i],ans=d.lines[at][1];V.pick=V.order[+el.dataset.i];const ok=V.pick===ans;if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ใช่');say(ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
  dlgNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;V.pick=null;if(V.i>=pos.length){V.finished=true;S.dlg[d.id]=Math.max(S.dlg[d.id]||0,V.score);mark('t');persist()}else V.order=dlgOrder(d,pos[V.i]);render()},
  readOpen(el){leave();V={view:'read',r:el.dataset.r,i:-1,score:0,open:{}};render()},
+ line(el){if(canSpeak()){say(el.dataset.t);followLine(+el.dataset.line)}},
  gloss(el){const w=el.dataset.w,d=el.closest('details');V.open[w]=!V.open[w];rerender();if(d)app.querySelector('details.again').open=true;if(V.open[w])say(w)},
  readTh(){V.th=!V.th;rerender()},
  readPlay(){sayAll(curR().lines.map(l=>['B',l[0]]))},
@@ -960,6 +967,7 @@ const A={
  readAns(el){const q=curR().qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  readNext(){const r=curR();V.i++;V.pick=null;if(V.i>=r.qs.length){V.finished=true;S.read[r.id]=Math.max(S.read[r.id]||0,V.score);mark('t');persist()}else V.order=shuffle(r.qs[V.i][1]);render()},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
+ share(){navigator.share({title:'ฝึกอังกฤษทุกวัน',text:`ฝึกภาษาอังกฤษต่อเนื่อง ${streak()} วัน เรียนไปแล้ว ${learnedCount()} คำ`,url:SITE}).catch(()=>{})},
  remindFile(){saveFile('english-daily-reminder.ics',remindFile(),'text/calendar')},
  backup(){saveFile('english-daily-backup-'+dayKey(today())+'.json',JSON.stringify(S),'application/json');V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
  async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},

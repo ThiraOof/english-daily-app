@@ -247,3 +247,7 @@ h2+.grp{margin-top:-4px}
 /* Number hints are for keyboards; on a touch screen they only get in the way. */
 @media(hover:none) and (pointer:coarse){.opt kbd{display:none}}
 @media(max-width:760px){:root[data-size="1"] .tabs button{font-size:13px}:root[data-size="2"] .tabs button{font-size:12px;padding:6px 2px}}
+.story p{border-radius:8px;cursor:pointer}
+:root:not(.can-speak) .story p{cursor:auto}
+.story p.now{background:light-dark(#ffe6d2,#4a2a10);box-shadow:0 0 0 4px light-dark(#ffe6d2,#4a2a10)}
+.bub.now{outline:3px solid var(--acc);outline-offset:1px}

@@ -337,7 +337,7 @@ const RAW=[
 ['jobs','teacher','n.','ครู','My teacher is very patient.','ครูของฉันใจเย็นมาก'],
 ['jobs','student','n.','นักเรียน, นักศึกษา','There are thirty students in the class.','ในห้องมีนักเรียนสามสิบคน'],
 ['jobs','nurse','n.','พยาบาล','The nurse took my temperature.','พยาบาลวัดไข้ให้ฉัน'],
-['jobs','driver','n.','คนขับรถ','The bus driver said good morning.','คนขับรถเมล์ทักทายตอนเช้า'],
+['jobs','driver','n.','คนขับรถ','The bus driver said good morning.','คนขับรถเมล์ทักว่าสวัสดีตอนเช้า'],
 ['jobs','farmer','n.','ชาวนา, เกษตรกร','My uncle is a rice farmer.','ลุงของฉันเป็นชาวนา'],
 ['jobs','engineer','n.','วิศวกร','She wants to be an engineer.','เธออยากเป็นวิศวกร'],
 ['jobs','police officer','วลี','ตำรวจ','Ask a police officer for help.','ขอความช่วยเหลือจากตำรวจ'],

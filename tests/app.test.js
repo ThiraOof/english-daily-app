@@ -854,3 +854,24 @@ test('word list can be filtered by how well words are known', () => {
   t.click('[data-act=wordFilter][data-s=""]');
   assert.strictEqual(t.d.querySelectorAll('#wlist li').length, t.app.W.length);
 });
+
+test('the sentence being read aloud is marked, and tapping a sentence reads it', () => {
+  const t = load();
+  const us = [];
+  t.w.speechSynthesis.speak = u => us.push(u);
+  t.click('[data-act=tab][data-v=rlist]');
+  t.click('[data-act=readOpen][data-r=trip]');
+  t.click('[data-act=readPlay]');
+  assert.strictEqual(us.length, 7);
+  us[2].onstart();
+  assert.strictEqual(t.d.querySelector('.story .now').dataset.line, '2');
+  t.click('[data-act=stopSay]');
+  assert.strictEqual(t.d.querySelector('.story .now'), null);
+  t.click(t.d.querySelector('.story p[data-line="1"]'));
+  assert.strictEqual(us[7].text, 'The train was delayed, so they arrived at noon.');
+  t.click(t.d.querySelector('.story p[data-line="1"] .gw'));
+  assert.strictEqual(us[8].text, 'delayed', 'a word inside reads only the word');
+  t.click('#tabs [data-v=home]');
+  us[3].onstart();
+  assert.deepStrictEqual(t.errors, []);
+});
