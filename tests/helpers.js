@@ -4,7 +4,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const WEB = path.join(__dirname, '..', 'web');
 
-function load({ saved, speech, query = '', now } = {}) {
+function load({ saved, speech, query = '', now, unread } = {}) {
   let html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
   html = html.replace(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g, (m, f) =>
     '<script>' + fs.readFileSync(path.join(WEB, f), 'utf8') + '</script>');
@@ -32,6 +32,7 @@ function load({ saved, speech, query = '', now } = {}) {
           this.abort = () => {};
         };
       }
+      if (unread) w.localStorage.setItem('eng-app-v1-unread', unread);
       if (saved !== undefined) w.localStorage.setItem('eng-app-v1', typeof saved === 'string' ? saved : JSON.stringify(saved));
     },
   });

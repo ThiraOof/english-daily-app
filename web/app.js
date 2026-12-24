@@ -47,6 +47,9 @@ const fresh=()=>({xp:0,goal:50,rate:0.9,days:{},words:{},gram:{},dlg:{},read:{},
 
 // Cards in one lesson: 10 unless the learner picks a shorter or longer one.
 const SETS=[5,10,15],setSize=()=>S.set||10;
+// A star keeps a sentence for later practice. Only sentences of the app can be kept, so the Thai is looked up, not stored.
+const FAV_MAX=300;let sentMap=null;
+function sentences(){if(!sentMap)sentMap=new Map([...READINGS.flatMap(r=>r.lines),...RAW.filter(r=>r[4]).map(r=>[r[4],r[5]]),...DIALOGUES.flatMap(d=>d.lines.map(l=>[l[1],l[2]])),...PATTERNS.flatMap(p=>p.lines),...PHRASES.flatMap(g=>g.lines)]);return sentMap}
 let S=fresh();
 // Accept saved progress only in the shape this app writes, so a bad file or old copy can't break it.
 function clean(o){
@@ -75,7 +78,15 @@ function clean(o){
 }
 // What the learner wrote, newest first: one text a day and topic, the last hundred.
 function cleanDiary(a){return Array.isArray(a)?a.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&DIARY.some(p=>p.id===x.p)&&typeof x.t==='string'&&x.t.trim()).slice(0,100).map(x=>({d:x.d,p:x.p,t:x.t.slice(0,1000)})):[]}
-try{const l=clean(JSON.parse(localStorage.getItem(KEY)||'null'));if(l)S=l}catch(e){}
+// Progress this version cannot read is set aside, never lost: a later version tries it again and takes it back if it holds more.
+const UNREAD=KEY+'-unread';
+function readSaved(){
+ let raw=null,l=null;
+ try{raw=localStorage.getItem(KEY);l=clean(JSON.parse(raw||'null'))}catch(e){if(raw)try{localStorage.setItem(UNREAD,raw)}catch(x){}}
+ try{const o=clean(JSON.parse(localStorage.getItem(UNREAD)||'null'));if(o){if(!l||o.xp>l.xp)l=o;localStorage.removeItem(UNREAD)}}catch(e){}
+ return l;
+}
+S=readSaved()||S;
 syncMine();
 
 /* ---------- saving ---------- */
@@ -185,9 +196,7 @@ function stopSay(){
 const spk=(text,cls='spk')=>`<button class="${cls}" data-act="say" data-t="${esc(text)}" aria-label="ฟังเสียง ${esc(text)}">${SPK}</button>`;
 
 // The same button for listening questions: its name must not give the answer away.
-// A star keeps a sentence for later practice. Only sentences of the app can be kept, so the Thai is looked up, not stored.
-const FAV_MAX=300;let sentMap=null;
-function sentences(){if(!sentMap)sentMap=new Map([...READINGS.flatMap(r=>r.lines),...RAW.filter(r=>r[4]).map(r=>[r[4],r[5]]),...DIALOGUES.flatMap(d=>d.lines.map(l=>[l[1],l[2]])),...PATTERNS.flatMap(p=>p.lines),...PHRASES.flatMap(g=>g.lines)]);return sentMap}
+// The star button itself: S.fav holds the English of every kept sentence.
 const isFav=en=>!!S.fav&&S.fav.includes(en);
 const star=en=>`<button class="star" data-act="fav" data-t="${esc(en)}" aria-pressed="${isFav(en)}" aria-label="เก็บประโยค ${esc(en)}"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></svg></button>`;
 const spkQ=text=>`<button class="spk" data-act="say" data-t="${esc(text)}" aria-label="ฟังเสียงอีกครั้ง">${SPK}</button>`;

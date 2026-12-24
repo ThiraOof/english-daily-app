@@ -1841,3 +1841,15 @@ test('a star keeps a sentence, survives a reload, and the kept ones can be pract
   assert.deepStrictEqual([...u.app.S.fav], []);
   assert.deepStrictEqual(t.errors.concat(u.errors), []);
 });
+
+test('progress that cannot be read is set aside, and taken back once it can be', () => {
+  const t = load({ saved: '{"xp":500,' });
+  assert.strictEqual(t.app.S.xp, 0);
+  assert.strictEqual(t.w.localStorage.getItem('eng-app-v1-unread'), '{"xp":500,');
+  const u = load({ saved: { xp: 20 }, unread: JSON.stringify({ xp: 500, words: { hello: { box: 2, due: 1, r: 2, x: 0 } } }) });
+  assert.strictEqual(u.app.S.xp, 500);
+  assert.strictEqual(u.app.S.words.hello.box, 2);
+  assert.strictEqual(u.w.localStorage.getItem('eng-app-v1-unread'), null);
+  const v = load({ saved: { xp: 900 }, unread: JSON.stringify({ xp: 500 }) });
+  assert.strictEqual(v.app.S.xp, 900);
+});
