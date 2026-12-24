@@ -1415,3 +1415,24 @@ test('more sentences with a word: on a turned card and in the word list', () => 
   assert.ok(t.d.querySelector('.moreex'));
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('ready-to-use sentences: practice, then say after, and back to the same situation', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=phrases]');
+  t.click('[data-act=phrStart][data-p=hotel]');
+  while (!t.app.V.finished) {
+    t.click([...t.d.querySelectorAll('[data-act=drillAns]')][t.app.V.items[t.app.V.i].opts.indexOf(t.app.V.items[t.app.V.i].ans)]);
+    t.click('#nextBtn');
+  }
+  assert.strictEqual(Object.keys(t.app.S.phr).length, 8);
+  t.click('[data-act=phrStart]');
+  assert.strictEqual(t.app.V.items.length, 8, 'another round of the same situation');
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=tab][data-v=phrases]');
+  assert.match(t.d.querySelector('[data-p=hotel] summary').textContent, /8\/10/);
+  t.click('[data-act=phrShadow][data-p=hotel]');
+  assert.strictEqual(t.app.V.lines.length, 10);
+  t.click('[data-act=shadowBack]');
+  assert.ok(t.d.querySelector('.pgrp[data-p=hotel]').open);
+  assert.deepStrictEqual(t.errors, []);
+});

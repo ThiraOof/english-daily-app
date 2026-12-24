@@ -212,3 +212,13 @@ test('verbs in sentences: one gap, and the right form belongs to that verb', () 
     assert.match(th, THAI); assert.match(why, THAI);
   }
 });
+
+test('ready-to-use sentences: ten or more a situation, English and Thai, none twice', () => {
+  const { w } = load();
+  const seen = new Set(), ids = new Set();
+  for (const g of w.eval('PHRASES')) {
+    assert.ok(!ids.has(g.id)); ids.add(g.id);
+    assert.ok(g.lines.length >= 10, g.id);
+    for (const [en, th] of g.lines) { assert.match(en, /^[A-Z].*[.?!]$/, en); assert.match(th, THAI, en); assert.ok(!seen.has(en), en); seen.add(en); }
+  }
+});

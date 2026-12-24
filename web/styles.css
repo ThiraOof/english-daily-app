@@ -281,3 +281,4 @@ mark.miss{background:none;color:var(--bad);font-weight:600;text-decoration:under
 .moreex p{margin:6px 0 0}
 .wlist .w .moreex span{display:inline;font-size:15px;color:inherit}
 .moreex em{display:block;font-style:normal;font-size:13px;color:var(--mute)}
+.again .wlist li{background:var(--card)}
