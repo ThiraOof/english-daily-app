@@ -944,7 +944,7 @@ function dlist(){
  ${byLevel(DIALOGUES,d=>{const b=S.dlg[d.id],n=bPos(d).length;return `<li><span class="lvb">${esc(d.lv)}</span><span class="w"><b lang="en">${esc(d.en)}</b><span>${esc(d.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="dlgOpen" data-d="${d.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(d.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`},x=>S.dlg[x.id]!==undefined)}
  </div>`;
 }
-function bubble(l,hideTh,i){return `<div class="bub ${l[0]==='A'?'ba':'bb'}"${i===undefined?'':` data-line="${i}"`} role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
+function bubble(l,hideTh,i){return `<div class="bub ${l[0]==='A'?'ba':'bb'}"${i===undefined?'':` data-line="${i}"`} role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${V.peek?tapWords(l[1]):esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
 function dlg(){
  const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);
  const head=`<div class="head"><button class="back" data-act="tab" data-v="dlist">กลับ</button>${V.mode!=='read'&&!V.finished?`<div class="prog bar"><b style="width:${V.i/pos.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${pos.length}</span>`:''}</div>`;
@@ -952,8 +952,8 @@ function dlg(){
  if(V.mode==='role')return role(d,pos,head);
  if(V.mode==='read')return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
- <div class="row" style="margin-bottom:14px"><button class="cta soft spkonly" data-act="dlgPlay">ฟังทั้งบท</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="cta soft spkonly" data-act="shadow">พูดตามทีละประโยค</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button></div>
- <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map((l,i)=>bubble(l,false,i)).join('')}</div></div>`;
+ <div class="row" style="margin-bottom:14px"><button class="cta soft spkonly" data-act="dlgPlay">ฟังทั้งบท</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="cta soft spkonly" data-act="shadow">พูดตามทีละประโยค</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button><button class="back" data-act="peekOn" aria-pressed="${!!V.peek}">แตะแปลทีละคำ</button></div>
+ <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map((l,i)=>bubble(l,false,i)).join('')}</div>${peekBox()}</div>`;
  const at=pos[V.i],ans=d.lines[at][1];
  return `<div class="panel">${head}
  <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.slice(0,at).map(l=>bubble(l)).join('')}
@@ -1027,6 +1027,7 @@ function meaning(t){
  for(const x of[k,b]){const w=formMap.get(x);if(w&&w.en.toLowerCase()===x)return{en:w.en,th:w.th};if(LITTLE.hasOwnProperty(x))return{en:x==='i'||x.startsWith("i'")?x[0].toUpperCase()+x.slice(1):x,th:LITTLE[x]};if(w)return{en:w.en,th:w.th}}
  return /^[A-Z]/.test(t)?{en:t,th:'ชื่อคนหรือสถานที่'}:null;
 }
+const peekBox=()=>V.peek?'<div id="peek" class="peek" role="status"><span class="note">แตะคำภาษาอังกฤษคำไหนก็ได้ เพื่อดูความหมาย</span></div>':'';
 const tapWords=en=>en.split(/([A-Za-z\u00c0-\u00ff][A-Za-z\u00c0-\u00ff'\u2019-]*)/).map((x,i)=>i%2?`<span class="tw" data-act="peek" data-w="${esc(x)}">${esc(x)}</span>`:esc(x)).join('');
 // The story text. Phrases from the word list become buttons that show their meaning.
 function story(r){
@@ -1047,7 +1048,7 @@ function read(){
  <h1 style="font-size:30px" lang="en">${esc(r.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(r.th)} · ระดับ ${esc(r.lv)}</p>
  <div class="row" style="margin-bottom:14px">${V.hide?'':`<button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button>`}${V.hide?'':`<button class="back" data-act="peekOn" aria-pressed="${!!V.peek}">แตะแปลทีละคำ</button>`}<button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="back spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button><button class="back spkonly" data-act="shadow">พูดตามทีละประโยค</button></div>
  <div class="q">${V.hide?'<p style="font-size:17px;margin:0">ซ่อนเรื่องไว้แล้ว ฟังให้จบสักหนึ่งหรือสองรอบ แล้วลองตอบคำถามโดยไม่เปิดเรื่องดู</p>':story(r)}</div>
- ${V.peek&&!V.hide?'<div id="peek" class="peek" role="status"><span class="note">แตะคำไหนก็ได้ในเรื่อง เพื่อดูความหมาย</span></div>':''}
+ ${V.hide?'':peekBox()}
  <div class="row" style="margin-top:16px"><button class="cta" data-act="readStart">ตอบคำถาม</button></div></div>`;
  const [q,,ans,why]=r.qs[V.i];
  return `<div class="panel">${head}
@@ -1226,7 +1227,7 @@ const A={
  earPlay(){const p=atRisk().concat(shuffle(W.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,20);sayAll(p.flatMap(w=>[['A',w.en+'.'],['B',w.ex]]).filter(l=>l[1]))},
  stopSay(){stopSay()},
  dlgPlay(){sayAll(DIALOGUES.find(x=>x.id===V.d).lines)},
- dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.order=dlgOrder(d,bPos(d)[0]);render()},
+ dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.peek=false;V.order=dlgOrder(d,bPos(d)[0]);render()},
  roleStart(){leave();V={view:'dlg',d:V.d,mode:'role',i:-1,score:0};A.roleNext()},
  roleNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;Object.assign(V,{state:'idle',tries:0,heard:'',err:'',ok:false,show:false});
   if(V.i>=pos.length){V.finished=true;mark('t');persist()}render();

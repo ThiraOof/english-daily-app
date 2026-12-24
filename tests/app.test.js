@@ -1469,3 +1469,14 @@ test('stories: any word can be tapped for its meaning, and nearly all are known'
   assert.ok(known / all > 0.98, known + ' of ' + all);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('conversations: words can be tapped while reading, not while answering', () => {
+  const t = load();
+  t.app.A.dlgOpen({ dataset: { d: 'cafe' } });
+  t.click('[data-act=peekOn]');
+  t.click('.tw');
+  assert.match(t.d.getElementById('peek').textContent, /[\u0E00-\u0E7F]/);
+  t.click('[data-act=dlgStart]');
+  assert.strictEqual(t.d.querySelector('.tw'), null);
+  assert.deepStrictEqual(t.errors, []);
+});
