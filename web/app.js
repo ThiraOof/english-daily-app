@@ -32,7 +32,8 @@ function parseMine(text){
  }
  return{add,bad,dup};
 }
-const INT=[0,1,2,4,7,15];
+// Days until the next review for each step a word has climbed.
+const INT=[0,1,2,4,7,15,30,60],TOP=INT.length-1;
 const KEY='eng-app-v1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -48,7 +49,7 @@ function clean(o){
  f.xp=Math.max(0,+o.xp||0);f.goal=[30,50,100,150].includes(+o.goal)?+o.goal:50;f.updated=+o.updated||0;f.rate=[0.7,0.9,1].includes(+o.rate)?+o.rate:0.9;
  if(o.mine)f.mine=cleanMine(o.mine);
  if(o.days&&typeof o.days==='object')for(const[k,v]of Object.entries(o.days))if(/^\d{4}-\d\d-\d\d$/.test(k)&&+v>0)f.days[k]=+v;
- if(o.words&&typeof o.words==='object')for(const[k,v]of Object.entries(o.words))if((k.startsWith('my:')?f.mine&&f.mine.some(m=>mineId(m.en)===k):byId[k])&&v&&typeof v==='object')f.words[k]={box:Math.min(5,Math.max(0,v.box|0)),due:v.due|0,r:v.r|0,x:v.x|0};
+ if(o.words&&typeof o.words==='object')for(const[k,v]of Object.entries(o.words))if((k.startsWith('my:')?f.mine&&f.mine.some(m=>mineId(m.en)===k):byId[k])&&v&&typeof v==='object')f.words[k]={box:Math.min(TOP,Math.max(0,v.box|0)),due:v.due|0,r:v.r|0,x:v.x|0};
  if(o.gram&&typeof o.gram==='object')for(const[k,v]of Object.entries(o.gram))if(GRAMMAR.some(g=>g.id===k)&&+v>=0&&+v<=4)f.gram[k]=+v;
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
@@ -128,6 +129,9 @@ function stopSay(){
 }
 const spk=(text,cls='spk')=>`<button class="${cls}" data-act="say" data-t="${esc(text)}" aria-label="ฟังเสียง ${esc(text)}">${SPK}</button>`;
 
+// The same button for listening questions: its name must not give the answer away.
+const spkQ=text=>`<button class="spk" data-act="say" data-t="${esc(text)}" aria-label="ฟังเสียงอีกครั้ง">${SPK}</button>`;
+
 /* ---------- progress logic ---------- */
 const ws=id=>S.words[id];
 const seen=id=>!!S.words[id];
@@ -147,7 +151,7 @@ function grade(id,q){
  else if(q===1){s.box=Math.max(1,s.box);s.due=Math.min(ready?Infinity:s.due,today()+1);s.r++}
  // A word moves up only when its review day has come. Getting it right again the same day is good
  // practice, but it does not show the word will be remembered next week.
- else{if(ready){s.box=Math.min(5,s.box+1);s.due=today()+INT[s.box]}s.r++}
+ else{if(ready){s.box=Math.min(TOP,s.box+1);s.due=today()+INT[s.box]}s.r++}
  S.words[id]=s;
 }
 function addXP(n){
@@ -295,14 +299,23 @@ function topic(){
  </div>`;
 }
 
+// How many reviews come on each of the next seven days, so nobody is surprised by a big day.
+function ahead(){
+ if(!learnedCount())return '';
+ const t=today(),dn=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'],c=Array(7).fill(0);
+ for(const w of W)if(seen(w.id)){const d=S.words[w.id].due-t;if(d<7)c[Math.max(0,d)]++}
+ const max=Math.max(...c,1);
+ return `<div class="box" style="margin-top:18px"><b>คำที่จะถึงกำหนดใน 7 วัน</b><div class="days ahead" role="img" aria-label="${c.map((n,i)=>`${i?dn[new Date((t+i)*864e5).getUTCDay()]:'วันนี้'} ${n} คำ`).join(' ')}">${c.map((n,i)=>`<div class="${i?'':'today'}"><span>${n||''}</span><i style="height:${n/max*100}%"></i><span>${i?dn[new Date((t+i)*864e5).getUTCDay()]:'วันนี้'}</span></div>`).join('')}</div></div>`;
+}
 function review(){
  const d=due();
  return `<div class="panel">
  <h1 style="font-size:34px">ทบทวนคำศัพท์</h1>
- <p class="note" style="font-size:15px">คำที่ตอบถูกบ่อยจะเว้นระยะทบทวนนานขึ้น (1, 2, 4, 7 และ 15 วัน) คำที่ลืมจะกลับมาให้ทบทวนเร็วขึ้น</p>
+ <p class="note" style="font-size:15px">คำที่ตอบถูกบ่อยจะเว้นระยะทบทวนนานขึ้น (1, 2, 4, 7, 15, 30 และ 60 วัน) คำที่ลืมจะกลับมาให้ทบทวนเร็วขึ้น</p>
  ${d.length?`<div class="row" style="margin:14px 0"><button class="cta" data-act="startReview">ทบทวนด้วยบัตรคำ (${d.length})</button><button class="cta soft" data-act="quizReview">ทำแบบทดสอบจากคำเหล่านี้</button></div>
  <ul class="wlist">${d.map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span></li>`).join('')}</ul>`
  :`<div class="box" style="margin-top:14px"><b>วันนี้ไม่มีคำที่ต้องทบทวน</b><p class="note" style="font-size:15px;margin:6px 0 12px">${learnedCount()?'คำถัดไปที่ถึงกำหนด: '+nextDueText():'เริ่มเรียนคำใหม่ก่อน แล้วคำเหล่านั้นจะมาอยู่ที่นี่'}</p><button class="cta" data-act="tab" data-v="home">ไปเรียนคำใหม่</button></div>`}
+ ${ahead()}
  ${(()=>{const wk=weak();return wk.length?`<h2 style="margin-top:28px">คำที่ตอบผิดบ่อย</h2><p class="note" style="font-size:15px;margin:-6px 0 10px">ฝึกคำเหล่านี้ซ้ำอีกหน่อย จะจำได้แม่นขึ้น</p><div class="row"><button class="cta soft" data-act="weakFlash">ทบทวนด้วยบัตรคำ (${Math.min(wk.length,10)})</button><button class="cta soft" data-act="weakQuiz">ทำแบบทดสอบ</button></div>
  <ul class="wlist">${wk.slice(0,10).map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span><span class="lv">ผิด ${S.words[w.id].x} ครั้ง</span></li>`).join('')}</ul>`:''})()}
  </div>`;
@@ -456,7 +469,7 @@ function nums(){
  const it=V.items[V.i],n=V.items.length;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
- <div class="q"><div class="label">${it.label}</div><div class="listen">${spk(it.say)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
+ <div class="q"><div class="label">${it.label}</div><div class="listen">${spkQ(it.say)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
  ${it.opts?`<div class="opts two">${it.opts.map((o,i)=>`<button class="opt ${V.answered?(o===it.ans?'right':o===V.pick?'wrong':''):''}" data-act="numsAns" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${o}</button>`).join('')}</div>`
  :`<form data-form="nums"><input class="inp" id="spell" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-label="${it.label}" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="numsSkip">ไม่รู้</button>'}</div></form>`}
  ${V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(numShow(it))}</b><p lang="en">${esc(it.say)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="numsNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
@@ -531,7 +544,7 @@ function startQuiz(pool,type,label){
  if(type==='dict')pool=pool.filter(w=>w.ex);
  if(!pool.length)pool=W.filter(w=>w.t==='basic');
  // Words that are due, new or often missed come up more often.
- const weight=w=>{const s=S.words[w.id];if(!s)return 3;return 1+(5-s.box)+(s.due<=today()?4:0)+Math.min(s.x,4)};
+ const weight=w=>{const s=S.words[w.id];if(!s)return 3;return 1+Math.max(0,5-s.box)+(s.due<=today()?4:0)+Math.min(s.x,4)};
  const bag=pool.map(w=>({w,k:Math.random()**(1/weight(w))})).sort((a,b)=>b.k-a.k).map(x=>x.w);
  let picks=bag.slice();while(picks.length<10&&pool.length)picks=picks.concat(shuffle(pool));picks=picks.slice(0,10);
  const types=['en2th','th2en','spell'].concat(canSpeak()?['listen']:[]);
@@ -546,8 +559,8 @@ function quiz(){
  let body='';
  if(q.ty==='en2th')body=`<div class="label">คำนี้แปลว่าอะไร</div><div class="row" style="justify-content:space-between"><div class="en">${esc(w.en)}</div>${spk(w.en)}</div>`;
  if(q.ty==='th2en')body=`<div class="label">คำภาษาอังกฤษของคำนี้คือ</div><div class="thq">${esc(w.th)}</div>`;
- if(q.ty==='listen')body=`<div class="label">ฟังแล้วเลือกคำที่ได้ยิน</div><div class="listen">${spk(w.en)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>`;
- if(q.ty==='dict')body=`<div class="label">ฟังประโยคแล้วพิมพ์ให้ครบ</div><div class="listen">${spk(w.ex)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
+ if(q.ty==='listen')body=`<div class="label">ฟังแล้วเลือกคำที่ได้ยิน</div><div class="listen">${spkQ(w.en)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>`;
+ if(q.ty==='dict')body=`<div class="label">ฟังประโยคแล้วพิมพ์ให้ครบ</div><div class="listen">${spkQ(w.ex)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
   <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์ประโยคที่ได้ยิน" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
  if(q.ty==='spell')body=`<div class="label">พิมพ์คำภาษาอังกฤษ</div><div class="thq">${esc(w.th)}</div><div class="note" style="font-size:15px">ขึ้นต้นด้วย "${esc(w.en[0])}" · ${w.en.replace(/[^ ]/g,'_ ').trim()}</div>
   <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์คำตอบ" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;

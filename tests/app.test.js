@@ -70,7 +70,7 @@ test('broken saved data does not stop the app', () => {
   assert.strictEqual(t.app.S.xp, 0);
   assert.deepStrictEqual(t.errors, []);
   const t2 = load({ saved: { xp: 'x', words: { nope: 1, hello: { box: 99 } }, days: { bad: 5 } } });
-  assert.strictEqual(t2.app.S.words.hello.box, 5);
+  assert.strictEqual(t2.app.S.words.hello.box, 7);
   assert.ok(!('nope' in t2.app.S.words));
   assert.strictEqual(Object.keys(t2.app.S.days).length, 0);
 });
@@ -746,4 +746,27 @@ test("own words come first in today's lesson", () => {
   const t = load({ saved: { mine: [{ en: 'homework', th: 'การบ้าน' }], words: { hello: { box: 1, due: 99999, r: 1, x: 0 } } } });
   t.click('.hero [data-act=daily]');
   assert.strictEqual(t.app.V.list[0], 'my:homework');
+});
+
+test('review steps go up to 60 days and the next seven days are shown', () => {
+  const t = load({ saved: { words: { hello: { box: 5, due: 0, r: 5, x: 0 }, goodbye: { box: 1, due: 0, r: 1, x: 0 } } } });
+  const { S, grade, today } = t.app;
+  grade('hello', 2);
+  assert.strictEqual(S.words.hello.due, today() + 30);
+  S.words.hello.due = today(); grade('hello', 2);
+  assert.strictEqual(S.words.hello.due, today() + 60);
+  S.words.hello.due = today(); grade('hello', 2);
+  assert.strictEqual(S.words.hello.due, today() + 60);
+  S.words.hello.due = today() + 3;
+  t.click('#tabs [data-v=review]');
+  assert.deepStrictEqual([...t.d.querySelectorAll('.ahead div span:first-child')].map(x => x.textContent), ['1', '', '', '1', '', '', '']);
+});
+
+test('listening questions do not give the answer to a screen reader', () => {
+  const t = load();
+  t.click('[data-act=numsStart]');
+  assert.ok(!t.d.querySelector('.listen .spk').getAttribute('aria-label').includes(t.app.V.items[0].say));
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=quizType][data-q=listen]');
+  assert.strictEqual(t.d.querySelector('.listen .spk').getAttribute('aria-label'), 'ฟังเสียงอีกครั้ง');
 });
