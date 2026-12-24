@@ -60,6 +60,7 @@ function clean(o){
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
  for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['fam',FAMILIES],['stress',STRESS],['ends',ENDS],['phr',PHRASES.flatMap(g=>g.lines)]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
+ if('pat' in f){const m={};if(f.pat&&typeof f.pat==='object')for(const p of PATTERNS)if(+f.pat[p.id]>=0)m[p.id]=Math.min(p.lines.length,+f.pat[p.id]);f.pat=m}
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('diary' in f)f.diary=cleanDiary(f.diary);
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
@@ -236,7 +237,7 @@ let shownDay=today();
 const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow','exam'].includes(V.view)&&!V.finished||V.view==='diary'&&!V.done&&!!V.text;
 
 function setTabs(){
- const map={home:'home',abc:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',sheets:'home',exam:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',abc:'home',pats:'home',pat:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',sheets:'home',exam:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -246,7 +247,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets,abc}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets,abc,pats,pat}[V.view]||home)();
 // A fault in one page must not leave an empty screen or cost anyone their progress.
 function draw(){
  try{return screen()}catch(e){
@@ -300,7 +301,7 @@ function home(){
   <div class="goal"><b style="width:${Math.min(100,xpToday/S.goal*100)}%"></b></div></div>
   <div class="stats">
    <div><b>${streak()}</b><span>วันต่อเนื่อง</span></div>
-   <div><b>${ln}<small style="font-size:15px">/${W.length}</small></b><span>คำที่เรียนแล้ว</span></div>
+   <div><b>${ln}</b><span>คำที่เรียนแล้ว</span></div>
    <div><b>${mastered()}</b><span>คำที่จำแม่นแล้ว</span></div>
   </div>`}
  </div>
@@ -380,6 +381,7 @@ function homeModes(){
   ['ฟังและพูด',snd,'พิมพ์','ฟังแล้วพิมพ์','ฟังประโยค แล้วพิมพ์ตามที่ได้ยิน',quiz('dict')],
   ['อ่านและไวยากรณ์',true,'อ่าน','อ่านเรื่องสั้น',`${READINGS.length} เรื่อง แตะดูความหมายได้ แล้วตอบคำถาม`,go('rlist')],
   ['อ่านและไวยากรณ์',true,'Gr','ไวยากรณ์',`${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย`,go('glist')],
+  ['อ่านและไวยากรณ์',true,'I\'d','โครงประโยคใช้บ่อย',`${PATTERNS.length} แบบ เช่น I would like to แล้วเปลี่ยนคำได้เอง`,go('pats')],
   ['อ่านและไวยากรณ์',true,'ผิด?','จุดที่คนไทยมักผิด',`${MISTAKES.length} ประโยค เลือกแบบที่ถูก แล้วดูเหตุผล`,'data-act="mistStart"'],
   ['อ่านและไวยากรณ์',true,'V1-3','กริยา 3 ช่อง',`${VERBS.length} คำที่ต้องจำ เช่น go went gone`,go('vlist')],
   ['อ่านและไวยากรณ์',true,'คู่','คำที่ใช้คู่กัน',`${COMBOS.length} ประโยค เช่น ทำการบ้านใช้ do หรือ make`,'data-act="comboStart"'],
@@ -882,7 +884,7 @@ function startSent(pool,label){
  V={view:'sent',rounds,i:0,score:0,label,checked:false};render();
 }
 function sent(){
- if(V.finished)return finish(`<h2>เรียงประโยคถูก</h2><div class="big">${V.score}/${V.rounds.length}</div><p>+${V.score*10} XP</p>`,[`<button class="cta" data-act="sentAgain">เล่นอีกรอบ</button>`]);
+ if(V.finished)return finish(`<h2>เรียงประโยคถูก</h2><div class="big">${V.score}/${V.rounds.length}</div><p>+${V.score*10} XP</p>`,V.pat?patDone():[`<button class="cta" data-act="sentAgain">เล่นอีกรอบ</button>`]);
  const r=V.rounds[V.i],w=r;
  const fb=V.checked?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?V.again?'ถูกแล้ว':'ถูกต้อง +10 XP':V.again?'ยังไม่ถูก ประโยคที่ถูกคือ':'ยังไม่ถูก ลองแก้อีกครั้ง หรือดูคำตอบด้วยปุ่มฟัง'}</b>${V.ok||V.again?`<p class="en" style="font-size:20px"><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}</p>`:`<p>${spkQ(w.ex)}</p>`}</div><div class="row" style="margin-top:14px">${V.ok||V.again?'':'<button class="cta" data-act="sentRetry">แก้ประโยค</button>'}<button class="cta${V.ok||V.again?'':' soft'}" data-act="sentNext" id="nextBtn">${V.i+1<V.rounds.length?'ข้อต่อไป':'ดูผล'}</button></div>`:
  `<div class="row"><button class="cta" data-act="sentCheck" ${r.bank.length?'disabled style="opacity:.5"':''}>ตรวจคำตอบ</button><button class="back" data-act="sentClear">เริ่มข้อนี้ใหม่</button></div>`;
@@ -1002,6 +1004,29 @@ function sheets(){
  ${SHEETS.map((s,i)=>`<details class="again pgrp"${i?'':' open'}><summary><b>${esc(s.th)}</b></summary><p class="note" style="font-size:15px;margin:8px 0 0">${esc(s.note)}</p>
  <ul class="sheet">${s.rows.map(([f,when,ex,th,g])=>`<li><b>${esc(f)}</b><span>${esc(when)}</span><span class="gex"><span lang="en">${esc(ex)}</span> ${spk(ex)}</span><small>${esc(th)}</small><button class="keepw" data-act="gramOpen" data-g="${g}" aria-label="เปิดบทเรียน ${esc(GRAMMAR.find(x=>x.id===g).th)}">ดูบทเรียน</button></li>`).join('')}</ul></details>`).join('')}
  </div>`;
+}
+/* sentence patterns */
+function pats(){
+ const m=S.pat||{};
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">โครงประโยคใช้บ่อย</h1><p class="note" style="font-size:15px;margin:4px 0 14px">จำโครงเดียว แล้วเปลี่ยนคำท้ายได้อีกหลายประโยค</p>
+ ${byLevel(PATTERNS,p=>{const b=m[p.id],n=p.lines.length;return `<li><span class="w"><b lang="en">${esc(p.en)}</b><span>${esc(p.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="patOpen" data-p="${p.id}" aria-label="เปิด ${esc(p.th)}">เปิด</button></li>`},p=>m[p.id]!==undefined)}
+ </div>`;
+}
+function pat(){
+ const p=PATTERNS.find(x=>x.id===V.p);
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="pats">กลับ</button><span class="lvb">${esc(p.lv)}</span></div>
+ <h1 style="font-size:30px" lang="en">${esc(p.en)}</h1><p style="margin:6px 0 0">${esc(p.th)}</p><p class="note" style="font-size:15px;margin:6px 0 14px">${esc(p.note)}</p>
+ <ul class="wlist">${p.lines.map(([en,th])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span></li>`).join('')}</ul>
+ <div class="row" style="margin-top:16px"><button class="cta" data-act="patSent" data-p="${p.id}">ฝึกเรียงประโยค ${p.lines.length} ข้อ</button><button class="cta soft spkonly" data-act="patShadow" data-p="${p.id}">พูดตามทีละประโยค</button></div>
+ </div>`;
+}
+// After a round: on to the next pattern not tried yet, or this one again.
+function patDone(){
+ const m=S.pat||{},next=fromLevel(PATTERNS).find(p=>m[p.id]===undefined);
+ return [next?`<button class="cta" data-act="patOpen" data-p="${next.id}">โครงถัดไป</button>`:'',`<button class="cta soft" data-act="patSent" data-p="${V.pat}">ทำอีกรอบ</button>`];
 }
 /* letter names */
 function abc(){
@@ -1308,7 +1333,7 @@ const A={
  sentRetry(){const r=V.rounds[V.i];let k=0;while(k<r.ans.length&&r.ans[k].t===r.tok[k])k++;r.bank=shuffle(r.ans.splice(k));V.checked=false;V.again=true;rerender()},
  sentClear(){const r=V.rounds[V.i];r.bank=r.bank.concat(r.ans);r.ans=[];rerender()},
  sentCheck(){const r=V.rounds[V.i];if(r.bank.length)return;V.checked=true;V.ok=r.ans.map(x=>x.t).join(' ')===r.tok.join(' ');if(V.ok&&!V.again){V.score++;addXP(10);persist()}rerender();feedback(V.ok,V.ok?'ถูกต้อง':'ยังไม่ถูก');if(V.ok)say(r.ex);const b=document.getElementById('nextBtn');if(b)b.focus()},
- sentNext(){if(++V.i>=V.rounds.length)V.finished=true;V.checked=false;V.again=false;render()},
+ sentNext(){if(++V.i>=V.rounds.length){V.finished=true;if(V.pat){const m=S.pat=S.pat||{};m[V.pat]=Math.max(m[V.pat]||0,V.score);mark('t');persist()}}V.checked=false;V.again=false;render()},
  speakStart(){startSpeak(learnedPool(),'ฝึกพูด')},
  listen(){const it=V.items[V.i];hear(speakTarget(it),it.kind,ok=>grade(it.id,ok?2:1))},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
@@ -1393,6 +1418,9 @@ const A={
   V={view:'shadow',lines:o.lines.map(l=>st?l:[l[1],l[2]]),title:o.th,from:st?{view:'read',r:o.id,i:-1,score:0,open:{}}:{view:'dlg',d:o.id,mode:'read',i:0,score:0},i:0};render();A.shadowSay()},
  phrTab(el){V.job=!!el.dataset.job;V.open=null;rerender()},
  phrOpen(el){V={view:'phrases',open:el.dataset.p};render();const d=app.querySelector('.pgrp[open]');if(d)try{d.scrollIntoView({block:'start'})}catch(e){}},
+ patOpen(el){leave();V={view:'pat',p:el.dataset.p};render()},
+ patSent(el){const p=PATTERNS.find(x=>x.id===el.dataset.p);startSent(p.lines.map(([ex,exth])=>({ex,exth})),'โครงประโยค · '+p.en);V.pat=p.id},
+ patShadow(el){const p=PATTERNS.find(x=>x.id===el.dataset.p);leave();V={view:'shadow',lines:p.lines,title:p.th,from:{view:'pat',p:p.id},i:0};render();A.shadowSay()},
  phrShadow(el){const g=PHRASES.find(x=>x.id===el.dataset.p);leave();V={view:'shadow',lines:g.lines,title:g.th,from:{view:'phrases',open:g.id},i:0};render();A.shadowSay()},
  phrStart(el){
   const id=el.dataset.p||V.pid,g=PHRASES.find(x=>x.id===id);
@@ -1484,7 +1512,7 @@ function leave(){ownClear();try{rec&&rec.abort()}catch(e){}if(reading)stopSay()}
 function goBack(){
  if(V.view==='home')return false;
  leave();
- const up={gram:'glist',sheets:'glist',drill:V.store==='phr'?'phrases':'home',dlg:'dlist',read:'rlist',settings:'stats',mine:'words'}[V.view];
+ const up={gram:'glist',pat:'pats',sheets:'glist',drill:V.store==='phr'?'phrases':'home',dlg:'dlist',read:'rlist',settings:'stats',mine:'words'}[V.view];
  V=V.view==='shadow'?V.from:up?{view:up}:V.topic&&V.view!=='topic'?{view:'topic',topic:V.topic}:{view:'home'};
  render();return true;
 }
@@ -1524,7 +1552,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases','sheets','abc'].includes(go))V={view:go};
+  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases','sheets','abc','pats'].includes(go))V={view:go};
  }
  render();
 }

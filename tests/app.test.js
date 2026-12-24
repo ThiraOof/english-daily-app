@@ -1744,3 +1744,29 @@ test('letters: tap to hear one, then write down what is spelled out', () => {
   assert.match(t.text(), /10\/10/);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('sentence patterns: open one, build its five sentences, keep the best score, go on to the next', () => {
+  const t = load();
+  const P = t.w.eval('PATTERNS');
+  t.click('[data-act=tab][data-v=pats]');
+  assert.strictEqual(t.d.querySelectorAll('[data-act=patOpen]').length, P.length);
+  t.click(`[data-act=patOpen][data-p=${P[0].id}]`);
+  assert.strictEqual(t.d.querySelectorAll('.wlist li').length, 5);
+  t.click('[data-act=patSent]');
+  while (!t.app.V.finished) {
+    const r = t.app.V.rounds[t.app.V.i];
+    for (const w of r.tok) t.click(t.d.querySelectorAll('[data-act=pickTile]')[r.bank.findIndex(x => x.t === w)]);
+    t.click('[data-act=sentCheck]');
+    assert.ok(t.d.querySelector('.fb.ok'), r.ex);
+    t.click('#nextBtn');
+  }
+  assert.strictEqual(t.app.S.pat[P[0].id], 5);
+  assert.strictEqual(t.app.clean(JSON.parse(JSON.stringify(t.app.S))).pat[P[0].id], 5);
+  t.click('.done [data-act=patOpen]');
+  assert.strictEqual(t.app.V.p, P[1].id);
+  for (const p of P) {
+    assert.match(p.th + p.note, /[\u0E00-\u0E7F]/);
+    for (const [en, th] of p.lines) { assert.match(en, /^[A-Z].*[.?!]$/); assert.match(th, /[\u0E00-\u0E7F]/); }
+  }
+  assert.deepStrictEqual(t.errors, []);
+});
