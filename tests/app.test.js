@@ -300,3 +300,19 @@ test('after a conversation, its lines can be built word by word', () => {
   t.click('[data-act=sentCheck]');
   assert.ok(t.d.querySelector('.fb.ok'));
 });
+
+test('mixed grammar review appears after two lessons and does not change lesson scores', () => {
+  const t = load({ saved: { gram: { articles: 4, present: 3 } } });
+  t.click('[data-act=tab][data-v=glist]');
+  t.click('[data-act=gramMix]');
+  const qs = t.app.V.mix.qs;
+  assert.strictEqual(qs.length, 8);
+  for (const q of qs) {
+    t.click([...t.d.querySelectorAll('[data-act=gramAns]')].find(b => b.textContent.slice(1) === q[2]));
+    assert.ok(t.d.querySelector('.fb.ok'));
+    t.click('[data-act=gramNext]');
+  }
+  assert.match(t.text(), /8\/8/);
+  const saved = JSON.parse(t.w.localStorage.getItem('eng-app-v1'));
+  assert.deepStrictEqual([saved.gram.articles, saved.gram.present, saved.gram.mix], [4, 3, undefined]);
+});

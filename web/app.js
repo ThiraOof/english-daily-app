@@ -417,17 +417,21 @@ function speak(){
 }
 
 /* grammar lessons */
+// The lesson on screen: a real lesson, or a mixed review built from several.
+const curG=()=>V.mix||GRAMMAR.find(x=>x.id===V.g);
 function glist(){
+ const done=GRAMMAR.filter(g=>S.gram[g.id]!==undefined).length;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">ไวยากรณ์</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านหลักสั้นๆ แล้วลองตอบ 4 ข้อ ตอบถูกข้อละ 10 XP</p>
+ ${done>=2?`<div class="row" style="margin:0 0 16px"><button class="cta" data-act="gramMix">ทบทวนไวยากรณ์รวม 8 ข้อ</button><span class="note" style="align-self:center">สุ่มจากบทที่ทำไปแล้ว</span></div>`:''}
  <ul class="wlist">${GRAMMAR.map(g=>{const b=S.gram[g.id];return `<li><span class="lvb">${esc(g.lv)}</span><span class="w"><b lang="en">${esc(g.en)}</b><span>${esc(g.th)}</span></span>${b===undefined?'':`<span class="lv ${b===4?'l2':'l1'}">ได้ ${b}/4</span>`}<button class="back" data-act="gramOpen" data-g="${g.id}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
  </div>`;
 }
 function gram(){
- const g=GRAMMAR.find(x=>x.id===V.g);
+ const g=curG();
  const head=`<div class="head"><button class="back" data-act="tab" data-v="glist">กลับ</button>${V.i>=0&&!V.finished?`<div class="prog bar"><b style="width:${V.i/g.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${g.qs.length}</span>`:''}</div>`;
- if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(g.th)}</h2><div class="big">${V.score}/${g.qs.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="gramOpen" data-g="${g.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="glist">บทอื่น</button></div></div></div>`;
+ if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(g.th)}</h2><div class="big">${V.score}/${g.qs.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="${V.mix?'gramMix':'gramOpen'}" data-g="${g.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="glist">บทอื่น</button></div></div></div>`;
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(g.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(g.th)} · ระดับ ${esc(g.lv)}</p>
  <div class="q"><ul class="gpoints">${g.points.map(([th,ex])=>`<li><span>${esc(th)}</span><span class="gex" lang="en">${esc(ex)} ${spk(ex.replace(/\(.*?\)/g,'').replace(/→/g,','))}</span></li>`).join('')}</ul>
@@ -529,10 +533,11 @@ const A={
  weakFlash(){startFlash(weak().slice(0,10),'ทบทวนคำที่ตอบผิดบ่อย')},
  weakQuiz(){lastQuiz=[weak(),null,'แบบทดสอบคำที่ตอบผิดบ่อย'];startQuiz(...lastQuiz)},
  missFlash(){startFlash([...new Set(V.miss)].map(id=>byId[id]),'ทบทวนคำที่ผิด')},
+ gramMix(){const done=GRAMMAR.filter(g=>S.gram[g.id]!==undefined);const qs=shuffle((done.length>=2?done:GRAMMAR).flatMap(g=>g.qs)).slice(0,8);V={view:'gram',g:'mix',mix:{id:'mix',en:'Mixed review',th:'ทบทวนไวยากรณ์รวม',lv:'รวม',points:[],qs},i:0,score:0,pick:null,order:shuffle(qs[0][1])};render()},
  gramOpen(el){V={view:'gram',g:el.dataset.g,i:-1,score:0};render()},
- gramStart(){const g=GRAMMAR.find(x=>x.id===V.g);V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
- gramAns(el){const g=GRAMMAR.find(x=>x.id===V.g);const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
- gramNext(){const g=GRAMMAR.find(x=>x.id===V.g);V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
+ gramStart(){const g=curG();V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
+ gramAns(el){const g=curG();const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ gramNext(){const g=curG();V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;if(!V.mix)S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่');V.daily=true},
  dlgOpen(el){V={view:'dlg',d:el.dataset.d,mode:'read',i:0,score:0};render()},
  dlgPlay(){sayAll(DIALOGUES.find(x=>x.id===V.d).lines)},
