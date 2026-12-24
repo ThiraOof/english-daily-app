@@ -66,6 +66,32 @@ const READINGS=[
    ["Why is Ben looking for his key?", ["He has to go to work", "He is going to bed", "He wants to cook"], "He has to go to work", "ต้นเรื่องบอกว่า Ben is late for work"],
    ["What does he find under the bed?", ["A sock", "A key", "A bag"], "A sock", "เรื่องบอกว่า he only finds an old sock"],
    ["Where is the key?", ["In the fridge", "On the table", "Under the bed"], "In the fridge", "กุญแจอยู่ข้างนม ซึ่งอยู่ในตู้เย็น"]]},
+ {id:'birthday',lv:'A1',en:"Grandma's birthday",th:"วันเกิดคุณยาย",
+  lines:[
+   ["Today is my grandmother's birthday.", "วันนี้เป็นวันเกิดของคุณยาย"],
+   ["She is eighty years old.", "คุณยายอายุแปดสิบปี"],
+   ["My mother makes a big cake.", "แม่ทำเค้กก้อนใหญ่"],
+   ["My brother and I buy yellow flowers.", "ฉันกับพี่ชายซื้อดอกไม้สีเหลือง"],
+   ["Grandma loves yellow, so she is very happy.", "คุณยายชอบสีเหลืองมาก คุณยายเลยมีความสุขมาก"],
+   ["We sing a song and take a photo together.", "เราร้องเพลงและถ่ายรูปด้วยกัน"]],
+  words:{"eighty years old": "อายุแปดสิบปี", "cake": "เค้ก", "loves": "รัก, ชอบมาก", "take a photo": "ถ่ายรูป"},
+  qs:[
+   ["How old is the grandmother?", ["Eighty", "Eighteen", "Eight"], "Eighty", "eighty คือแปดสิบ ส่วน eighteen คือสิบแปด"],
+   ["Who makes the cake?", ["The mother", "The brother", "The grandmother"], "The mother", "เรื่องบอกว่า My mother makes a big cake"],
+   ["Why is Grandma happy about the flowers?", ["They are yellow", "They are big", "They are cheap"], "They are yellow", "คุณยายชอบสีเหลือง และดอกไม้เป็นสีเหลือง"]]},
+ {id:'busride',lv:'A1',en:"The wrong bus",th:"ขึ้นรถเมล์ผิดสาย",
+  lines:[
+   ["Ann is going to the museum.", "แอนกำลังจะไปพิพิธภัณฑ์"],
+   ["She gets on a blue bus and sits by the window.", "เธอขึ้นรถเมล์สีน้ำเงินและนั่งริมหน้าต่าง"],
+   ["After twenty minutes, she sees the sea.", "ผ่านไปยี่สิบนาที เธอเห็นทะเล"],
+   ["The museum is not near the sea!", "พิพิธภัณฑ์ไม่ได้อยู่ใกล้ทะเลนี่นา"],
+   ["She asks the driver, and he smiles.", "เธอถามคนขับ แล้วเขาก็ยิ้ม"],
+   ["He says she needs the green bus, but the beach is beautiful today.", "เขาบอกว่าเธอต้องขึ้นรถสีเขียว แต่วันนี้ชายหาดก็สวยนะ"]],
+  words:{"gets on": "ขึ้น (รถ)", "by the window": "ริมหน้าต่าง", "asks the driver": "ถามคนขับ", "needs": "จำเป็นต้องใช้", "beach": "ชายหาด"},
+  qs:[
+   ["Where does Ann want to go?", ["To the museum", "To the beach", "To the station"], "To the museum", "ประโยคแรกบอกว่า Ann is going to the museum"],
+   ["Which bus does she need?", ["The green bus", "The blue bus", "The yellow bus"], "The green bus", "คนขับบอกว่า she needs the green bus"],
+   ["How does she know something is wrong?", ["She sees the sea", "The bus stops", "Her friend calls her"], "She sees the sea", "พิพิธภัณฑ์ไม่ได้อยู่ใกล้ทะเล แต่เธอเห็นทะเล"]]},
  {id:'lostphone',lv:'A2',en:'The lost phone',th:'มือถือที่หายไป',
   lines:[
    ['Last Friday, Pim left her phone in a taxi.','วันศุกร์ที่แล้ว พิมลืมมือถือไว้ในแท็กซี่'],
@@ -134,6 +160,34 @@ const READINGS=[
    ["How did the cat feel about people at first?", ["It was afraid", "It was hungry", "It was friendly"], "It was afraid", "เรื่องบอกว่า it was afraid of people"],
    ["What did the owner do every evening?", ["Gave the cat food", "Took photos", "Closed the door"], "Gave the cat food", "เรื่องบอกว่า gave it food every evening"],
    ["Why does the owner call the cat the manager?", ["More customers come now", "It can make coffee", "It sits in an office"], "More customers come now", "so บอกผล เหตุผลคือร้านคนเยอะกว่าเดิม"]]},
+ {id:'umbrella',lv:'A2',en:"The red umbrella",th:"ร่มสีแดง",
+  lines:[
+   ["It was raining hard when May left the office.", "ฝนตกหนักตอนที่เมย์ออกจากที่ทำงาน"],
+   ["She did not have an umbrella, so she waited by the door.", "เธอไม่มีร่ม เลยยืนรออยู่ข้างประตู"],
+   ["An old man gave her his red umbrella and said he lived next door.", "ชายชราคนหนึ่งให้ร่มสีแดงของเขากับเธอ และบอกว่าเขาอยู่บ้านข้างๆ"],
+   ["The next day, May went to return it, but nobody knew the man.", "วันต่อมา เมย์เอาร่มไปคืน แต่ไม่มีใครรู้จักชายคนนั้น"],
+   ["She kept the umbrella at her desk for months.", "เธอเก็บร่มไว้ที่โต๊ะทำงานอยู่หลายเดือน"],
+   ["One rainy evening, she saw a student waiting without an umbrella.", "เย็นวันหนึ่งที่ฝนตก เธอเห็นนักเรียนคนหนึ่งยืนรออยู่โดยไม่มีร่ม"],
+   ["May smiled and gave it to her.", "เมย์ยิ้มและยื่นร่มให้เธอ"]],
+  words:{"raining hard": "ฝนตกหนัก", "next door": "บ้านข้างๆ", "return it": "เอาไปคืน", "kept": "เก็บไว้ (ช่อง 2 ของ keep)", "for months": "หลายเดือน"},
+  qs:[
+   ["Why did May wait by the door?", ["She had no umbrella", "She was waiting for a friend", "The door was locked"], "She had no umbrella", "so บอกผล เหตุผลคือเธอไม่มีร่ม"],
+   ["What happened when she went to return the umbrella?", ["Nobody knew the man", "The man was angry", "The man was sick"], "Nobody knew the man", "เรื่องบอกว่า nobody knew the man"],
+   ["What did May do at the end?", ["She gave the umbrella to a student", "She lost the umbrella", "She bought a new umbrella"], "She gave the umbrella to a student", "it คือร่ม และ her คือนักเรียนที่ยืนรอ"]]},
+ {id:'cookingclass',lv:'A2',en:"The cooking class",th:"เรียนทำอาหาร",
+  lines:[
+   ["Last weekend, Jack joined a Thai cooking class.", "สุดสัปดาห์ที่แล้ว แจ็กไปเรียนทำอาหารไทย"],
+   ["First, the teacher took the group to a market to buy fresh vegetables.", "อย่างแรก ครูพาทั้งกลุ่มไปตลาดเพื่อซื้อผักสด"],
+   ["Then everyone made green curry.", "แล้วทุกคนก็ทำแกงเขียวหวาน"],
+   ["Jack thought three chilies were not enough, so he added ten.", "แจ็กคิดว่าพริกสามเม็ดไม่พอ เขาเลยใส่สิบเม็ด"],
+   ["When he tasted it, his face turned red and he drank a whole bottle of water.", "พอเขาชิม หน้าก็แดงและดื่มน้ำหมดขวด"],
+   ["The teacher laughed and gave him some rice.", "ครูหัวเราะและให้ข้าวเขา"],
+   ["Next time, he will follow the recipe.", "ครั้งหน้าเขาจะทำตามสูตร"]],
+  words:{"joined": "เข้าร่วม (อดีต)", "green curry": "แกงเขียวหวาน", "chilies": "พริก", "tasted": "ชิม (อดีต)", "a whole bottle": "ทั้งขวด", "follow the recipe": "ทำตามสูตร"},
+  qs:[
+   ["Where did the group go first?", ["To a market", "To a restaurant", "To the teacher's house"], "To a market", "First บอกสิ่งที่ทำก่อน คือไปตลาด"],
+   ["What was wrong with Jack's curry?", ["It was too spicy", "It was too salty", "It was cold"], "It was too spicy", "เขาใส่พริกสิบเม็ดจนหน้าแดง"],
+   ["What will he do next time?", ["Follow the recipe", "Buy more chilies", "Bring his own rice"], "Follow the recipe", "ประโยคสุดท้ายบอกว่า he will follow the recipe"]]},
  {id:'wrongtime',lv:'B1',en:'The wrong time',th:'ประชุมผิดเวลา',
   lines:[
    ['Nok had an important online meeting with a customer in London.','นกมีประชุมออนไลน์นัดสำคัญกับลูกค้าที่ลอนดอน'],
@@ -202,4 +256,32 @@ const READINGS=[
   qs:[
    ["What happened on the first morning?", ["They used plastic without meaning to", "They went to the market", "They bought new bottles"], "They used plastic without meaning to", "ขนมปังที่ซื้อมาอยู่ในถุงพลาสติก จึงพลาดตั้งแต่เช้าแรก"],
    ["What did the seller do?", ["She gave them a discount", "She gave them a plastic bag", "She asked them to leave"], "She gave them a discount", "เรื่องบอกว่า she gave us a small discount"],
-   ["How much trash did they have at the end?", ["One small bag", "Four bags", "No trash at all"], "One small bag", "instead of four แปลว่าปกติมีสี่ถุง แต่ครั้งนี้มีถุงเดียว"]]}];
+   ["How much trash did they have at the end?", ["One small bag", "Four bags", "No trash at all"], "One small bag", "instead of four แปลว่าปกติมีสี่ถุง แต่ครั้งนี้มีถุงเดียว"]]},
+ {id:'remote',lv:'B1',en:"Working from the village",th:"ทำงานจากบ้านต่างจังหวัด",
+  lines:[
+   ["Korn used to spend three hours a day in traffic.", "เมื่อก่อนกรใช้เวลาอยู่บนถนนวันละสามชั่วโมง"],
+   ["When his company let people work from home, he moved back to his village.", "พอบริษัทให้ทำงานจากบ้านได้ เขาก็ย้ายกลับไปอยู่หมู่บ้าน"],
+   ["At first, the internet was so slow that he missed two meetings.", "ตอนแรกอินเทอร์เน็ตช้ามากจนเขาพลาดการประชุมไปสองครั้ง"],
+   ["He almost gave up, but a neighbor suggested sharing a faster connection.", "เขาเกือบจะยอมแพ้ แต่เพื่อนบ้านแนะนำให้ใช้อินเทอร์เน็ตที่เร็วกว่าร่วมกัน"],
+   ["Now he works in the morning and helps his parents on the farm in the evening.", "ตอนนี้เขาทำงานตอนเช้าและช่วยพ่อแม่ทำไร่ตอนเย็น"],
+   ["He earns the same salary, but he spends much less.", "เขาได้เงินเดือนเท่าเดิม แต่ใช้จ่ายน้อยลงมาก"],
+   ["If his company asks him to come back, he is not sure what he will say.", "ถ้าบริษัทขอให้เขากลับไป เขาก็ไม่แน่ใจว่าจะตอบอย่างไร"]],
+  words:{"let people work": "อนุญาตให้คนทำงาน", "missed": "พลาด (อดีต)", "almost gave up": "เกือบยอมแพ้", "suggested": "แนะนำ (อดีต)", "earns": "ได้รับ (เงิน)", "is not sure": "ไม่แน่ใจ"},
+  qs:[
+   ["What problem did Korn have at first?", ["The internet was slow", "His parents were sick", "His salary was lower"], "The internet was slow", "เรื่องบอกว่า the internet was so slow that he missed two meetings"],
+   ["Who helped him solve the problem?", ["A neighbor", "His boss", "His brother"], "A neighbor", "a neighbor suggested sharing a faster connection"],
+   ["What is true about his money now?", ["He spends less than before", "He earns more than before", "He has no salary"], "He spends less than before", "เงินเดือนเท่าเดิม แต่ใช้จ่ายน้อยลง"]]},
+ {id:'review',lv:'B1',en:"The honest review",th:"รีวิวตามจริง",
+  lines:[
+   ["Praew ordered a lamp online, but it arrived broken.", "แพรวสั่งโคมไฟทางออนไลน์ แต่ของมาถึงในสภาพแตก"],
+   ["She was angry and wanted to write a one-star review immediately.", "เธอโกรธและอยากเขียนรีวิวหนึ่งดาวทันที"],
+   ["Instead, she sent the seller a polite message with two photos.", "แต่เธอกลับส่งข้อความสุภาพพร้อมรูปสองรูปไปหาผู้ขาย"],
+   ["The seller apologized and explained that the delivery company had dropped the box.", "ผู้ขายขอโทษและอธิบายว่าบริษัทขนส่งทำกล่องตก"],
+   ["A new lamp arrived two days later, along with a handwritten card.", "โคมไฟอันใหม่มาถึงในสองวันต่อมา พร้อมการ์ดเขียนด้วยลายมือ"],
+   ["In her review, Praew described both the problem and how it was solved.", "ในรีวิว แพรวเล่าทั้งปัญหาและวิธีที่ได้รับการแก้ไข"],
+   ["Many people said it was the most useful review on the page.", "หลายคนบอกว่าเป็นรีวิวที่มีประโยชน์ที่สุดในหน้านั้น"]],
+  words:{"broken": "แตก, เสีย", "immediately": "ทันที", "Instead": "แต่กลับ, แทนที่จะทำแบบนั้น", "had dropped": "ทำตก (ก่อนหน้านั้น)", "handwritten": "เขียนด้วยลายมือ", "described": "บรรยาย, เล่า (อดีต)"},
+  qs:[
+   ["What did Praew do first?", ["She sent a polite message", "She wrote a bad review", "She threw the lamp away"], "She sent a polite message", "Instead บอกว่าเธอไม่ได้เขียนรีวิวทันที แต่ส่งข้อความก่อน"],
+   ["Why was the first lamp broken?", ["The box was dropped", "It was very old", "The seller sent the wrong one"], "The box was dropped", "บริษัทขนส่งทำกล่องตก"],
+   ["Why did people like her review?", ["It told the whole story", "It was very short", "It was funny"], "It told the whole story", "เธอเล่าทั้งปัญหาและการแก้ไข จึงมีประโยชน์"]]}];

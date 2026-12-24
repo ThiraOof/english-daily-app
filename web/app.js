@@ -522,6 +522,12 @@ function settings(){
  <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div>${voiceBox()}</div>
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
+ <details class="box"><summary><b>วิธีใช้แอปให้ได้ผล</b></summary><ul style="margin:10px 0 0;padding-left:20px;display:grid;gap:8px">
+ <li>ทำแผนวันนี้ให้ครบ 3 ข้อ ใช้เวลาไม่นาน และทำทุกวันดีกว่าทำเยอะวันเดียว</li>
+ <li>บนบัตรคำ ลองนึกคำตอบก่อนพลิก แล้วกดตามจริง คำที่กดว่ายังไม่รู้จะกลับมาให้ทวนเร็วขึ้น</li>
+ <li>คำที่จำได้จะเว้นระยะนานขึ้นเอง ตั้งแต่ 1 วันไปจนถึง 60 วัน</li>
+ <li>ฟังแล้วพูดตามออกเสียงทุกครั้ง จะจำได้ดีกว่าอ่านอย่างเดียว</li>
+ <li>เพิ่มคำที่เจอในชีวิตจริงได้ที่แท็บคำศัพท์ แล้วฝึกปนกับคำอื่น</li></ul></details>
  ${installHelp()}
  ${remindBox()}
  <div class="box"><b>การบันทึก</b><p class="note" style="font-size:14px;margin:6px 0 0">${docRef?'ความคืบหน้าบันทึกไว้กับบัญชี Claude ของคุณ เปิดจากคอมหรือมือถือก็ต่อจากเดิมได้':'ความคืบหน้าบันทึกไว้ในเครื่องนี้ ถ้าจะย้ายเครื่องหรือล้างเบราว์เซอร์ ให้สำรองไว้ก่อน'}</p>
@@ -565,7 +571,7 @@ function vlist(){
  <ul class="wlist verbs">${VERBS.map(([b,p,q,th])=>`<li>${spk(b==='read'?'read, red, red':`${b}, ${p.replace('/',' or ')}, ${q}`)}<span class="w"><b lang="en">${b} · ${p.replace('/',' / ')} · ${q}</b><span>${esc(th)}</span></span>${passed('verb',b)?'<span class="lv l2">ผ่านแล้ว</span>':''}</li>`).join('')}</ul></div>`;
 }
 /* sounds that are easy to mix up */
-const pairWord=([w,th])=>`<span>${spk(w)}<b lang="en">${esc(w)}</b> ${esc(th)}</span>`;
+const pairWord=([w,th])=>`<span>${spk(w)}<b lang="en">${esc(w)}</b><small>${esc(th)}</small></span>`;
 function plist(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>

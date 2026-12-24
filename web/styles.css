@@ -253,7 +253,9 @@ h2+.grp{margin-top:-4px}
 .bub.now{outline:3px solid var(--acc);outline-offset:1px}
 #wlist li{content-visibility:auto;contain-intrinsic-size:auto 92px}
 .pairs{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:0 0 10px}
-.pairs span{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:15px}
-.pairs b{font-family:Prompt,sans-serif;font-size:18px}
+.pairs span{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px}
+.pairs .spk{grid-row:span 2}
+.pairs small{font-size:14px;color:var(--mute);line-height:1.3;align-self:start}
+.pairs b{font-family:Prompt,sans-serif;font-size:18px;line-height:1.3;align-self:end}
 .lesh{font-size:20px;margin:22px 0 0}
 .lesh .note{font-size:14px;font-weight:400}
