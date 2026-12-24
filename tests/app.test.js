@@ -925,3 +925,37 @@ test('the rules of a grammar lesson can be opened again while answering', () => 
   t.click('[data-act=gramStart]');
   assert.ok(t.d.querySelector('details.again .gpoints li'));
 });
+
+test('one missed day in a week keeps the streak, two do not', () => {
+  const day = n => new Date(Date.now() - n * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const run = list => { const days = {}; for (const n of list) days[day(n)] = 50; const t = load({ saved: { xp: 1, days, words: {}, updated: 1 } }); return +/ต่อเนื่อง (\d+) วัน/.exec(t.d.getElementById('xpPill').textContent)[1]; };
+  assert.strictEqual(run([0, 1, 2]), 3);
+  assert.strictEqual(run([1, 2]), 2, 'today is not over yet');
+  assert.strictEqual(run([0, 2, 3]), 3, 'one rest day');
+  assert.strictEqual(run([2, 3]), 2, 'yesterday was the rest day');
+  assert.strictEqual(run([2, 4, 5]), 1, 'yesterday and three days ago');
+  assert.strictEqual(run([0, 3, 4]), 1, 'two days off');
+  assert.strictEqual(run([0, 2, 4, 5]), 2, 'a second day off in the same week');
+  assert.strictEqual(run([3, 4]), 0);
+  assert.strictEqual(run([]), 0);
+});
+
+test('a long list of due words is reviewed 20 at a time, the most forgotten first', () => {
+  const probe = load(), words = {}, now = probe.app.today();
+  probe.app.W.slice(0, 50).forEach((w, i) => { words[w.id] = { box: i < 20 ? 1 : 6, due: now - 3, r: 1, x: 0 }; });
+  const t = load({ saved: { xp: 10, days: {}, words, updated: 1 } });
+  assert.match(t.text(), /ทบทวน 20 คำแรก/);
+  t.click('[data-act=startReview]');
+  assert.deepStrictEqual([...t.app.V.list].sort(), probe.app.W.slice(0, 20).map(w => w.id).sort());
+});
+
+test('the progress page offers a backup once there is something to lose', () => {
+  const probe = load(), words = {};
+  probe.app.W.slice(0, 40).forEach(w => { words[w.id] = { box: 1, due: probe.app.today() + 1, r: 1, x: 0 }; });
+  const t = load({ saved: { xp: 10, days: {}, words, updated: 1 } });
+  t.click('#tabs [data-v=stats]');
+  assert.match(t.text(), /เก็บสำเนาความคืบหน้าไว้หน่อยไหม/);
+  t.w.URL.createObjectURL = () => 'blob:x'; t.w.URL.revokeObjectURL = () => {};
+  t.click('[data-act=backup]');
+  assert.doesNotMatch(t.text(), /เก็บสำเนาความคืบหน้าไว้หน่อยไหม/);
+});

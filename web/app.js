@@ -56,6 +56,7 @@ function clean(o){
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
  for(const[k,list]of[['mist',MISTAKES],['verb',VERBS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
+ if('bak' in f)f.bak=f.bak|0;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
 }
@@ -185,11 +186,16 @@ function toast(text){
  let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}
  t.textContent=text;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3500);
 }
-function streak(){
- let n=today(),c=0;if(!S.days[dayKey(n)])n--;
- while(S.days[dayKey(n)]){c++;n--}
- return c;
+// Days practised in a row. One missed day is forgiven when the week before it has no other, so a sick day does not wipe out a month.
+function streakAt(n,rest=-1){
+ let c=0;
+ for(;;n--){
+  if(S.days[dayKey(n)])c++;
+  else if(c&&S.days[dayKey(n-1)]&&(rest<0||rest-n>=7))rest=n;
+  else return c;
+ }
 }
+function streak(){const t=today(),d=n=>S.days[dayKey(n)];return d(t)?streakAt(t):d(t-1)||d(t-2)?d(t-1)?streakAt(t-1):streakAt(t-2,t-1):0}
 const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน','l0'];if(s.box>=3)return['จำแม่นแล้ว','l2'];return['กำลังจำ','l1']};
 
 /* ---------- views ---------- */
@@ -238,11 +244,14 @@ function wodBox(){
   <div class="ex"><span lang="en">${esc(wod.ex)}</span> ${spk(wod.ex,'spk sm')}<em>${esc(wod.exth)}</em></div>
  </div>`;
 }
+// Words in one review round, and the due words with the most forgotten first: late for a short gap matters more than for a long one.
+const ROUND=20;
+const atRisk=()=>{const t=today(),k=w=>{const s=S.words[w.id];return(t-s.due+1)/Math.max(1,INT[s.box])};return due().sort((a,b)=>k(b)-k(a))};
 function home(){
  const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
  const nextT=courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)));
  let title,sub,cta;
- if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub='ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${d} คำ</button>`}
+ if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub=d>ROUND?`ทำทีละ ${ROUND} คำก็พอ เริ่มจากคำที่เสี่ยงลืมที่สุดก่อน`:'ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${Math.min(d,ROUND)} คำ${d>ROUND?'แรก':''}</button>`}
  else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-lv="${lv}" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div><p style="margin:12px 0 0"><button class="lnkbtn" data-act="placeStart">ไม่แน่ใจ ลองวัดระดับ ใช้ไม่กี่นาที</button></p></div>`}
  else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือทำตามแผนวันนี้';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`;}
  return `<div class="hero"><div class="wrap">
@@ -338,7 +347,7 @@ function review(){
  return `<div class="panel">
  <h1 style="font-size:34px">ทบทวนคำศัพท์</h1>
  <p class="note" style="font-size:15px">คำที่ตอบถูกบ่อยจะเว้นระยะทบทวนนานขึ้น (1, 2, 4, 7, 15, 30 และ 60 วัน) คำที่ลืมจะกลับมาให้ทบทวนเร็วขึ้น</p>
- ${d.length?`<div class="row" style="margin:14px 0"><button class="cta" data-act="startReview">ทบทวนด้วยบัตรคำ (${d.length})</button><button class="cta soft" data-act="quizReview">ทำแบบทดสอบจากคำเหล่านี้</button></div>
+ ${d.length?`<div class="row" style="margin:14px 0"><button class="cta" data-act="startReview">ทบทวนด้วยบัตรคำ (${Math.min(d.length,ROUND)})</button><button class="cta soft" data-act="quizReview">ทำแบบทดสอบจากคำเหล่านี้</button></div>
  <ul class="wlist">${d.map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span></li>`).join('')}</ul>`
  :`<div class="box" style="margin-top:14px"><b>วันนี้ไม่มีคำที่ต้องทบทวน</b><p class="note" style="font-size:15px;margin:6px 0 12px">${learnedCount()?'คำถัดไปที่ถึงกำหนด: '+nextDueText():'เริ่มเรียนคำใหม่ก่อน แล้วคำเหล่านั้นจะมาอยู่ที่นี่'}</p><button class="cta" data-act="tab" data-v="home">ไปเรียนคำใหม่</button></div>`}
  ${ahead()}
@@ -386,10 +395,7 @@ function nextDueText(){
  return `${n===1?'พรุ่งนี้':'อีก '+n+' วัน'} (${c} คำ)`;
 }
 
-function bestStreak(){
- const days=Object.keys(S.days).filter(k=>S.days[k]>0).map(k=>Math.round(Date.parse(k+'T00:00:00Z')/864e5)).sort((a,b)=>a-b);
- let best=0,run=0,prev=null;for(const d of days){run=prev!==null&&d===prev+1?run+1:1;best=Math.max(best,run);prev=d}return best;
-}
+function bestStreak(){return Math.max(0,...Object.keys(S.days).map(k=>Math.round(Date.parse(k)/864e5)).filter(n=>!S.days[dayKey(n+1)]).map(n=>streakAt(n)))}
 function badges(){
  const ln=learnedCount(),ms=mastered(),bs=bestStreak(),goalHit=Object.values(S.days).some(v=>v>=S.goal),gramAll=GRAMMAR.every(g=>S.gram[g.id]===4);
  return [
@@ -409,7 +415,7 @@ function progressExtras(){
  const t=today(),cells=[];for(let i=29;i>=0;i--){const n=t-i,xp=S.days[dayKey(n)]||0;cells.push({n,xp,c:xp===0?0:xp<S.goal/2?1:xp<S.goal?2:3})}
  let r=0,x=0;for(const v of Object.values(S.words)){r+=v.r;x+=v.x}
  const acc=r+x?Math.round(r/(r+x)*100):null,b=badges();
- return `<div class="box"><b>ฝึกใน 30 วันล่าสุด</b> <span class="note">ต่อเนื่องนานสุด ${bestStreak()} วัน${acc===null?'':` · ตอบถูก ${acc}%`}</span>
+ return `<div class="box"><b>ฝึกใน 30 วันล่าสุด</b> <span class="note">ต่อเนื่องนานสุด ${bestStreak()} วัน${acc===null?'':` · ตอบถูก ${acc}%`} · ขาดได้ 1 วันใน 7 วัน วันต่อเนื่องไม่หาย</span>
  <div class="heat" role="img" aria-label="ฝึก ${cells.filter(c=>c.xp).length} วัน จาก 30 วัน">${cells.map(c=>`<i class="h${c.c}${c.n===t?' now':''}" title="${dayKey(c.n)}: ${c.xp} XP"></i>`).join('')}</div>
  <div class="legend"><span style="--c:var(--line)">ไม่ได้ฝึก</span><span style="--c:#9fb0ff">ฝึกบ้าง</span><span style="--c:var(--blue)">เกือบถึงเป้า</span><span style="--c:var(--acc)">ถึงเป้า</span></div></div>
  <details class="box"><summary><b>รายหมวด</b> <span class="note">เรียนครบ ${TOPICS.filter(tp=>W.every(w=>w.t!==tp.id||seen(w.id))).length}/${TOPICS.length} หมวด</span></summary><ul class="tprog">${TOPICS.map(tp=>{const all=W.filter(w=>w.t===tp.id),n=all.filter(w=>seen(w.id)).length,m=all.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;return `<li><span>${esc(tp.th)}</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span><span class="note">${n}/${all.length}${m?` · แม่น ${m}`:''}</span></li>`}).join('')}</ul></details>
@@ -456,6 +462,8 @@ function weekNote(t){
  const a=sum(t),b=sum(t-7),d=a.xp-b.xp;
  return `ฝึก ${a.days} จาก 7 วัน ได้ ${a.xp} XP`+(b.xp?d>0?` มากกว่า 7 วันก่อนหน้า ${d} XP`:d<0?` 7 วันก่อนหน้าได้ ${b.xp} XP`:' เท่ากับ 7 วันก่อนหน้า':'');
 }
+// Browsers may clear what a site saves, so once there is a month of work with no copy, say so. Not needed with a Claude account.
+const needBackup=()=>!window.claude&&learnedCount()>=30&&today()-(S.bak||0)>=30;
 function stats(){
  const t=today(),week=[];
  const dn=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
@@ -464,6 +472,7 @@ function stats(){
  const ln=learnedCount(),ms=mastered(),lr=ln-ms,nw=W.length-ln;
  return `<div class="panel">
  <div class="row" style="justify-content:space-between;margin-bottom:14px"><h1 style="font-size:34px">ความคืบหน้า</h1><button class="back" data-act="tab" data-v="settings">ตั้งค่า</button></div>
+ ${needBackup()?`<div class="box" style="background:var(--blue2)"><b>เก็บสำเนาความคืบหน้าไว้หน่อยไหม</b><p class="note" style="font-size:15px;margin:6px 0 10px">คุณเรียนไปแล้ว ${learnedCount()} คำ ถ้าเบราว์เซอร์ล้างข้อมูลหรือเปลี่ยนเครื่อง จะได้กู้คืนได้</p><button class="cta" data-act="backup">บันทึกไฟล์สำรอง</button></div>`:''}
  <div class="box"><b>XP 7 วันล่าสุด</b> <span class="note">รวมทั้งหมด ${S.xp} XP</span>
  <div class="days">${week.map(x=>`<div class="${x.n===t?'today':''}"><span>${x.xp||''}</span><i style="height:${x.xp/max*100}%"></i><span>${x.lab}</span></div>`).join('')}</div>
  <p class="note" style="font-size:14px;margin:10px 0 0">${weekNote(t)}</p></div>
@@ -526,7 +535,7 @@ function vlist(){
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">กริยา 3 ช่อง</h1><p class="note" style="font-size:15px;margin:4px 0 14px">กริยาที่เปลี่ยนรูปและต้องจำ ${VERBS.length} คำ ช่องที่ 2 ใช้เล่าเรื่องที่ผ่านไปแล้ว ช่องที่ 3 ใช้หลัง have และในประโยคถูกกระทำ</p>
  <div class="row" style="margin-bottom:14px"><button class="cta" data-act="verbStart">ฝึก 10 ข้อ</button><span class="note" style="font-size:14px">ผ่านแล้ว ${Object.keys(S.verb||{}).length}/${VERBS.length}</span></div>
- <ul class="wlist verbs">${VERBS.map(([b,p,q,th])=>`<li>${spk(`${b}, ${p.replace('/',' or ')}, ${q}`)}<span class="w"><b lang="en">${b} · ${p.replace('/',' / ')} · ${q}</b><span>${esc(th)}</span></span>${passed('verb',b)?'<span class="lv l2">ผ่านแล้ว</span>':''}</li>`).join('')}</ul></div>`;
+ <ul class="wlist verbs">${VERBS.map(([b,p,q,th])=>`<li>${spk(b==='read'?'read, red, red':`${b}, ${p.replace('/',' or ')}, ${q}`)}<span class="w"><b lang="en">${b} · ${p.replace('/',' / ')} · ${q}</b><span>${esc(th)}</span></span>${passed('verb',b)?'<span class="lv l2">ผ่านแล้ว</span>':''}</li>`).join('')}</ul></div>`;
 }
 /* listening for numbers */
 function nums(){
@@ -574,7 +583,7 @@ function startFlash(list,label){
  V={view:'flash',list:list.map(w=>w.id),i:0,shown:false,label,res:[0,0,0]};render();cardVoice();
 }
 function flash(){
- if(V.finished)return finish(`<h2>เรียนครบ ${new Set(V.list).size} คำแล้ว</h2><p>จำได้ ${V.res[2]} · พอจำได้ ${V.res[1]} · ยังไม่รู้ ${V.res[0]}</p>`,[V.topic?`<button class="cta" data-act="quizTopic" data-t="${V.topic}">ทำแบบทดสอบต่อ</button>`:`<button class="cta" data-act="quizList">ทำแบบทดสอบจากคำชุดนี้</button>`,V.daily&&nextGrammar()?`<button class="cta soft" data-act="gramOpen" data-g="${nextGrammar().id}">ไวยากรณ์วันนี้: ${esc(nextGrammar().th)}</button>`:'']);
+ if(V.finished)return finish(`<h2>เรียนครบ ${new Set(V.list).size} คำแล้ว</h2><p>จำได้ ${V.res[2]} · พอจำได้ ${V.res[1]} · ยังไม่รู้ ${V.res[0]}</p>`,[V.topic?`<button class="cta" data-act="quizTopic" data-t="${V.topic}">ทำแบบทดสอบต่อ</button>`:`<button class="cta" data-act="quizList">ทำแบบทดสอบจากคำชุดนี้</button>`,V.review&&due().length?`<button class="cta soft" data-act="startReview">ทบทวนต่ออีก ${Math.min(due().length,ROUND)} คำ</button>`:'',V.daily&&nextGrammar()?`<button class="cta soft" data-act="gramOpen" data-g="${nextGrammar().id}">ไวยากรณ์วันนี้: ${esc(nextGrammar().th)}</button>`:'']);
  const w=byId[V.list[V.i]],th1=thaiFirst();
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.list.length*100}%"></b></div><span class="count">${V.i+1}/${V.list.length}</span></div>
@@ -913,7 +922,7 @@ const A={
   S.xp=u.xp;if(u.day)S.days[k]=u.day;else delete S.days[k];
   Object.assign(V,{res:u.res,rep:u.rep,i:V.i-1,undo:null,shown:true,finished:false});V.list.length=u.n;persist();render()},
  flashOpt(el){const k=el.dataset.k;S[k]=!S[k];persist();rerender();if(k==='auto')cardVoice()},
- startReview(){startFlash(shuffle(due()).slice(0,20),'ทบทวนคำที่ถึงกำหนด')},
+ startReview(){startFlash(shuffle(atRisk().slice(0,ROUND)),'ทบทวนคำที่ถึงกำหนด');V.review=true},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
  quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์',gap:'เติมคำในประโยค'}[ty]];startQuiz(...lastQuiz)},
  quizTopic(el){const t=el.dataset.t;lastQuiz=[W.filter(w=>w.t===t),null,'แบบทดสอบ · '+topicOf(t).th];startQuiz(...lastQuiz)},
@@ -987,8 +996,8 @@ const A={
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  share(){navigator.share({title:'ฝึกอังกฤษทุกวัน',text:`ฝึกภาษาอังกฤษต่อเนื่อง ${streak()} วัน เรียนไปแล้ว ${learnedCount()} คำ`,url:SITE}).catch(()=>{})},
  remindFile(){saveFile('english-daily-reminder.ics',remindFile(),'text/calendar')},
- backup(){saveFile('english-daily-backup-'+dayKey(today())+'.json',JSON.stringify(S),'application/json');V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
- async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
+ backup(){S.bak=today();persist();saveFile('english-daily-backup-'+dayKey(today())+'.json',JSON.stringify(S),'application/json');V.msg='บันทึกไฟล์สำรองแล้ว';if(V.view==='stats')toast(V.msg);rerender()},
+ async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);S.bak=today();persist();V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
  restoreOpen(){V.restore=true;V.msg='';rerender()},
  restoreClose(){V.restore=false;rerender()},
  restoreText(){const t=document.getElementById('restoreText').value.trim();let o=null;try{o=JSON.parse(t)}catch(e){try{o=JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e2){}}restoreFrom(o)},
