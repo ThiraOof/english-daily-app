@@ -111,7 +111,7 @@ const canSpeak=()=>!!AND||!!tts||hasSS;
 // The phone's English voices, American first. The learner can pick one in settings.
 function voices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>/US/i.test(b.lang)-/US/i.test(a.lang))}catch(e){return []}}
 function utter(text,pitch){
- const u=new SpeechSynthesisUtterance(text),vs=voices(),v=vs.find(v=>v.voiceURI===S.voice)||vs[0];
+ const u=new SpeechSynthesisUtterance(text),vs=voices(),v=(navigator.onLine===false&&vs.find(v=>v.localService))||vs.find(v=>v.voiceURI===S.voice)||vs[0]; // some voices only work online
  u.lang=v?v.lang.replace('_','-'):'en-US';if(v)u.voice=v;u.rate=S.rate;if(pitch)u.pitch=pitch;return u;
 }
 // Phones load their voices a moment after the page opens.
@@ -357,16 +357,17 @@ const exLine=w=>w.ex?`<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${e
 /* all words, searchable */
 function wordRow(w){const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${ipa(w)} ${esc(w.pos)}</small><span>${esc(w.th)}</span>${w.ex?`<span class="ex"><span lang="en">${esc(w.ex)}</span>${w.exth?' · '+esc(w.exth):''}</span>`:''}</span><span class="lv ${c}">${l}</span></li>`}
 function wordMatches(q){
- q=q.trim().toLowerCase();if(!q)return W;
- return W.filter(w=>w.en.toLowerCase().includes(q)||w.th.includes(q)||w.ex.toLowerCase().includes(q));
+ q=q.trim().toLowerCase();const all=V.f?W.filter(w=>level(w.id)[1]===V.f):W;if(!q)return all;
+ return all.filter(w=>w.en.toLowerCase().includes(q)||w.th.includes(q)||w.ex.toLowerCase().includes(q));
 }
 function words(){
- const list=wordMatches(V.q||'');
+ const list=wordMatches(V.q||''),st=[['','ทั้งหมด'],['l0','ยังไม่เรียน'],['l1','กำลังจำ'],['l2','จำแม่นแล้ว']];
  return `<div class="panel">
  <h1 style="font-size:34px">คำศัพท์ทั้งหมด</h1>
  <label for="wsearch" class="note" style="font-size:15px">ค้นหาคำอังกฤษหรือความหมายภาษาไทย</label>
  <div class="row" style="float:none;margin:10px 0"><button class="cta soft" data-act="mineOpen">${S.mine&&S.mine.length?`คำของฉัน (${S.mine.length})`:'เพิ่มคำของฉันเอง'}</button></div>
  <input id="wsearch" class="inp" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="เช่น hungry หรือ หิว" value="${esc(V.q||'')}" style="margin-top:6px">
+ <div class="seg" role="group" aria-label="กรองตามสถานะ">${st.map(([v,l])=>`<button data-act="wordFilter" data-s="${v}" aria-pressed="${(V.f||'')===v}">${l}</button>`).join('')}</div>
  <p class="note" id="wcount" role="status" style="font-size:14px">${list.length} คำ</p>
  <ul class="wlist" id="wlist">${list.map(wordRow).join('')}</ul>
  </div>`;
@@ -439,7 +440,7 @@ function saveFile(name,text,type){
 function installHelp(){
  if(AND||window.claude||navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))return '';
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
- return `<div class="box"><b>ติดตั้งไว้ที่หน้าจอมือถือ</b><p class="note" style="font-size:14px;margin:6px 0 0">${ios?'เปิดหน้านี้ใน Safari แตะปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"':'แตะปุ่ม "ติดตั้งแอป" ด้านบน ถ้าไม่เห็นปุ่ม ให้เปิดเมนูของเบราว์เซอร์ แล้วเลือกติดตั้งแอปหรือเพิ่มไปที่หน้าจอหลัก'} จะเปิดได้เหมือนแอปทั่วไปและใช้ได้ตอนไม่มีเน็ต</p></div>`;
+ return `<div class="box"><b>ติดตั้งไว้ที่หน้าจอมือถือ</b><p class="note" style="font-size:14px;margin:6px 0 0">${ios?'เปิดหน้านี้ใน Safari แตะปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"':'แตะปุ่ม "ติดตั้งแอป" ด้านบน ถ้าไม่เห็นปุ่ม ให้เปิดเมนูของเบราว์เซอร์ แล้วเลือกติดตั้งแอปหรือเพิ่มไปที่หน้าจอหลัก'} จะเปิดได้เหมือนแอปทั่วไปและใช้ได้ตอนไม่มีเน็ต${ios?' Safari อาจลบความคืบหน้าของเว็บที่ไม่ได้เปิดนานเกิน 7 วัน การเพิ่มไว้ที่หน้าจอโฮมช่วยลดความเสี่ยงนี้':''}</p></div>`;
 }
 function stats(){
  const t=today(),week=[];
@@ -476,7 +477,8 @@ function settings(){
  <div class="row" style="margin-top:12px">${window.claude?'':'<button class="back" data-act="backup">บันทึกไฟล์สำรอง</button>'}<button class="back" data-act="copyBackup">คัดลอกรหัสสำรอง</button><button class="back" data-act="restoreOpen">กู้คืนจากไฟล์หรือรหัส</button></div>
  ${V.restore?`<div class="box" style="margin-top:10px;box-shadow:none;background:var(--blue2)"><label for="restoreText"><b>วางรหัสสำรอง</b></label><textarea id="restoreText" class="inp" rows="3" style="font:14px monospace" placeholder="วางรหัสที่คัดลอกไว้"></textarea><div class="row" style="margin-top:8px"><button class="cta" data-act="restoreText">กู้คืน</button><label class="back" style="display:inline-flex;align-items:center;cursor:pointer">เลือกไฟล์สำรอง<input type="file" id="restoreFile" accept=".json,application/json" hidden></label><button class="back" data-act="restoreClose">ยกเลิก</button></div></div>`:''}
  ${V.msg?`<p class="note" role="status" style="font-size:14px">${esc(V.msg)}</p>`:''}
- ${V.confirmReset?`<div class="confirm"><b>ล้างความคืบหน้าทั้งหมด?</b><p class="note" style="margin:4px 0 10px">XP วันต่อเนื่อง และสถานะคำศัพท์จะหายทั้งหมด กู้คืนไม่ได้</p><div class="row"><button class="danger" data-act="doReset">ล้างเลย</button><button class="back" data-act="noReset">ยกเลิก</button></div></div>`
+ ${(()=>{const o=safeCopy();return o&&!V.confirmReset?`<p class="note" style="font-size:14px;margin:12px 0 6px">มีสำเนาก่อนล้างหรือกู้คืนครั้งล่าสุด: ${Object.keys(o.words).length} คำ ${o.xp} XP</p><button class="back" data-act="undoReplace">กลับไปใช้สำเนานี้</button>`:''})()}
+ ${V.confirmReset?`<div class="confirm"><b>ล้างความคืบหน้าทั้งหมด?</b><p class="note" style="margin:4px 0 10px">XP วันต่อเนื่อง และสถานะคำศัพท์จะหายทั้งหมด แอปเก็บสำเนาล่าสุดไว้ในเครื่องนี้หนึ่งชุด เผื่อเปลี่ยนใจ</p><div class="row"><button class="danger" data-act="doReset">ล้างเลย</button><button class="back" data-act="noReset">ยกเลิก</button></div></div>`
  :`<button class="back" style="margin-top:12px" data-act="askReset">ล้างความคืบหน้า</button>`}</div>
  </div>`;
 }
@@ -892,6 +894,7 @@ const A={
  listen(){const it=V.items[V.i];hear(speakTarget(it),it.kind,ok=>grade(it.id,ok?2:1))},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
+ wordFilter(el){V.f=el.dataset.s;V.q=document.getElementById('wsearch').value;rerender()},
  mineOpen(){leave();V={view:'mine'};render()},
  mineAdd(){
   const t=document.getElementById('mineText').value,r=parseMine(t);
@@ -947,16 +950,21 @@ const A={
  restoreText(){const t=document.getElementById('restoreText').value.trim();let o=null;try{o=JSON.parse(t)}catch(e){try{o=JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e2){}}restoreFrom(o)},
  askReset(){V.confirmReset=true;rerender()},
  noReset(){V.confirmReset=false;rerender()},
- doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem','theme','voice'])if(k in old)S[k]=old[k];syncMine();persist();V={view:'settings',msg:'ล้างความคืบหน้าแล้ว'};render()}
+ undoReplace(){const o=safeCopy();if(o)restoreFrom(o)},
+ doReset(){keepSafe();const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem','theme','voice'])if(k in old)S[k]=old[k];syncMine();persist();V={view:'settings',msg:'ล้างความคืบหน้าแล้ว'};render()}
 };
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
  const f=A[el.dataset.act];if(f)f(el,e);
 });
+// Before progress is cleared or replaced, keep one copy on this device so the step can be undone.
+const SAFE=KEY+'-before';
+function keepSafe(){if(learnedCount()||S.xp)try{localStorage.setItem(SAFE,JSON.stringify(S))}catch(e){}}
+function safeCopy(){try{return clean(JSON.parse(localStorage.getItem(SAFE)||'null'))}catch(e){return null}}
 function restoreFrom(o){
  const c=clean(o);
  if(!c||(!Object.keys(c.words).length&&!c.xp)){V.msg='อ่านข้อมูลสำรองไม่ได้ ลองตรวจว่าคัดลอกมาครบ';rerender();return}
- S=c;syncMine();persist();V={view:'settings',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
+ keepSafe();S=c;syncMine();persist();V={view:'settings',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
 }
 document.addEventListener('click',e=>{const s=e.target.closest('.lvl>summary');if(s)openLv[s.parentNode.dataset.lv]=!s.parentNode.open});
 document.addEventListener('input',e=>{

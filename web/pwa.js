@@ -10,6 +10,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  }).catch(()=>{}));
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.build&&mine&&e.data.build!==mine)$('updateBtn').hidden=false});
 }
+// Ask the browser not to clear the saved progress when the phone runs low on space. Firefox asks the user, so skip it there.
+if(navigator.storage&&navigator.storage.persist&&!/Firefox/.test(navigator.userAgent)&&localStorage.getItem('eng-app-v1'))navigator.storage.persist().catch(()=>{});
 $('updateBtn').addEventListener('click',()=>location.reload());
 let ev=null;const b=$('installBtn');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});

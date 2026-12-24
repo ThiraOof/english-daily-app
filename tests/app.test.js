@@ -814,3 +814,26 @@ test('the reading voice can be chosen when the phone has several', () => {
   assert.deepStrictEqual(spoken, [['gb', 'en-GB']]);
   assert.strictEqual(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).voice, 'gb');
 });
+
+test('clearing progress can be undone from the copy kept on the phone', () => {
+  const t = load({ saved: { xp: 70, days: { '2026-12-20': 70 }, words: { hello: { box: 2, due: 1, r: 3, x: 0 } }, mine: [{ en: 'homework', th: 'การบ้าน' }] } });
+  t.click('#tabs [data-v=stats]'); t.click('[data-act=tab][data-v=settings]');
+  assert.strictEqual(t.d.querySelector('[data-act=undoReplace]'), null);
+  t.click('[data-act=askReset]'); t.click('[data-act=doReset]');
+  assert.strictEqual(t.app.S.xp, 0);
+  t.click('[data-act=undoReplace]');
+  assert.strictEqual(t.app.S.xp, 70);
+  assert.ok(t.app.W.some(w => w.id === 'my:homework'));
+  assert.strictEqual(t.app.S.words.hello.box, 2);
+});
+
+test('word list can be filtered by how well words are known', () => {
+  const t = load({ saved: { words: { hello: { box: 4, due: 9e5, r: 3, x: 0 }, goodbye: { box: 1, due: 9e5, r: 1, x: 0 } } } });
+  t.click('#tabs [data-v=words]');
+  t.click('[data-act=wordFilter][data-s=l2]');
+  assert.deepStrictEqual([...t.d.querySelectorAll('#wlist b')].map(b => b.textContent), ['hello']);
+  t.click('[data-act=wordFilter][data-s=l1]');
+  assert.deepStrictEqual([...t.d.querySelectorAll('#wlist b')].map(b => b.textContent), ['goodbye']);
+  t.click('[data-act=wordFilter][data-s=""]');
+  assert.strictEqual(t.d.querySelectorAll('#wlist li').length, t.app.W.length);
+});

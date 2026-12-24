@@ -246,3 +246,4 @@ h2+.grp{margin-top:-4px}
 .days.ahead{height:110px}
 /* Number hints are for keyboards; on a touch screen they only get in the way. */
 @media(hover:none) and (pointer:coarse){.opt kbd{display:none}}
+@media(max-width:760px){:root[data-size="1"] .tabs button{font-size:13px}:root[data-size="2"] .tabs button{font-size:12px;padding:6px 2px}}
