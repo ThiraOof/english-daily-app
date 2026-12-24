@@ -786,3 +786,31 @@ test('common mistakes: right answers are remembered and new ones come first', ()
   assert.ok([...t.app.V.items].every(m => !first.slice(1).includes(m[0])));
   assert.strictEqual(Object.keys(load({ saved: { mist: { age: 1, nope: 1 } } }).app.S.mist).join(), 'age');
 });
+
+test('a wrong tap on a card can be taken back', () => {
+  const t = load();
+  t.click('[data-act=topic][data-t=basic]');
+  t.click('[data-act=learn]');
+  assert.strictEqual(t.d.querySelector('[data-act=flashUndo]'), null);
+  t.click('.flash'); t.click('[data-act=grade][data-q="0"]');
+  assert.strictEqual(t.app.V.list.length, 11);
+  t.click('[data-act=flashUndo]');
+  assert.deepStrictEqual([t.app.V.i, t.app.V.list.length, t.app.S.xp, Object.keys(t.app.S.words).length, Object.keys(t.app.S.days).length], [0, 10, 0, 0, 0]);
+  t.click('[data-act=grade][data-q="2"]');
+  assert.strictEqual(t.app.S.words[t.app.V.list[0]].box, 1);
+  assert.strictEqual(t.app.S.xp, 5);
+});
+
+test('the reading voice can be chosen when the phone has several', () => {
+  const t = load();
+  const spoken = [];
+  t.w.speechSynthesis.getVoices = () => [{ voiceURI: 'th', name: 'Kanya', lang: 'th-TH' }, { voiceURI: 'gb', name: 'Daniel', lang: 'en-GB' }, { voiceURI: 'us', name: 'Samantha', lang: 'en-US' }];
+  t.w.speechSynthesis.speak = u => spoken.push([u.voice && u.voice.voiceURI, u.lang]);
+  t.click('#tabs [data-v=stats]'); t.click('[data-act=tab][data-v=settings]');
+  const sel = t.d.getElementById('voiceSel');
+  assert.deepStrictEqual([...sel.options].map(o => o.value), ['us', 'gb']);
+  sel.value = 'gb';
+  sel.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  assert.deepStrictEqual(spoken, [['gb', 'en-GB']]);
+  assert.strictEqual(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).voice, 'gb');
+});

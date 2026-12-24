@@ -40,6 +40,32 @@ const READINGS=[
    ['Why can they not play in the park?',['It is raining','The park is closed','They are tired'],'It is raining','ประโยคแรกบอกว่า it is raining'],
    ['What do they do at home?',['Watch a movie','Cook dinner','Read books'],'Watch a movie','เรื่องบอกว่า They stay at home and watch a movie'],
    ['When does the rain stop?',['In the afternoon','In the morning','At night'],'In the afternoon','เรื่องบอกว่า In the afternoon, the rain stops']]},
+ {id:"newschool",lv:"A1",en:"A new classmate",th:"เพื่อนใหม่ในห้องเรียน",
+  lines:[
+   ["Today a new student is in our class.", "วันนี้มีนักเรียนใหม่ในห้องของเรา"],
+   ["Her name is Yuki, and she is from Japan.", "เธอชื่อยูกิ มาจากประเทศญี่ปุ่น"],
+   ["She does not speak Thai, but she speaks English.", "เธอพูดภาษาไทยไม่ได้ แต่พูดภาษาอังกฤษได้"],
+   ["I sit next to her and say hello.", "ฉันนั่งข้างเธอและทักทาย"],
+   ["At lunch, we eat noodles together.", "ตอนกลางวัน เรากินก๋วยเตี๋ยวด้วยกัน"],
+   ["She says they are too spicy, and we both laugh.", "เธอบอกว่าเผ็ดเกินไป แล้วเราก็หัวเราะกันทั้งคู่"]],
+  words:{"next to": "ข้างๆ", "noodles": "ก๋วยเตี๋ยว", "together": "ด้วยกัน", "both": "ทั้งคู่", "laugh": "หัวเราะ"},
+  qs:[
+   ["Where is Yuki from?", ["Japan", "Thailand", "England"], "Japan", "เรื่องบอกว่า she is from Japan"],
+   ["What language do they use together?", ["English", "Thai", "Japanese"], "English", "ยูกิพูดไทยไม่ได้ แต่พูดอังกฤษได้"],
+   ["What does Yuki say about the noodles?", ["They are too spicy", "They are cold", "They are cheap"], "They are too spicy", "they ในประโยคสุดท้ายหมายถึงก๋วยเตี๋ยว"]]},
+ {id:"lostkey",lv:"A1",en:"Where is my key?",th:"กุญแจอยู่ไหน",
+  lines:[
+   ["Ben is late for work, and he cannot find his key.", "เบนไปทำงานสาย และเขาหากุญแจไม่เจอ"],
+   ["It is not on the table.", "มันไม่ได้อยู่บนโต๊ะ"],
+   ["It is not in his bag.", "มันไม่ได้อยู่ในกระเป๋า"],
+   ["He looks under the bed, but he only finds an old sock.", "เขามองใต้เตียง แต่เจอแค่ถุงเท้าเก่าข้างเดียว"],
+   ["Then his wife opens the fridge.", "แล้วภรรยาของเขาก็เปิดตู้เย็น"],
+   ["The key is next to the milk!", "กุญแจอยู่ข้างๆ นม"]],
+  words:{"find his key": "หากุญแจของเขาเจอ", "only": "แค่, เท่านั้น", "wife": "ภรรยา", "fridge": "ตู้เย็น"},
+  qs:[
+   ["Why is Ben looking for his key?", ["He has to go to work", "He is going to bed", "He wants to cook"], "He has to go to work", "ต้นเรื่องบอกว่า Ben is late for work"],
+   ["What does he find under the bed?", ["A sock", "A key", "A bag"], "A sock", "เรื่องบอกว่า he only finds an old sock"],
+   ["Where is the key?", ["In the fridge", "On the table", "Under the bed"], "In the fridge", "กุญแจอยู่ข้างนม ซึ่งอยู่ในตู้เย็น"]]},
  {id:'lostphone',lv:'A2',en:'The lost phone',th:'มือถือที่หายไป',
   lines:[
    ['Last Friday, Pim left her phone in a taxi.','วันศุกร์ที่แล้ว พิมลืมมือถือไว้ในแท็กซี่'],
@@ -81,6 +107,33 @@ const READINGS=[
    ['Why did they arrive at noon?',['The train was delayed','They left in the morning','They took the wrong train'],'The train was delayed','so แปลว่า "ดังนั้น" เหตุผลคือ The train was delayed'],
    ['What was the hotel like?',['Small but clean','Big and expensive','Old and dirty'],'Small but clean','เรื่องบอกว่า small but very clean'],
    ['What did they buy from the shop?',['Hats','Jackets','Shoes'],'Hats','พวกเขาไม่มีเสื้อแจ็กเก็ต แต่ของที่ซื้อคือหมวก']]},
+ {id:"interviewday",lv:"A2",en:"The first interview",th:"สัมภาษณ์งานครั้งแรก",
+  lines:[
+   ["Fah had her first job interview yesterday.", "เมื่อวานฟ้ามีสัมภาษณ์งานครั้งแรก"],
+   ["She practiced her answers in front of the mirror for a week.", "เธอซ้อมตอบคำถามหน้ากระจกอยู่หนึ่งสัปดาห์"],
+   ["She left home early because she did not want to be late.", "เธอออกจากบ้านแต่เช้าเพราะไม่อยากไปสาย"],
+   ["When she arrived, her hands were cold and she felt nervous.", "พอไปถึง มือเธอเย็นและรู้สึกประหม่า"],
+   ["The manager smiled and asked about her hobbies first.", "ผู้จัดการยิ้มและถามเรื่องงานอดิเรกก่อน"],
+   ["After five minutes, Fah felt much more relaxed.", "ผ่านไปห้านาที ฟ้ารู้สึกผ่อนคลายขึ้นมาก"],
+   ["This morning, she got a call: the job is hers.", "เช้านี้มีคนโทรมาบอกว่าเธอได้งานแล้ว"]],
+  words:{"practiced": "ซ้อม, ฝึก (อดีต)", "mirror": "กระจก", "left home": "ออกจากบ้าน", "nervous": "ประหม่า", "much more relaxed": "ผ่อนคลายขึ้นมาก"},
+  qs:[
+   ["How did Fah prepare?", ["She practiced her answers", "She read a long book", "She called the manager"], "She practiced her answers", "เรื่องบอกว่า She practiced her answers in front of the mirror"],
+   ["What did the manager ask about first?", ["Her hobbies", "Her salary", "Her family"], "Her hobbies", "เรื่องบอกว่า asked about her hobbies first"],
+   ["What happened this morning?", ["She got the job", "She had another interview", "She was late for work"], "She got the job", "the job is hers แปลว่างานเป็นของเธอแล้ว"]]},
+ {id:"streetcat",lv:"A2",en:"The cat at the coffee shop",th:"แมวที่ร้านกาแฟ",
+  lines:[
+   ["A small orange cat lives near my favorite coffee shop.", "แมวสีส้มตัวเล็กอาศัยอยู่ใกล้ร้านกาแฟที่ฉันชอบ"],
+   ["At first, it was afraid of people and ran away.", "ตอนแรกมันกลัวคนและวิ่งหนี"],
+   ["The owner of the shop gave it food every evening.", "เจ้าของร้านให้อาหารมันทุกเย็น"],
+   ["After a month, the cat started to sit by the door.", "ผ่านไปหนึ่งเดือน แมวเริ่มมานั่งข้างประตู"],
+   ["Now it sleeps on a chair, and customers take photos of it.", "ตอนนี้มันนอนบนเก้าอี้ และลูกค้าก็ถ่ายรูปมัน"],
+   ["The shop is busier than before, so the owner calls it the manager.", "ร้านมีคนเยอะกว่าเดิม เจ้าของร้านเลยเรียกมันว่าผู้จัดการ"]],
+  words:{"afraid of": "กลัว", "ran away": "วิ่งหนี", "owner of the shop": "เจ้าของร้าน", "started to": "เริ่มที่จะ", "busier than before": "คนเยอะกว่าเดิม"},
+  qs:[
+   ["How did the cat feel about people at first?", ["It was afraid", "It was hungry", "It was friendly"], "It was afraid", "เรื่องบอกว่า it was afraid of people"],
+   ["What did the owner do every evening?", ["Gave the cat food", "Took photos", "Closed the door"], "Gave the cat food", "เรื่องบอกว่า gave it food every evening"],
+   ["Why does the owner call the cat the manager?", ["More customers come now", "It can make coffee", "It sits in an office"], "More customers come now", "so บอกผล เหตุผลคือร้านคนเยอะกว่าเดิม"]]},
  {id:'wrongtime',lv:'B1',en:'The wrong time',th:'ประชุมผิดเวลา',
   lines:[
    ['Nok had an important online meeting with a customer in London.','นกมีประชุมออนไลน์นัดสำคัญกับลูกค้าที่ลอนดอน'],
@@ -121,4 +174,32 @@ const READINGS=[
   qs:[
    ['What was the experiment?',['Not using phones at lunch','Eating lunch at home','Working without computers'],'Not using phones at lunch','หลังเครื่องหมาย : คือคำอธิบายของการทดลอง'],
    ['How was the first day?',['It felt strange','Everyone was excited','Everyone was angry'],'It felt strange','เรื่องบอกว่า it felt strange'],
-   ['Why do they do it only twice a week now?',['Some people did not want to continue','The boss stopped it','Lunch became too long'],'Some people did not want to continue','Not everyone wanted to continue แปลว่ามีบางคนไม่อยากทำต่อ']]}];
+   ['Why do they do it only twice a week now?',['Some people did not want to continue','The boss stopped it','Lunch became too long'],'Some people did not want to continue','Not everyone wanted to continue แปลว่ามีบางคนไม่อยากทำต่อ']]},
+ {id:"secondlanguage",lv:"B1",en:"Learning at forty-five",th:"เริ่มเรียนตอนอายุสี่สิบห้า",
+  lines:[
+   ["Uncle Lek started learning English when he was forty-five.", "ลุงเล็กเริ่มเรียนภาษาอังกฤษตอนอายุสี่สิบห้า"],
+   ["He drives a taxi, and many of his passengers are tourists.", "เขาขับแท็กซี่ และผู้โดยสารหลายคนเป็นนักท่องเที่ยว"],
+   ["Every morning he learns five new words before his first trip.", "ทุกเช้าเขาเรียนคำใหม่ห้าคำก่อนออกเที่ยวแรก"],
+   ["He used to be too shy to speak, so he only smiled.", "เมื่อก่อนเขาอายจนไม่กล้าพูด เลยได้แต่ยิ้ม"],
+   ["One day he helped a lost couple find their hotel, using only simple sentences.", "วันหนึ่งเขาช่วยคู่รักที่หลงทางหาโรงแรมจนเจอ โดยใช้แค่ประโยคง่ายๆ"],
+   ["They were so grateful that they booked him for their whole trip.", "ทั้งสองคนซาบซึ้งมากจนจ้างเขาขับตลอดทริป"],
+   ["He says mistakes do not matter if people understand you.", "เขาบอกว่าพูดผิดก็ไม่เป็นไร ถ้าคนฟังเข้าใจ"]],
+  words:{"passengers": "ผู้โดยสาร", "too shy to speak": "อายจนไม่กล้าพูด", "lost couple": "คู่รักที่หลงทาง", "so grateful that": "ซาบซึ้งมากจน", "do not matter": "ไม่สำคัญ, ไม่เป็นไร"},
+  qs:[
+   ["Why is English useful for Uncle Lek?", ["Many of his passengers are tourists", "He wants to live abroad", "His boss told him to learn"], "Many of his passengers are tourists", "เขาขับแท็กซี่และมีผู้โดยสารเป็นนักท่องเที่ยวหลายคน"],
+   ["What did he do before he could speak English?", ["He only smiled", "He used a map", "He asked his son"], "He only smiled", "used to บอกสิ่งที่เคยเป็นในอดีต คือได้แต่ยิ้ม"],
+   ["What does he think about mistakes?", ["They are not a big problem", "They are very embarrassing", "They make people angry"], "They are not a big problem", "mistakes do not matter แปลว่าความผิดพลาดไม่ใช่เรื่องสำคัญ"]]},
+ {id:"plasticfree",lv:"B1",en:"One week without plastic",th:"หนึ่งสัปดาห์ไม่ใช้พลาสติก",
+  lines:[
+   ["My sister and I decided to live without plastic for one week.", "ฉันกับพี่สาวตัดสินใจลองใช้ชีวิตโดยไม่ใช้พลาสติกหนึ่งสัปดาห์"],
+   ["We thought it would be easy, but we failed on the first morning.", "เราคิดว่ามันจะง่าย แต่ก็พลาดตั้งแต่เช้าวันแรก"],
+   ["Even our bread came in a plastic bag.", "แม้แต่ขนมปังก็ยังอยู่ในถุงพลาสติก"],
+   ["We started carrying our own bottles, boxes and cloth bags.", "เราเริ่มพกขวดน้ำ กล่อง และถุงผ้าของตัวเอง"],
+   ["The seller at the market was surprised, but she gave us a small discount.", "แม่ค้าที่ตลาดประหลาดใจ แต่ก็ลดราคาให้เรานิดหน่อย"],
+   ["By Sunday, we had filled only one small bag of trash instead of four.", "พอถึงวันอาทิตย์ เรามีขยะแค่ถุงเล็กถุงเดียว แทนที่จะเป็นสี่ถุง"],
+   ["We are not perfect, but we have kept the cloth bags.", "เราไม่ได้ทำได้สมบูรณ์แบบ แต่เราก็ยังใช้ถุงผ้าต่อ"]],
+  words:{"decided to": "ตัดสินใจที่จะ", "failed": "ทำไม่สำเร็จ, พลาด", "Even our bread": "แม้แต่ขนมปังของเรา", "carrying": "พก, ถือ", "instead of four": "แทนที่จะเป็นสี่ถุง", "boxes and cloth bags": "กล่องและถุงผ้า"},
+  qs:[
+   ["What happened on the first morning?", ["They used plastic without meaning to", "They went to the market", "They bought new bottles"], "They used plastic without meaning to", "ขนมปังที่ซื้อมาอยู่ในถุงพลาสติก จึงพลาดตั้งแต่เช้าแรก"],
+   ["What did the seller do?", ["She gave them a discount", "She gave them a plastic bag", "She asked them to leave"], "She gave them a discount", "เรื่องบอกว่า she gave us a small discount"],
+   ["How much trash did they have at the end?", ["One small bag", "Four bags", "No trash at all"], "One small bag", "instead of four แปลว่าปกติมีสี่ถุง แต่ครั้งนี้มีถุงเดียว"]]}];

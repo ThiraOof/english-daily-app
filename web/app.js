@@ -108,10 +108,26 @@ async function initTts(){
  try{const use=window.claude&&window.claude.use;if(!use)return;tts=await use('tts');if(tts)document.documentElement.classList.add('can-speak')}catch(e){}
 }
 const canSpeak=()=>!!AND||!!tts||hasSS;
+// The phone's English voices, American first. The learner can pick one in settings.
+function voices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>/US/i.test(b.lang)-/US/i.test(a.lang))}catch(e){return []}}
+function utter(text,pitch){
+ const u=new SpeechSynthesisUtterance(text),vs=voices(),v=vs.find(v=>v.voiceURI===S.voice)||vs[0];
+ u.lang=v?v.lang.replace('_','-'):'en-US';if(v)u.voice=v;u.rate=S.rate;if(pitch)u.pitch=pitch;return u;
+}
+// Phones load their voices a moment after the page opens.
+if(hasSS)try{speechSynthesis.addEventListener('voiceschanged',()=>{if(V.view==='settings'&&!V.restore)rerender()})}catch(e){}
+function voiceBox(){
+ if(!hasSS||tts)return '';
+ const vs=voices();let all=0;try{all=speechSynthesis.getVoices().length}catch(e){}
+ if(!vs.length)return all?'<p class="note" style="font-size:14px">เครื่องนี้ยังไม่มีเสียงอ่านภาษาอังกฤษ เพิ่มได้ในการตั้งค่าของเครื่อง หัวข้อแปลงข้อความเป็นเสียงพูด</p>':'';
+ if(vs.length<2)return '';
+ const cur=(vs.find(v=>v.voiceURI===S.voice)||vs[0]).voiceURI,acc={US:'อเมริกัน',GB:'อังกฤษ',AU:'ออสเตรเลีย',IN:'อินเดีย',CA:'แคนาดา',IE:'ไอร์แลนด์',ZA:'แอฟริกาใต้',NZ:'นิวซีแลนด์'};
+ return `<label for="voiceSel" class="note" style="font-size:14px;display:block;margin-top:12px">เสียงที่ใช้</label><select id="voiceSel" class="inp" style="font-size:16px;margin-top:4px">${vs.map(v=>{const c=(v.lang.split(/[-_]/)[1]||'').toUpperCase();return `<option value="${esc(v.voiceURI)}"${v.voiceURI===cur?' selected':''}>${esc(v.name)}${acc[c]?' · สำเนียง'+acc[c]:''}</option>`}).join('')}</select>`;
+}
 async function say(text){
  if(AND){try{AND.speak(String(text),S.rate)}catch(e){try{AND.speak(String(text))}catch(e2){}}return}
  if(tts){try{await tts.speak(text,{language:'en',rate:S.rate});return}catch(e){if(e&&e.code==='not_granted')tts=null;if(e&&e.code==='rate_limited')return}}
- if(hasSS){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=S.rate;const v=speechSynthesis.getVoices().find(v=>/^en(-|_)US/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+ if(hasSS){try{speechSynthesis.cancel();speechSynthesis.speak(utter(text))}catch(e){}}
 }
 // Read a whole conversation, one line after another.
 let reading=false;
@@ -119,7 +135,7 @@ function sayAll(lines){
  reading=true;
  if(AND){try{AND.speak(lines.map(l=>l[1]).join(' '),S.rate)}catch(e){}return}
  if(tts){try{tts.speak(lines.map(l=>({text:l[1],voice:l[0]==='A'?'airy':'rounded',language:'en'})))}catch(e){}return}
- if(hasSS){try{speechSynthesis.cancel();for(const l of lines){const u=new SpeechSynthesisUtterance(l[1]);u.lang='en-US';u.rate=S.rate;u.pitch=l[0]==='A'?1.15:0.9;speechSynthesis.speak(u)}}catch(e){}}
+ if(hasSS){try{speechSynthesis.cancel();for(const l of lines)speechSynthesis.speak(utter(l[1],l[0]==='A'?1.15:0.9))}catch(e){}}
 }
 // Stop whatever is being read aloud.
 function stopSay(){
@@ -451,7 +467,7 @@ function settings(){
  <p class="note">คำใหม่และไวยากรณ์ในบทเรียนวันนี้จะเริ่มจากระดับนี้</p><button class="back" data-act="placeStart">วัดระดับ</button></div>
  <div class="box"><b>ขนาดตัวอักษร</b><div class="seg">${[[0,'ปกติ'],[1,'ใหญ่'],[2,'ใหญ่มาก']].map(([v,l])=>`<button data-act="textSize" data-s="${v}" aria-pressed="${(S.big||0)===v}">${l}</button>`).join('')}</div></div>
  ${window.claude?'':`<div class="box"><b>สีหน้าจอ</b><div class="seg">${[['','ตามเครื่อง'],['light','สว่าง'],['dark','มืด']].map(([v,l])=>`<button data-act="theme" data-s="${v}" aria-pressed="${(S.theme||'')===v}">${l}</button>`).join('')}</div></div>`}
- <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div></div>
+ <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div>${voiceBox()}</div>
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
  ${installHelp()}
@@ -533,7 +549,7 @@ function flash(){
   ${V.shown?`<div class="reveal" tabindex="-1"><div class="th">${esc(w.th)}</div>${exLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
  </div>
  ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">${th1?'ดูคำตอบ':'ดูคำแปล'}</button></div>`}
- <div class="row fopts"><button class="back spkonly" data-act="flashOpt" data-k="auto" aria-pressed="${!!S.auto}">อ่านคำให้ฟังเอง</button><button class="back" data-act="flashOpt" data-k="rev" aria-pressed="${!!S.rev}">ถามจากไทยเป็นอังกฤษ</button></div>
+ <div class="row fopts">${V.undo&&V.i>0?'<button class="back" data-act="flashUndo">แก้ใบที่แล้ว</button>':''}<button class="back spkonly" data-act="flashOpt" data-k="auto" aria-pressed="${!!S.auto}">อ่านคำให้ฟังเอง</button><button class="back" data-act="flashOpt" data-k="rev" aria-pressed="${!!S.rev}">ถามจากไทยเป็นอังกฤษ</button></div>
  </div>`;
 }
 
@@ -841,10 +857,18 @@ const A={
  learn(el){if(el.dataset.lv){S.lv=el.dataset.lv;persist()}learnTopic(el.dataset.t)},
  say(el,e){e.stopPropagation();say(el.dataset.t)},
  flip(){if(!V.shown){const quiet=!thaiFirst();V.shown=true;rerender();if(!quiet)cardVoice();const r=app.querySelector('.reveal');if(r)r.focus({preventScroll:true})}},
- grade(el,e){e.stopPropagation();const q=+el.dataset.q,id=V.list[V.i];V.rep=V.rep||{};grade(id,q);
+ grade(el,e){e.stopPropagation();const q=+el.dataset.q,id=V.list[V.i];V.rep=V.rep||{};
+  V.undo=JSON.stringify({w:S.words[id]||null,xp:S.xp,day:S.days[dayKey(today())]||0,res:V.res,rep:V.rep,n:V.list.length});
+  grade(id,q);
   // A card marked "not yet" comes back once at the end of this session, so it is seen again while fresh.
   if(!V.rep[id]){V.res[q]++;addXP(5);if(q===0){V.rep[id]=true;V.list.push(id)}}
   if(++V.i>=V.list.length){V.finished=true;mark('w')}V.shown=false;persist();render();cardVoice()},
+ // Takes back the last answer on a card: the word, the points and the place in the set.
+ flashUndo(){
+  if(!V.undo||V.i<1)return;const u=JSON.parse(V.undo),id=V.list[V.i-1],k=dayKey(today());
+  if(u.w)S.words[id]=u.w;else delete S.words[id];
+  S.xp=u.xp;if(u.day)S.days[k]=u.day;else delete S.days[k];
+  Object.assign(V,{res:u.res,rep:u.rep,i:V.i-1,undo:null,shown:true,finished:false});V.list.length=u.n;persist();render()},
  flashOpt(el){const k=el.dataset.k;S[k]=!S[k];persist();rerender();if(k==='auto')cardVoice()},
  startReview(){startFlash(shuffle(due()).slice(0,20),'ทบทวนคำที่ถึงกำหนด')},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
@@ -923,7 +947,7 @@ const A={
  restoreText(){const t=document.getElementById('restoreText').value.trim();let o=null;try{o=JSON.parse(t)}catch(e){try{o=JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e2){}}restoreFrom(o)},
  askReset(){V.confirmReset=true;rerender()},
  noReset(){V.confirmReset=false;rerender()},
- doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem','theme'])if(k in old)S[k]=old[k];syncMine();persist();V={view:'settings',msg:'ล้างความคืบหน้าแล้ว'};render()}
+ doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem','theme','voice'])if(k in old)S[k]=old[k];syncMine();persist();V={view:'settings',msg:'ล้างความคืบหน้าแล้ว'};render()}
 };
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
@@ -943,6 +967,7 @@ document.addEventListener('input',e=>{
  markLang();
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='voiceSel'){S.voice=e.target.value;persist();say('This is how I will read to you.');return}
  if(e.target.id==='remTime'&&e.target.value){S.rem=e.target.value;persist();app.querySelector('.lnk').href=remindLink();return}
  if(e.target.id!=='restoreFile'||!e.target.files[0])return;
  const r=new FileReader();r.onload=()=>{let o=null;try{o=JSON.parse(r.result)}catch(x){}restoreFrom(o)};r.readAsText(e.target.files[0]);
