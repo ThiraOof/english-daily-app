@@ -111,6 +111,13 @@ public class MainActivity extends Activity {
             if (!ttsReady || text == null) return;
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "say");
         }
+
+        @JavascriptInterface
+        public void speak(String text, float rate) {
+            if (!ttsReady || text == null) return;
+            tts.setSpeechRate(Math.max(0.5f, Math.min(1.5f, rate)));
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "say");
+        }
     }
 
     @Override

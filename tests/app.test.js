@@ -131,3 +131,23 @@ test('speaking practice: saying the word passes, saying something else does not'
   for (let i = 0; i < 8; i++) { const b = t.d.querySelector('[data-act=speakNext]') || t.d.querySelector('[data-act=speakSkip]'); if (!b) break; t.click(b); }
   assert.match(t.text(), /ฝึกพูดผ่าน/);
 });
+
+test('speech speed can be changed and is kept', () => {
+  const t = load();
+  t.click('#tabs [data-v=stats]');
+  t.click('[data-act=rate][data-r="0.7"]');
+  assert.strictEqual(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).rate, 0.7);
+  const again = load({ saved: t.w.localStorage.getItem('eng-app-v1') });
+  assert.strictEqual(again.app.S.rate, 0.7);
+});
+
+test('answers are announced for screen readers and English is marked as English', async () => {
+  const t = load();
+  t.click('[data-act=topic][data-t=food]');
+  assert.ok([...t.d.querySelectorAll('.en')].every(e => e.lang === 'en'));
+  t.click('[data-act=quizTopic]');
+  const q = t.app.V.qs[0];
+  if (q.ty === 'spell' || q.ty === 'dict') t.click('[data-act=skip]'); else t.click('[data-act=ans]');
+  await new Promise(r => setTimeout(r, 50));
+  assert.ok(t.d.getElementById('live').textContent.length > 0);
+});
