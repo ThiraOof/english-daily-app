@@ -1,0 +1,82 @@
+// Short grammar lessons in Thai. Each question: [sentence with ___, [choices], right answer, why in Thai]
+const GRAMMAR=[
+ {id:'articles',lv:'A1',en:'a / an / the',th:'การใช้ a, an และ the',
+  points:[
+   ['ใช้ a หน้าคำนามนับได้ชิ้นเดียว ที่ขึ้นต้นด้วยเสียงพยัญชนะ','a book, a university (ออกเสียง "ยู")'],
+   ['ใช้ an หน้าคำที่ขึ้นต้นด้วยเสียงสระ','an apple, an hour (h ไม่ออกเสียง)'],
+   ['ใช้ the เมื่อทั้งคนพูดและคนฟังรู้ว่าหมายถึงสิ่งไหน','Please close the door.']],
+  qs:[
+   ['I eat ___ apple every day.',['a','an','the'],'an','apple ขึ้นต้นด้วยเสียงสระ จึงใช้ an'],
+   ['She is ___ teacher.',['a','an','the'],'a','บอกอาชีพของคนคนหนึ่ง และ teacher ขึ้นต้นด้วยเสียงพยัญชนะ จึงใช้ a'],
+   ['We waited for ___ hour.',['a','an','the'],'an','ตัว h ใน hour ไม่ออกเสียง คำนี้จึงขึ้นต้นด้วยเสียงสระ'],
+   ['It is cold. Please close ___ window in this room.',['a','an','the'],'the','ทั้งสองคนรู้ว่าหมายถึงหน้าต่างบานไหน จึงใช้ the']]},
+ {id:'present',lv:'A1',en:'Present simple and continuous',th:'ทำเป็นประจำ กับ กำลังทำอยู่',
+  points:[
+   ['Present simple ใช้กับสิ่งที่ทำเป็นประจำ หรือความจริงทั่วไป','I work in Bangkok.'],
+   ['ประธานเป็น he, she, it ให้เติม s ที่กริยา','She works in a bank.'],
+   ['Present continuous (am, is, are + กริยาเติม ing) ใช้กับสิ่งที่กำลังทำอยู่ตอนนี้','I am working now.']],
+  qs:[
+   ['He ___ coffee every morning.',['drink','drinks','is drinking'],'drinks','ทำเป็นประจำทุกเช้า และประธานคือ he จึงเติม s'],
+   ['Look! It ___ outside.',['rains','is raining','rain'],'is raining','Look! บอกว่ากำลังเกิดขึ้นตอนนี้ จึงใช้ is + ing'],
+   ['I usually ___ the bus to work.',['take','takes','am taking'],'take','usually บอกว่าทำเป็นประจำ และประธานคือ I จึงไม่เติม s'],
+   ['Please be quiet. The baby ___ .',['sleeps','is sleeping','sleep'],'is sleeping','เด็กกำลังหลับอยู่ตอนนี้ จึงใช้ is + ing']]},
+ {id:'past',lv:'A1',en:'Past simple',th:'เล่าเรื่องที่จบไปแล้ว',
+  points:[
+   ['เล่าเรื่องที่เกิดขึ้นและจบไปแล้ว ใช้กริยาช่องที่ 2','I watched a movie last night.'],
+   ['กริยาปกติเติม -ed','work → worked, play → played'],
+   ['กริยาไม่ปกติต้องจำเป็นคำๆ','go → went, eat → ate, see → saw, buy → bought']],
+  qs:[
+   ['Yesterday I ___ to the market.',['go','went','goed'],'went','go เป็นกริยาไม่ปกติ ช่องที่ 2 คือ went'],
+   ['We ___ football last weekend.',['play','played','plays'],'played','last weekend เป็นอดีต และ play เป็นกริยาปกติ จึงเติม -ed'],
+   ['She ___ a new phone last month.',['buyed','bought','buys'],'bought','buy เป็นกริยาไม่ปกติ ช่องที่ 2 คือ bought'],
+   ['Did you ___ the movie?',['see','saw','seen'],'see','หลัง Did ใช้กริยาช่องที่ 1 เสมอ']]},
+ {id:'questions',lv:'A1',en:'Questions with do, does, did',th:'ตั้งคำถามด้วย Do, Does, Did',
+  points:[
+   ['ใช้ Do กับ I, you, we, they','Do you like coffee?'],
+   ['ใช้ Does กับ he, she, it และกริยาไม่เติม s','Does she work here?'],
+   ['ถามเรื่องที่ผ่านไปแล้วใช้ Did กับทุกประธาน','Did you eat breakfast?']],
+  qs:[
+   ['___ you speak English?',['Do','Does','Did'],'Do','ประธานคือ you และถามเรื่องปัจจุบัน จึงใช้ Do'],
+   ['___ he live near here?',['Do','Does','Is'],'Does','ประธานคือ he จึงใช้ Does'],
+   ['___ they call you yesterday?',['Do','Does','Did'],'Did','yesterday เป็นอดีต จึงใช้ Did'],
+   ['Does she ___ tea?',['like','likes','liked'],'like','หลัง Does ใช้กริยาช่องที่ 1 ไม่เติม s']]},
+ {id:'prep',lv:'A2',en:'in / on / at (time)',th:'บอกเวลาด้วย in, on, at',
+  points:[
+   ['at ใช้กับเวลาที่ระบุชัด','at 7 o\'clock, at night'],
+   ['on ใช้กับวันและวันที่','on Monday, on 5 May'],
+   ['in ใช้กับเดือน ปี และช่วงของวัน','in June, in 2026, in the morning']],
+  qs:[
+   ['The class starts ___ 9 o\'clock.',['in','on','at'],'at','บอกเวลาที่ชัดเจนใช้ at'],
+   ['My birthday is ___ Friday.',['in','on','at'],'on','บอกวันในสัปดาห์ใช้ on'],
+   ['I was born ___ 1999.',['in','on','at'],'in','บอกปีใช้ in'],
+   ['I drink coffee ___ the morning.',['in','on','at'],'in','ช่วงของวัน เช่น the morning ใช้ in']]},
+ {id:'compare',lv:'A2',en:'Comparatives',th:'การเปรียบเทียบ มากกว่า น้อยกว่า',
+  points:[
+   ['คำสั้นเติม -er แล้วตามด้วย than','tall → taller than'],
+   ['คำยาวใช้ more ข้างหน้า','expensive → more expensive than'],
+   ['บางคำเปลี่ยนรูปทั้งคำ','good → better, bad → worse']],
+  qs:[
+   ['Bangkok is ___ than Chiang Mai.',['hot','hotter','more hot'],'hotter','hot เป็นคำสั้น เติม -er (เพิ่ม t อีกตัว)'],
+   ['This phone is ___ than that one.',['expensiver','more expensive','expensive'],'more expensive','expensive เป็นคำยาว จึงใช้ more'],
+   ['Her English is ___ than mine.',['gooder','better','more good'],'better','good เปลี่ยนรูปเป็น better'],
+   ['A car is ___ than a bike.',['faster','more fast','fast'],'faster','fast เป็นคำสั้น จึงเติม -er']]},
+ {id:'modals',lv:'A2',en:'can / should',th:'ทำได้ และ ควรทำ',
+  points:[
+   ['can แปลว่าทำได้ หรือใช้ขออนุญาต','I can swim. Can I sit here?'],
+   ['should แปลว่าควร','You should rest.'],
+   ['หลัง can และ should ใช้กริยาช่องที่ 1 ไม่เติม s และไม่มี to','She can drive. (ไม่ใช่ She can drives)']],
+  qs:[
+   ['She can ___ three languages.',['speak','speaks','to speak'],'speak','หลัง can ใช้กริยาช่องที่ 1 ไม่เติม s'],
+   ['You look tired. You ___ go to bed early.',['should','can\'t','are'],'should','แนะนำว่าควรทำ จึงใช้ should'],
+   ['___ I use your pen?',['Can','Should','Do'],'Can','ขออนุญาตใช้ Can'],
+   ['He should ___ more water.',['drinks','drink','to drink'],'drink','หลัง should ใช้กริยาช่องที่ 1 ไม่เติม s และไม่มี to']]},
+ {id:'future',lv:'B1',en:'will / going to',th:'พูดถึงอนาคต',
+  points:[
+   ['will ใช้เมื่อตัดสินใจตอนที่พูด หรือคาดเดา','I will help you. It will rain.'],
+   ['be going to ใช้กับแผนที่ตัดสินใจไว้แล้ว','I am going to visit my parents this weekend.'],
+   ['หลัง will และ going to ใช้กริยาช่องที่ 1','She will call you. (ไม่ใช่ will calls)']],
+  qs:[
+   ['The phone is ringing. I ___ answer it.',['will','am going to','going'],'will','ตัดสินใจตอนที่ได้ยินเสียงโทรศัพท์ จึงใช้ will'],
+   ['We ___ move next month. We bought a new house.',['will','are going to','going to'],'are going to','เป็นแผนที่ตัดสินใจไว้แล้ว จึงใช้ are going to'],
+   ['I think it ___ rain tomorrow.',['will','is','does'],'will','คาดเดาอนาคตด้วย I think ใช้ will'],
+   ['She is ___ study abroad next year.',['going to','will','go'],'going to','is ... going to ใช้กับแผนที่วางไว้แล้ว']]}];

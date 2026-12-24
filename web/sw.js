@@ -1,7 +1,7 @@
 // Keeps the app working without internet. The build replaces __BUILD__ with the commit,
 // so every update installs a fresh copy and old copies are removed.
 const CACHE = 'english-daily-__BUILD__';
-const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./app.js", "./pwa.js",
+const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./grammar.js", "./app.js", "./pwa.js",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./fonts/ibm-plex-sans-thai-latin-400-normal.woff2","./fonts/ibm-plex-sans-thai-latin-500-normal.woff2","./fonts/ibm-plex-sans-thai-latin-600-normal.woff2","./fonts/ibm-plex-sans-thai-thai-400-normal.woff2","./fonts/ibm-plex-sans-thai-thai-500-normal.woff2","./fonts/ibm-plex-sans-thai-thai-600-normal.woff2","./fonts/prompt-latin-500-normal.woff2","./fonts/prompt-latin-600-normal.woff2","./fonts/prompt-thai-500-normal.woff2","./fonts/prompt-thai-600-normal.woff2"];
 
 self.addEventListener('install', e => {

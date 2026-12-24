@@ -49,3 +49,18 @@ test('home page shows every topic under its level', () => {
   assert.strictEqual(d.querySelectorAll('[data-act=topic]').length, app.TOPICS.length);
   assert.strictEqual(d.querySelectorAll('.lvh').length, 3);
 });
+
+test('every grammar question has one blank and its answer among three different choices', () => {
+  const { w } = load();
+  const G = w.eval('GRAMMAR');
+  assert.ok(G.length >= 8);
+  for (const g of G) {
+    assert.ok(g.points.length >= 2 && g.qs.length >= 4, g.id);
+    for (const [q, opts, ans, why] of g.qs) {
+      assert.strictEqual(q.split('___').length, 2, g.id + ': ' + q);
+      assert.strictEqual(new Set(opts).size, 3, g.id + ': ' + q);
+      assert.ok(opts.includes(ans), g.id + ': answer missing for ' + q);
+      assert.match(why, /[\u0E00-\u0E7F]/, g.id + ': explanation should be Thai');
+    }
+  }
+});

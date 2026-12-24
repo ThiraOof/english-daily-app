@@ -11,7 +11,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const dayNum=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
 const dayKey=n=>{const d=new Date(n*864e5);return d.toISOString().slice(0,10)};
 const today=()=>dayNum();
-const fresh=()=>({xp:0,goal:50,rate:0.9,days:{},words:{},updated:0});
+const fresh=()=>({xp:0,goal:50,rate:0.9,days:{},words:{},gram:{},updated:0});
 
 let S=fresh();
 // Accept saved progress only in the shape this app writes, so a bad file or old copy can't break it.
@@ -20,6 +20,7 @@ function clean(o){
  f.xp=Math.max(0,+o.xp||0);f.goal=[30,50,100,150].includes(+o.goal)?+o.goal:50;f.updated=+o.updated||0;f.rate=[0.7,0.9,1].includes(+o.rate)?+o.rate:0.9;
  if(o.days&&typeof o.days==='object')for(const[k,v]of Object.entries(o.days))if(/^\d{4}-\d\d-\d\d$/.test(k)&&+v>0)f.days[k]=+v;
  if(o.words&&typeof o.words==='object')for(const[k,v]of Object.entries(o.words))if(byId[k]&&v&&typeof v==='object')f.words[k]={box:Math.min(5,Math.max(0,v.box|0)),due:v.due|0,r:v.r|0,x:v.x|0};
+ if(o.gram&&typeof o.gram==='object')for(const[k,v]of Object.entries(o.gram))if(GRAMMAR.some(g=>g.id===k)&&+v>=0&&+v<=4)f.gram[k]=+v;
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
  return f;
 }
@@ -107,22 +108,22 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 /* ---------- views ---------- */
 const app=document.getElementById('app');
 let V={view:'home'};
-const busy=()=>['flash','quiz','sent','speak'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram'].includes(V.view)&&!V.finished;
 
 function setTabs(){
- const map={home:'home',topic:'home',review:'review',words:'words',stats:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',review:'review',words:'words',stats:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
 }
 function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[\u0E00-\u0E7F]/.test(e.textContent))e.lang='en'}
 function render(){
  setTabs();
- const f={home,topic,review,words,stats,flash,quiz,sent,speak}[V.view]||home;
+ const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram}[V.view]||home;
  app.innerHTML=f();markLang();
  window.scrollTo(0,0);
  const inp=document.getElementById('spell');if(inp)inp.focus();else try{app.focus({preventScroll:true})}catch(e){}
 }
-function rerender(){setTabs();const f={home,topic,review,words,stats,flash,quiz,sent,speak}[V.view];app.innerHTML=f();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
+function rerender(){setTabs();const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram}[V.view];app.innerHTML=f();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
 
 function home(){
  const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
@@ -163,6 +164,7 @@ function home(){
   <button class="mode" data-act="quizType" data-q="spell"><span class="ic">ABC</span><span><b>สะกดคำ</b><span>ดูความหมายภาษาไทย แล้วพิมพ์คำอังกฤษ</span></span></button>
   ${canSpeak()?`<button class="mode" data-act="quizType" data-q="dict"><span class="ic">พิมพ์</span><span><b>ฟังประโยคแล้วพิมพ์</b><span>ฟังประโยคตัวอย่าง แล้วพิมพ์ตามที่ได้ยิน</span></span></button>`:''}
   ${SR?`<button class="mode" data-act="speakStart"><span class="ic">พูด</span><span><b>ฝึกพูด</b><span>พูดคำและประโยคใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม</span></span></button>`:''}
+  <button class="mode" data-act="tab" data-v="glist"><span class="ic">Gr</span><span><b>ไวยากรณ์</b><span>${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย พร้อมแบบฝึก</span></span></button>
   <button class="mode" data-act="sentence"><span class="ic">ประโยค</span><span><b>เรียงประโยค</b><span>เรียงคำให้เป็นประโยคที่ถูกต้อง</span></span></button>
  </div></div></section>`;
 }
@@ -228,7 +230,7 @@ function stats(){
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
  <div class="box"><b>การบันทึก</b><p class="note" style="font-size:14px;margin:6px 0 0">${docRef?'ความคืบหน้าบันทึกไว้กับบัญชี Claude ของคุณ เปิดจากคอมหรือมือถือก็ต่อจากเดิมได้':'ความคืบหน้าบันทึกไว้ในเครื่องนี้ ถ้าจะย้ายเครื่องหรือล้างเบราว์เซอร์ ให้สำรองไว้ก่อน'}</p>
- <div class="row" style="margin-top:12px"><button class="back" data-act="backup">บันทึกไฟล์สำรอง</button><button class="back" data-act="copyBackup">คัดลอกรหัสสำรอง</button><button class="back" data-act="restoreOpen">กู้คืนจากไฟล์หรือรหัส</button></div>
+ <div class="row" style="margin-top:12px">${window.claude?'':'<button class="back" data-act="backup">บันทึกไฟล์สำรอง</button>'}<button class="back" data-act="copyBackup">คัดลอกรหัสสำรอง</button><button class="back" data-act="restoreOpen">กู้คืนจากไฟล์หรือรหัส</button></div>
  ${V.restore?`<div class="box" style="margin-top:10px;box-shadow:none;background:var(--blue2)"><label for="restoreText"><b>วางรหัสสำรอง</b></label><textarea id="restoreText" class="inp" rows="3" style="font:14px monospace" placeholder="วางรหัสที่คัดลอกไว้"></textarea><div class="row" style="margin-top:8px"><button class="cta" data-act="restoreText">กู้คืน</button><label class="back" style="display:inline-flex;align-items:center;cursor:pointer">เลือกไฟล์สำรอง<input type="file" id="restoreFile" accept=".json,application/json" hidden></label><button class="back" data-act="restoreClose">ยกเลิก</button></div></div>`:''}
  ${V.msg?`<p class="note" role="status" style="font-size:14px">${esc(V.msg)}</p>`:''}
  ${V.confirmReset?`<div class="confirm"><b>ล้างความคืบหน้าทั้งหมด?</b><p class="note" style="margin:4px 0 10px">XP วันต่อเนื่อง และสถานะคำศัพท์จะหายทั้งหมด กู้คืนไม่ได้</p><div class="row"><button class="danger" data-act="doReset">ล้างเลย</button><button class="back" data-act="noReset">ยกเลิก</button></div></div>`
@@ -378,6 +380,32 @@ function speak(){
  </div></div>`;
 }
 
+/* grammar lessons */
+function glist(){
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">ไวยากรณ์</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านหลักสั้นๆ แล้วลองตอบ 4 ข้อ ตอบถูกข้อละ 10 XP</p>
+ <ul class="wlist">${GRAMMAR.map(g=>{const b=S.gram[g.id];return `<li><span class="lvb">${esc(g.lv)}</span><span class="w"><b lang="en">${esc(g.en)}</b><span>${esc(g.th)}</span></span>${b===undefined?'':`<span class="lv ${b===4?'l2':'l1'}">ได้ ${b}/4</span>`}<button class="back" data-act="gramOpen" data-g="${g.id}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
+ </div>`;
+}
+function gram(){
+ const g=GRAMMAR.find(x=>x.id===V.g);
+ const head=`<div class="head"><button class="back" data-act="tab" data-v="glist">กลับ</button>${V.i>=0&&!V.finished?`<div class="prog bar"><b style="width:${V.i/g.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${g.qs.length}</span>`:''}</div>`;
+ if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(g.th)}</h2><div class="big">${V.score}/${g.qs.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="gramOpen" data-g="${g.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="glist">บทอื่น</button></div></div></div>`;
+ if(V.i<0)return `<div class="panel">${head}
+ <h1 style="font-size:30px" lang="en">${esc(g.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(g.th)} · ระดับ ${esc(g.lv)}</p>
+ <div class="q"><ul class="gpoints">${g.points.map(([th,ex])=>`<li><span>${esc(th)}</span><span class="gex" lang="en">${esc(ex)} ${spk(ex.replace(/\(.*?\)/g,'').replace(/→/g,','))}</span></li>`).join('')}</ul>
+ <div class="row" style="margin-top:16px"><button class="cta" data-act="gramStart">เริ่มแบบฝึก</button></div></div></div>`;
+ const [q,opts,ans,why]=g.qs[V.i];
+ const parts=esc(q).split('___');
+ return `<div class="panel">${head}
+ <div class="q"><div class="label">เลือกคำที่เติมในช่องว่างได้ถูกต้อง</div>
+ <div class="thq" lang="en" style="font-family:Prompt,sans-serif">${parts[0]}<span class="blank">${V.pick?esc(V.pick):'_____'}</span>${parts[1]||''}</div>
+ <div class="opts">${V.order.map((o,i)=>{let c='';if(V.pick){if(o===ans)c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="gramAns" data-i="${i}" ${V.pick?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>
+ ${V.pick?`<div class="fb ${V.pick===ans?'ok':'no'}"><b>${V.pick===ans?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(ans)}</b><p>${esc(why)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="gramNext" id="nextBtn">${V.i+1<g.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:''}
+ </div></div>`;
+}
+
 function finish(inner,btns){
  return `<div class="panel"><div class="q done">${inner}<div class="row" style="justify-content:center;margin-top:18px">${btns.join('')}<button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`;
 }
@@ -424,6 +452,10 @@ const A={
  weakFlash(){startFlash(weak().slice(0,10),'ทบทวนคำที่ตอบผิดบ่อย')},
  weakQuiz(){lastQuiz=[weak(),null,'แบบทดสอบคำที่ตอบผิดบ่อย'];startQuiz(...lastQuiz)},
  missFlash(){startFlash([...new Set(V.miss)].map(id=>byId[id]),'ทบทวนคำที่ผิด')},
+ gramOpen(el){V={view:'gram',g:el.dataset.g,i:-1,score:0};render()},
+ gramStart(){const g=GRAMMAR.find(x=>x.id===V.g);V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
+ gramAns(el){const g=GRAMMAR.find(x=>x.id===V.g);const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ gramNext(){const g=GRAMMAR.find(x=>x.id===V.g);V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='english-daily-backup-'+dayKey(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
  async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
@@ -464,6 +496,7 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '||e.key==='Enter'){if(!V.shown){e.preventDefault();A.flip()}}
   else if(V.shown&&['1','2','3'].includes(e.key)){const b=app.querySelector(`[data-act=grade][data-q="${+e.key-1}"]`);if(b)b.click()}
  }
+ if(V.view==='gram'&&V.i>=0&&!V.pick&&/^[1-3]$/.test(e.key)){const b=app.querySelectorAll('[data-act=gramAns]')[+e.key-1];if(b)b.click()}
  if(V.view==='quiz'&&!V.finished&&!V.answered&&/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('[data-act=ans]')[+e.key-1];if(b)b.click()}
 });
 

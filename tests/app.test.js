@@ -204,3 +204,24 @@ test('after a quiz, missed words can be practised straight away (all wrong)', ()
   t.click('[data-act=missFlash]');
   assert.strictEqual(t.app.V.view, 'flash');
 });
+
+test('grammar lesson: reading, answering all right, and the best score is kept', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=glist]');
+  t.click('[data-act=gramOpen][data-g=past]');
+  assert.match(t.text(), /Past simple/);
+  t.click('[data-act=gramStart]');
+  const G = t.w.eval('GRAMMAR').find(g => g.id === 'past');
+  for (let i = 0; i < G.qs.length; i++) {
+    const ans = G.qs[i][2];
+    t.click([...t.d.querySelectorAll('[data-act=gramAns]')].find(b => b.textContent.endsWith(ans)));
+    assert.ok(t.d.querySelector('.fb.ok'));
+    t.click('[data-act=gramNext]');
+  }
+  assert.match(t.text(), /4\/4/);
+  const saved = JSON.parse(t.w.localStorage.getItem('eng-app-v1'));
+  assert.strictEqual(saved.gram.past, 4);
+  assert.strictEqual(saved.xp, 40);
+  t.click('[data-act=tab][data-v=glist]');
+  assert.match(t.text(), /ได้ 4\/4/);
+});
