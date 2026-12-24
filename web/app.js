@@ -122,7 +122,10 @@ async function initTts(){
 const canSpeak=()=>!!AND||!!tts||hasSS;
 // The phone's English voices, American first. The learner can pick one in settings.
 function voices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>/US/i.test(b.lang)-/US/i.test(a.lang))}catch(e){return []}}
-function utter(text,pitch){
+// A Thai voice, when the phone has one, reads the meanings while the learner's hands are busy.
+const thaiVoice=()=>{try{return hasSS&&!tts&&speechSynthesis.getVoices().find(v=>/^th/i.test(v.lang))||null}catch(e){return null}};
+function utter(text,pitch,th){
+ if(th){const u=new SpeechSynthesisUtterance(text);u.lang='th-TH';u.voice=th;return u}
  const u=new SpeechSynthesisUtterance(text),vs=voices(),v=(navigator.onLine===false&&vs.find(v=>v.localService))||vs.find(v=>v.voiceURI===S.voice)||vs[0]; // some voices only work online
  u.lang=v?v.lang.replace('_','-'):'en-US';if(v)u.voice=v;u.rate=S.rate;if(pitch)u.pitch=pitch;return u;
 }
@@ -160,7 +163,7 @@ function sayAll(lines){
  reading=true;readMark(true);if(hasSS&&!tts)keepAwake(true);
  if(AND){try{AND.speak(lines.map(l=>l[1]).join(' '),S.rate)}catch(e){}return}
  if(tts){try{tts.speak(lines.map(l=>({text:l[1],voice:l[0]==='A'?'airy':'rounded',language:'en'})))}catch(e){}return}
- if(hasSS){try{speechSynthesis.cancel();const from=V;lines.forEach((l,i)=>{const u=utter(l[1],l[0]==='A'?1.15:0.9);u.onstart=()=>{if(V===from)followLine(i)};if(i===lines.length-1)u.onend=()=>{followLine(-1);keepAwake(false);if(V===from)readMark(false)};speechSynthesis.speak(u)})}catch(e){}}
+ if(hasSS){try{speechSynthesis.cancel();const from=V;lines.forEach((l,i)=>{const u=utter(l[1],l[0]==='A'?1.15:0.9,l[0]==='T'&&thaiVoice());u.onstart=()=>{if(V===from)followLine(i)};if(i===lines.length-1)u.onend=()=>{followLine(-1);keepAwake(false);if(V===from)readMark(false)};speechSynthesis.speak(u)})}catch(e){}}
 }
 // Marks the line being read, and keeps it on screen.
 function followLine(i){
@@ -416,7 +419,7 @@ function review(){
  ${d.length?`<div class="row" style="margin:14px 0"><button class="cta" data-act="startReview">ทบทวนด้วยบัตรคำ (${Math.min(d.length,ROUND)})</button><button class="cta soft" data-act="quizReview">ทำแบบทดสอบจากคำเหล่านี้</button></div>
  <ul class="wlist">${d.map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span></li>`).join('')}</ul>`
  :`<div class="box" style="margin-top:14px"><b>วันนี้ไม่มีคำที่ต้องทบทวน</b><p class="note" style="font-size:15px;margin:6px 0 12px">${learnedCount()?'คำถัดไปที่ถึงกำหนด: '+nextDueText():'เริ่มเรียนคำใหม่ก่อน แล้วคำเหล่านั้นจะมาอยู่ที่นี่'}</p><button class="cta" data-act="tab" data-v="home">ไปเรียนคำใหม่</button></div>`}
- ${learnedCount()>=5?`<div class="box spkonly" style="margin-top:18px"><b>ฟังทบทวนเฉยๆ</b><p class="note" style="font-size:15px;margin:6px 0 12px">ฟังคำที่เรียนแล้ว ${Math.min(20,learnedCount())} คำพร้อมประโยคตัวอย่าง ตอนเดินทางหรือทำงานบ้าน เปิดหน้าจอไว้</p><div class="row"><button class="cta soft" data-act="earPlay">เริ่มฟัง</button><button class="back" data-act="stopSay">หยุดเสียง</button></div></div>`:''}
+ ${learnedCount()>=5?`<div class="box spkonly" style="margin-top:18px"><b>ฟังทบทวนเฉยๆ</b><p class="note" style="font-size:15px;margin:6px 0 12px">ฟังคำที่เรียนแล้ว ${Math.min(20,learnedCount())} คำพร้อม${thaiVoice()?'ความหมายไทยและ':''}ประโยคตัวอย่าง ตอนเดินทางหรือทำงานบ้าน เปิดหน้าจอไว้</p><div class="row"><button class="cta soft play" data-act="earPlay">เริ่มฟัง</button><button class="cta soft stop" data-act="stopSay">หยุดเสียง</button></div></div>`:''}
  ${ahead()}
  ${(()=>{const wk=weak();return wk.length?`<h2 style="margin-top:28px">คำที่ตอบผิดบ่อย</h2><p class="note" style="font-size:15px;margin:-6px 0 10px">ฝึกคำเหล่านี้ซ้ำอีกหน่อย จะจำได้แม่นขึ้น</p><div class="row"><button class="cta soft" data-act="weakFlash">ทบทวนด้วยบัตรคำ (${Math.min(wk.length,10)})</button><button class="cta soft" data-act="weakQuiz">ทำแบบทดสอบ</button></div>
  <ul class="wlist">${wk.slice(0,10).map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span><span class="lv">ผิด ${S.words[w.id].x} ครั้ง</span></li>`).join('')}</ul>`:''})()}
@@ -1302,7 +1305,7 @@ const A={
  dlgOpen(el){V={view:'dlg',d:el.dataset.d,mode:'read',i:0,score:0};render()},
  topicPlay(el){sayAll(W.filter(w=>w.t===el.dataset.t).flatMap(w=>[['A',w.en+'.'],['B',w.ex]]).filter(l=>l[1]))},
  // Learned words with their sentences, the ones closest to being forgotten first.
- earPlay(){const p=atRisk().concat(shuffle(W.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,20);sayAll(p.flatMap(w=>[['A',w.en+'.'],['B',w.ex]]).filter(l=>l[1]))},
+ earPlay(){const p=atRisk().concat(shuffle(W.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,20);const th=thaiVoice();sayAll(p.flatMap(w=>[['A',w.en+'.'],['T',th&&w.th.replace(/\(.*?\)/g,'')],['B',w.ex]]).filter(l=>l[1]))},
  stopSay(){stopSay()},
  dlgPlay(){sayAll(DIALOGUES.find(x=>x.id===V.d).lines)},
  dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.peek=false;V.order=dlgOrder(d,bPos(d)[0]);render()},

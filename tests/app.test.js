@@ -1596,3 +1596,19 @@ test('searching words also finds ready-to-use sentences', () => {
   assert.ok(t.d.querySelector('.pgrp[open]'));
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('listening to learned words reads the Thai meaning when the phone has a Thai voice', () => {
+  const words = {};
+  for (const k of ['water', 'rice', 'house', 'dog', 'cat', 'book']) words[k] = { box: 2, due: 99999, r: 1, x: 0 };
+  const t = load({ saved: { xp: 5, days: {}, words, updated: 1 } });
+  const us = [];
+  t.w.speechSynthesis.speak = u => us.push(u);
+  t.w.speechSynthesis.getVoices = () => [{ lang: 'en-US', name: 'E', voiceURI: 'e' }, { lang: 'th-TH', name: 'T', voiceURI: 't' }];
+  t.click('#tabs [data-v=review]');
+  assert.match(t.text(), /ความหมายไทย/);
+  t.click('[data-act=earPlay]');
+  const th = us.filter(u => u.lang === 'th-TH');
+  assert.ok(th.length >= 5 && th.length === us.length / 3, us.length + ' ' + th.length);
+  for (const u of th) assert.match(u.text, /[\u0E00-\u0E7F]/);
+  assert.deepStrictEqual(t.errors, []);
+});
