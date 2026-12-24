@@ -169,4 +169,14 @@ const GRAMMAR=[
    ['I enjoy ___ to music.',['listening','to listen','listen'],'listening','หลัง enjoy ใช้กริยาเติม -ing'],
    ['We decided ___ a new car.',['to buy','buying','buy'],'to buy','หลัง decide ใช้ to + กริยา'],
    ['Have you finished ___ the report?',['writing','to write','write'],'writing','หลัง finish ใช้กริยาเติม -ing'],
-   ['He is interested in ___ Japanese.',['learning','to learn','learn'],'learning','หลังคำบุพบท in ใช้กริยาเติม -ing']]}];
+   ['He is interested in ___ Japanese.',['learning','to learn','learn'],'learning','หลังคำบุพบท in ใช้กริยาเติม -ing']]},
+ {id:'might',lv:'B1',en:'might and should have',th:'อาจจะ และ น่าจะทำ (แต่ไม่ได้ทำ)',
+  points:[
+   ['might + กริยาช่องที่ 1 แปลว่าอาจจะ (ไม่แน่ใจ)','It might rain later.'],
+   ['should have + กริยาช่องที่ 3 แปลว่าน่าจะทำ แต่ไม่ได้ทำ (เสียดาย)','I should have studied harder.'],
+   ['shouldn\'t have + กริยาช่องที่ 3 แปลว่าไม่น่าทำเลย แต่ทำไปแล้ว','You shouldn\'t have eaten so much.']],
+  qs:[
+   ['Take an umbrella. It ___ rain this afternoon.',['might','should have','is'],'might','ยังไม่แน่ใจว่าฝนจะตก จึงใช้ might'],
+   ['I missed the bus. I ___ left home earlier.',['should have','might','should'],'should have','เสียดายสิ่งที่ไม่ได้ทำในอดีต จึงใช้ should have + กริยาช่องที่ 3'],
+   ['She ___ come to the party. She is not sure yet.',['might','should have','must'],'might','ยังไม่แน่ใจ จึงใช้ might'],
+   ['My head hurts. I shouldn\'t have ___ so much coffee.',['drunk','drink','drinking'],'drunk','หลัง shouldn\'t have ใช้กริยาช่องที่ 3 ของ drink คือ drunk']]}];
