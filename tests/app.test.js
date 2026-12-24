@@ -686,3 +686,21 @@ test('light or dark can be chosen and is applied before the page shows', () => {
   assert.strictEqual(load({ saved: { theme: 'light' } }).d.documentElement.dataset.theme, 'light');
   assert.strictEqual(load({ saved: { theme: 'pink' } }).d.documentElement.dataset.theme, undefined);
 });
+
+test('listening for numbers: right answers by choice and by typing', () => {
+  const t = load();
+  t.click('[data-act=numsStart]');
+  while (!t.app.V.finished) {
+    const it = t.app.V.items[t.app.V.i];
+    assert.strictEqual(t.said[t.said.length - 1], it.say);
+    if (it.opts) t.click(t.d.querySelectorAll('[data-act=numsAns]')[it.opts.indexOf(it.ans)]);
+    else {
+      t.d.getElementById('spell').value = it.k === 'price' ? (+it.ans).toLocaleString('en-US') : it.ans;
+      t.d.querySelector('form').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+    }
+    assert.ok(t.d.querySelector('.fb.ok'), it.say);
+    t.click('[data-act=numsNext]');
+  }
+  assert.match(t.text(), /10\/10/);
+  assert.strictEqual(t.app.S.xp, 100);
+});

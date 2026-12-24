@@ -143,7 +143,7 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 const app=document.getElementById('app');
 let V={view:'home'};
 let shownDay=today();
-const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums'].includes(V.view)&&!V.finished;
 
 function setTabs(){
  const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',review:'review',words:'words',stats:'stats',settings:'stats'};
@@ -156,7 +156,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -240,6 +240,7 @@ function homeModes(){
   ${canSpeak()?`<button class="mode" data-act="quizType" data-q="listen"><span class="ic">ฟัง</span><span><b>ฟังแล้วเลือก</b><span>ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน</span></span></button>`:''}
   <button class="mode" data-act="quizType" data-q="spell"><span class="ic">ABC</span><span><b>สะกดคำ</b><span>ดูความหมายภาษาไทย แล้วพิมพ์คำอังกฤษ</span></span></button>
   ${canSpeak()?`<button class="mode" data-act="quizType" data-q="dict"><span class="ic">พิมพ์</span><span><b>ฟังประโยคแล้วพิมพ์</b><span>ฟังประโยคตัวอย่าง แล้วพิมพ์ตามที่ได้ยิน</span></span></button>`:''}
+  ${canSpeak()?`<button class="mode" data-act="numsStart"><span class="ic">123</span><span><b>ฟังตัวเลข</b><span>ราคา เวลา เบอร์โทร และคู่ที่ฟังสับสน เช่น 13 กับ 30</span></span></button>`:''}
   ${SR?`<button class="mode" data-act="speakStart"><span class="ic">พูด</span><span><b>ฝึกพูด</b><span>พูดคำและประโยคใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม</span></span></button>`:''}
   <button class="mode" data-act="tab" data-v="dlist"><span class="ic">คุย</span><span><b>บทสนทนา</b><span>${DIALOGUES.length} สถานการณ์จริง ฟังทั้งบทแล้วฝึกเลือกคำตอบ</span></span></button>
   <button class="mode" data-act="tab" data-v="rlist"><span class="ic">อ่าน</span><span><b>อ่านเรื่องสั้น</b><span>${READINGS.length} เรื่องสั้นๆ แตะดูคำแปลได้ แล้วตอบคำถาม 3 ข้อ</span></span></button>
@@ -397,6 +398,23 @@ function settings(){
  </div>`;
 }
 
+/* listening for numbers */
+function nums(){
+ if(V.finished)return finish(`<h2>ฟังตัวเลขถูก</h2><div class="big">${V.score}/${V.items.length}</div><p>+${V.score*10} XP</p>`,[`<button class="cta" data-act="numsStart">ฟังอีกรอบ</button>`]);
+ const it=V.items[V.i],n=V.items.length;
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
+ <div class="q"><div class="label">${it.label}</div><div class="listen">${spk(it.say)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
+ ${it.opts?`<div class="opts two">${it.opts.map((o,i)=>`<button class="opt ${V.answered?(o===it.ans?'right':o===V.pick?'wrong':''):''}" data-act="numsAns" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${o}</button>`).join('')}</div>`
+ :`<form data-form="nums"><input class="inp" id="spell" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-label="${it.label}" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="numsSkip">ไม่รู้</button>'}</div></form>`}
+ ${V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(numShow(it))}</b><p lang="en">${esc(it.say)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="numsNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
+}
+const numShow=it=>it.k==='price'?(+it.ans).toLocaleString('en-US'):it.k==='phone'?it.ans.replace(/(...)(...)(....)/,'$1-$2-$3'):it.ans;
+function numCheck(ok){
+ const it=V.items[V.i];V.answered=true;V.ok=ok;if(ok){V.score++;addXP(10);persist()}
+ rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+numShow(it));if(!ok)say(it.say);
+ const b=document.getElementById('nextBtn');if(b)b.focus();
+}
 /* Finding the right level: four questions for each level, going up while three or more are right. */
 function placeSet(lv){
  const inLv=w=>TOPICS.find(t=>t.id===w.t).lv===lv;
@@ -718,6 +736,10 @@ let lastQuiz=null,lastSent=null;
 const A={
  tab(el){leave();V={view:el.dataset.v};render()},
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
+ numsStart(){V={view:'nums',items:NUMS.round(),i:0,score:0};render();say(V.items[0].say)},
+ numsAns(el){V.pick=V.items[V.i].opts[+el.dataset.i];numCheck(V.pick===V.items[V.i].ans)},
+ numsSkip(){V.typed='';numCheck(false)},
+ numsNext(){V.i++;V.answered=false;V.typed='';V.pick=null;if(V.i>=V.items.length)V.finished=true;render();if(!V.finished)say(V.items[V.i].say)},
  placeStart(){V={view:'place',st:0,i:0,ok:0,qs:placeSet(LEVELS[0].id)};render()},
  placeAns(el){
   if(V.qs[V.i].opts[+el.dataset.i]===V.qs[V.i].ans)V.ok++;
@@ -827,6 +849,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();
+ if(e.target.dataset.form==='nums'&&!V.answered){const v=document.getElementById('spell').value.replace(/\D/g,'');if(!v)return;V.typed=document.getElementById('spell').value;numCheck(v===V.items[V.i].ans);return}
  if(e.target.dataset.form==='spell'&&!V.answered){const v=document.getElementById('spell').value;if(!v.trim())return;V.typed=v;const q=V.qs[V.i],w=byId[q.id];answer(q.ty==='dict'?tokScore(v,w.ex)>=0.8:norm(v)===norm(w.en))}
 });
 document.addEventListener('keydown',e=>{

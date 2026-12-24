@@ -113,3 +113,19 @@ test('every word has its sounds, with a stress mark when it has more than one vo
     if (vowels.length > 1) assert.ok(v.includes('ˈ'), k + ': which syllable is stressed?');
   }
 });
+
+test('numbers and clock times are put into words correctly', () => {
+  const { w } = load();
+  const N = w.eval('NUMS');
+  const want = { 0: 'zero', 13: 'thirteen', 30: 'thirty', 45: 'forty-five', 100: 'one hundred', 219: 'two hundred and nineteen', 1000: 'one thousand', 1050: 'one thousand and fifty', 1250: 'one thousand two hundred and fifty', 20900: 'twenty thousand nine hundred' };
+  for (const [n, t] of Object.entries(want)) assert.strictEqual(N.words(+n), t);
+  assert.strictEqual(N.clock(7, 0, true), "seven o'clock");
+  assert.strictEqual(N.clock(12, 45, true), 'quarter to one');
+  assert.strictEqual(N.clock(8, 45, true), 'quarter to nine');
+  assert.strictEqual(N.clock(6, 30, true), 'half past six');
+  assert.strictEqual(N.clock(10, 5, false), 'ten oh five');
+  for (let k = 0; k < 200; k++) for (const it of N.round()) {
+    if (it.opts) { assert.strictEqual(new Set(it.opts).size, 4, it.say + ': ' + it.opts); assert.ok(it.opts.includes(it.ans), it.say); }
+    if (it.k === 'phone') assert.match(it.ans, /^0[689]\d{8}$/);
+  }
+});

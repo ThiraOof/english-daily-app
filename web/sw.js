@@ -3,7 +3,7 @@
 const BUILD = '__BUILD__';
 const CACHE = 'english-daily-' + BUILD;
 const WAIT = 2500; // milliseconds to wait for a slow network before opening the saved copy
-const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./ipa.js", "./grammar.js", "./dialogues.js", "./readings.js", "./app.js", "./pwa.js",
+const FILES = ["./", "./index.html", "./styles.css", "./words.js", "./ipa.js", "./grammar.js", "./dialogues.js", "./readings.js", "./numbers.js", "./app.js", "./pwa.js",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./fonts/ibm-plex-sans-thai-latin-400-normal.woff2","./fonts/ibm-plex-sans-thai-latin-500-normal.woff2","./fonts/ibm-plex-sans-thai-latin-600-normal.woff2","./fonts/ibm-plex-sans-thai-thai-400-normal.woff2","./fonts/ibm-plex-sans-thai-thai-500-normal.woff2","./fonts/ibm-plex-sans-thai-thai-600-normal.woff2","./fonts/prompt-latin-500-normal.woff2","./fonts/prompt-latin-600-normal.woff2","./fonts/prompt-thai-500-normal.woff2","./fonts/prompt-thai-600-normal.woff2"];
 
 self.addEventListener('install', e => {

@@ -46,6 +46,15 @@ const DIALOGUES=[
   ['B','Good idea. What time?','ความคิดดี กี่โมงดี'],
   ['A','How about eleven in the morning?','สิบเอ็ดโมงเช้าดีไหม'],
   ['B','Perfect. See you there.','ได้เลย เจอกันที่นั่นนะ']]},
+ {id:'meet',lv:'A1',en:'Meeting someone new',th:'ทำความรู้จักกัน',
+  wrong:[["I am fine at the hotel, please.", "Yes, this is my name."], ["I am from work at six.", "It is far from here."], ["You are welcome to eat.", "See you yesterday."]],
+  lines:[
+  ['A','Hi, I am Anna. What is your name?','สวัสดีค่ะ ฉันแอนนา คุณชื่ออะไรคะ'],
+  ['B','Hi Anna. My name is Ton.','สวัสดีครับแอนนา ผมชื่อต้นครับ'],
+  ['A','Where are you from, Ton?','คุณต้นมาจากไหนคะ'],
+  ['B','I am from Thailand. How about you?','ผมมาจากประเทศไทยครับ แล้วคุณล่ะครับ'],
+  ['A','I am from Canada. Nice to meet you.','ฉันมาจากแคนาดาค่ะ ยินดีที่ได้รู้จักนะคะ'],
+  ['B','Nice to meet you too.','ยินดีที่ได้รู้จักเช่นกันครับ']]},
  {id:'hotel',lv:'A2',en:'Checking in at a hotel',th:'เช็กอินโรงแรม',
   wrong:[["Yes, I can help you tomorrow.", "Hi, the food was great. Goodbye."], ["Sure, I can see it.", "No, I came by taxi."], ["What is your job?", "I have five rooms."]],
   lines:[
@@ -101,6 +110,15 @@ const DIALOGUES=[
   ['B','Yes, just one suitcase.','มีครับ กระเป๋าเดินทางใบเดียวครับ'],
   ['A','Would you like a window or an aisle seat?','ต้องการที่นั่งริมหน้าต่างหรือริมทางเดินคะ'],
   ['B','A window seat, please.','ขอริมหน้าต่างครับ']]},
+ {id:'delivery',lv:'A2',en:'A delivery on the phone',th:'พนักงานส่งของโทรมา',
+  wrong:[["No, she is not hungry.", "Yes, I called you yesterday morning."], ["It was very expensive.", "I will be there last week."], ["Yes, it is raining.", "No, I do not have a pet."]],
+  lines:[
+  ['A','Hello, I have a package for you. Are you at home?','สวัสดีครับ มีพัสดุมาส่งครับ อยู่บ้านไหมครับ'],
+  ['B','Sorry, I am at work right now.','ขอโทษค่ะ ตอนนี้ฉันอยู่ที่ทำงาน'],
+  ['A','No problem. Where can I leave it?','ไม่เป็นไรครับ ให้วางไว้ที่ไหนดีครับ'],
+  ['B','Please leave it with the security guard.','ฝากไว้กับยามได้เลยค่ะ'],
+  ['A','Okay. Is there anything else?','ได้ครับ มีอะไรอีกไหมครับ'],
+  ['B','No, that is all. Thank you.','ไม่มีแล้วค่ะ ขอบคุณค่ะ']]},
  {id:'interview',lv:'B1',en:'Job interview',th:'สัมภาษณ์งาน',
   wrong:[["Sure. You look tired today.", "Sure. The weather has been nice."], ["Because I missed the bus this morning.", "I wanted it last year, but it was closed."], ["I am stronger than my brother.", "I usually get up at six."]],
   lines:[
@@ -127,4 +145,22 @@ const DIALOGUES=[
   ['A','Is anything blocking you?','มีอะไรติดขัดไหมคะ'],
   ['B','Yes, we are still waiting for the photos.','มีครับ เรายังรอรูปภาพอยู่ครับ'],
   ['A','I will ask the design team today.','เดี๋ยววันนี้ดิฉันจะถามทีมออกแบบให้ค่ะ'],
-  ['B','Thank you. I will send an update on Friday.','ขอบคุณครับ ผมจะส่งความคืบหน้าให้วันศุกร์ครับ']]}];
+  ['B','Thank you. I will send an update on Friday.','ขอบคุณครับ ผมจะส่งความคืบหน้าให้วันศุกร์ครับ']]},
+ {id:'complain',lv:'B1',en:'A problem at the hotel',th:'แจ้งปัญหาที่โรงแรม',
+  wrong:[["Yes, I would like to buy an air conditioner.", "No, the room is on the third floor."], ["It works for a big company.", "I will stay for two nights last week."], ["No thanks, I have already had lunch.", "Yes, the engineer is my cousin."]],
+  lines:[
+  ['A','Front desk. How can I help you?','แผนกต้อนรับค่ะ มีอะไรให้ช่วยคะ'],
+  ['B','Hi, the air conditioner in my room is not working.','สวัสดีครับ แอร์ในห้องผมไม่ทำงานครับ'],
+  ['A','I am sorry about that. When did it stop?','ขออภัยด้วยนะคะ มันหยุดทำงานตั้งแต่เมื่อไหร่คะ'],
+  ['B','About an hour ago. It is getting really hot.','ประมาณหนึ่งชั่วโมงที่แล้วครับ ห้องเริ่มร้อนมาก'],
+  ['A','I can send someone now, or we can move you to another room.','ให้ช่างขึ้นไปดูตอนนี้ หรือจะย้ายห้องให้ก็ได้ค่ะ'],
+  ['B','I would prefer to move, if that is okay.','ถ้าได้ ผมขอย้ายห้องดีกว่าครับ']]},
+ {id:'opinion',lv:'B1',en:'Sharing your opinion',th:'แสดงความคิดเห็น',
+  wrong:[["I think it is ten past four.", "I am thinking of a number."], ["Because the office is on the fifth floor.", "I agree, it was raining all day."], ["Yes, Friday comes after Thursday.", "No, I have never been to the office kitchen."]],
+  lines:[
+  ['A','What do you think about working from home?','คุณคิดยังไงกับการทำงานที่บ้านคะ'],
+  ['B','I like it, but I miss talking to people.','ผมชอบนะครับ แต่ก็คิดถึงการได้คุยกับคนอื่น'],
+  ['A','Really? Why is that important to you?','จริงเหรอคะ ทำไมเรื่องนั้นถึงสำคัญกับคุณคะ'],
+  ['B','We solve problems faster when we are together.','เราแก้ปัญหากันได้เร็วกว่าตอนอยู่ด้วยกันครับ'],
+  ['A','Good point. Maybe two days at home is enough.','มีเหตุผลค่ะ งั้นทำที่บ้านสองวันอาจจะพอ'],
+  ['B','I agree. That sounds like a good balance.','เห็นด้วยครับ แบบนั้นน่าจะพอดี']]}];
