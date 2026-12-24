@@ -269,7 +269,7 @@ const READINGS=[
   words:{"let people work": "อนุญาตให้คนทำงาน", "missed": "พลาด (อดีต)", "almost gave up": "เกือบยอมแพ้", "suggested": "แนะนำ (อดีต)", "earns": "ได้รับ (เงิน)", "is not sure": "ไม่แน่ใจ"},
   qs:[
    ["What problem did Korn have at first?", ["The internet was slow", "His parents were sick", "His salary was lower"], "The internet was slow", "เรื่องบอกว่า the internet was so slow that he missed two meetings"],
-   ["Who helped him solve the problem?", ["A neighbor", "His boss", "His brother"], "A neighbor", "a neighbor suggested sharing a faster connection"],
+   ["Who helped him solve the problem?", ["A neighbor", "His boss", "His brother"], "A neighbor", "เรื่องบอกว่า a neighbor suggested sharing a faster connection"],
    ["What is true about his money now?", ["He spends less than before", "He earns more than before", "He has no salary"], "He spends less than before", "เงินเดือนเท่าเดิม แต่ใช้จ่ายน้อยลง"]]},
  {id:'review',lv:'B1',en:"The honest review",th:"รีวิวตามจริง",
   lines:[
