@@ -129,4 +129,14 @@ const GRAMMAR=[
    ['I ___ live in Chiang Mai, but now I live in Bangkok.',['used to','use to','am used to'],'used to','เคยอยู่ในอดีตแต่ตอนนี้ไม่ได้อยู่แล้ว จึงใช้ used to'],
    ['He used to ___ a lot of soda.',['drink','drinks','drinking'],'drink','หลัง used to ใช้กริยาช่องที่ 1'],
    ['Did you ___ play the guitar?',['used to','use to','using to'],'use to','คำถามที่มี Did ใช้ use to ไม่มี d'],
-   ['We ___ have a car, but we sold it.',['used to','use to','were'],'used to','เคยมีรถแต่ขายไปแล้ว จึงใช้ used to']]}];
+   ['We ___ have a car, but we sold it.',['used to','use to','were'],'used to','เคยมีรถแต่ขายไปแล้ว จึงใช้ used to']]},
+ {id:'passive',lv:'B1',en:'Passive voice',th:'ประโยคถูกกระทำ',
+  points:[
+   ['ใช้เมื่อสนใจสิ่งที่ถูกกระทำ มากกว่าคนที่ทำ','This bridge was built in 1990.'],
+   ['รูปคือ is, are, was, were ตามด้วยกริยาช่องที่ 3','English is spoken here. The cars were washed.'],
+   ['ถ้าอยากบอกว่าใครทำ ให้ใช้ by','The book was written by a Thai author.']],
+  qs:[
+   ['English ___ in many countries.',['speaks','is spoken','is speaking'],'is spoken','ภาษาอังกฤษถูกพูด จึงใช้ is + กริยาช่องที่ 3 (spoken)'],
+   ['This temple ___ 200 years ago.',['built','was built','is built'],'was built','วัดถูกสร้างในอดีต (200 years ago) จึงใช้ was + built'],
+   ['The letters ___ yesterday.',['were sent','was sent','sent'],'were sent','letters เป็นพหูพจน์และเป็นอดีต จึงใช้ were + sent'],
+   ['The cake was made ___ my mother.',['by','from','with'],'by','บอกว่าใครเป็นคนทำในประโยคถูกกระทำใช้ by']]}];

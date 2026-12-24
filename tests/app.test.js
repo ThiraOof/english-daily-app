@@ -326,3 +326,8 @@ test('Enter moves to the next question after answering', () => {
   t.d.body.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   assert.strictEqual(t.app.V.i, 1);
 });
+
+test('the review tab shows how many words are due', () => {
+  const t = load({ saved: { words: { hello: { box: 1, due: '2020-01-01', r: 1, x: 0 }, goodbye: { box: 1, due: '2020-01-01', r: 1, x: 0 } } } });
+  assert.strictEqual(t.d.querySelector('#tabs [data-v=review] .tbadge').textContent, '2');
+});
