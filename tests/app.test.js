@@ -1534,3 +1534,20 @@ test('a course word tapped in a story can be added to the words to review', () =
   assert.match(t.d.getElementById('peek').textContent, /เรียนแล้ว/);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('grammar at a glance: every row has an example, Thai and a lesson to open', () => {
+  const t = load();
+  const ids = [...t.w.eval('GRAMMAR')].map(g => g.id);
+  for (const s of t.w.eval('SHEETS')) for (const [f, when, ex, th, g] of s.rows) {
+    assert.ok(f && ids.includes(g), g);
+    assert.match(when + s.th, /[\u0E00-\u0E7F]/, f);
+    assert.match(ex, /^[A-Z].*[.?]$/, ex);
+    assert.match(th, /[\u0E00-\u0E7F]/, ex);
+  }
+  t.click('[data-act=tab][data-v=glist]');
+  t.click('[data-act=tab][data-v=sheets]');
+  assert.strictEqual(t.d.querySelectorAll('.sheet').length, t.w.eval('SHEETS').length);
+  t.click('.sheet [data-act=gramOpen]');
+  assert.strictEqual(t.app.V.view, 'gram');
+  assert.deepStrictEqual(t.errors, []);
+});

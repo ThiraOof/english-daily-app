@@ -232,7 +232,7 @@ let shownDay=today();
 const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow','exam'].includes(V.view)&&!V.finished||V.view==='diary'&&!V.done&&!!V.text;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',sheets:'home',exam:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -242,7 +242,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -912,6 +912,7 @@ function glist(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">ไวยากรณ์</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านหลักสั้นๆ แล้วลองตอบ 4 ข้อ ตอบถูกข้อละ 10 XP</p>
+ <div class="row" style="margin:0 0 12px"><button class="cta soft" data-act="tab" data-v="sheets">เปิดสรุปไวยากรณ์แบบตาราง</button></div>
  ${done>=2?`<div class="row" style="margin:0 0 16px"><button class="cta" data-act="gramMix">ทบทวนไวยากรณ์รวม 8 ข้อ</button><span class="note" style="align-self:center">สุ่มจากบทที่ทำไปแล้ว</span></div>`:''}
  ${byLevel(GRAMMAR,g=>{const b=S.gram[g.id];return `<li><span class="lvb">${esc(g.lv)}</span><span class="w"><b lang="en">${esc(g.en)}</b><span>${esc(g.th)}</span></span>${b===undefined?'':`<span class="lv ${b===4?'l2':'l1'}">ได้ ${b}/4</span>`}<button class="back" data-act="gramOpen" data-g="${g.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(g.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`},x=>S.gram[x.id]!==undefined)}
  </div>`;
@@ -946,6 +947,15 @@ function phrases(){
  </div>`;
 }
 
+/* grammar at a glance */
+function sheets(){
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="glist">กลับ</button></div>
+ <h1 style="font-size:34px">สรุปไวยากรณ์</h1><p class="note" style="font-size:15px;margin:4px 0 14px">เปิดดูเร็วๆ ตอนนึกไม่ออก แตะชื่อตารางเพื่อเปิด</p>
+ ${SHEETS.map((s,i)=>`<details class="again pgrp"${i?'':' open'}><summary><b>${esc(s.th)}</b></summary><p class="note" style="font-size:15px;margin:8px 0 0">${esc(s.note)}</p>
+ <ul class="sheet">${s.rows.map(([f,when,ex,th,g])=>`<li><b>${esc(f)}</b><span>${esc(when)}</span><span class="gex"><span lang="en">${esc(ex)}</span> ${spk(ex)}</span><small>${esc(th)}</small><button class="keepw" data-act="gramOpen" data-g="${g}" aria-label="เปิดบทเรียน ${esc(GRAMMAR.find(x=>x.id===g).th)}">ดูบทเรียน</button></li>`).join('')}</ul></details>`).join('')}
+ </div>`;
+}
 /* free writing */
 let diaryDraft={}; // unfinished text, kept while the app is open
 // A topic not written about yet, at the learner's level, otherwise the one written longest ago.
@@ -1382,7 +1392,7 @@ function leave(){try{rec&&rec.abort()}catch(e){}if(reading)stopSay()}
 function goBack(){
  if(V.view==='home')return false;
  leave();
- const up={gram:'glist',drill:V.store==='phr'?'phrases':'home',dlg:'dlist',read:'rlist',settings:'stats',mine:'words'}[V.view];
+ const up={gram:'glist',sheets:'glist',drill:V.store==='phr'?'phrases':'home',dlg:'dlist',read:'rlist',settings:'stats',mine:'words'}[V.view];
  V=V.view==='shadow'?V.from:up?{view:up}:V.topic&&V.view!=='topic'?{view:'topic',topic:V.topic}:{view:'home'};
  render();return true;
 }
@@ -1422,7 +1432,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases'].includes(go))V={view:go};
+  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases','sheets'].includes(go))V={view:go};
  }
  render();
 }

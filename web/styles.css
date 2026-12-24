@@ -304,3 +304,11 @@ mark.miss{background:none;color:var(--bad);font-weight:600;text-decoration:under
 .exbad li>*{display:block}
 .exbad small{color:var(--mute);font-size:15px}
 .lvprog li>.back{grid-column:1/-1;justify-self:start;margin:6px 0 4px}
+
+/* grammar at a glance */
+.sheet{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.sheet li{background:var(--card);border-radius:14px;padding:12px 14px;display:grid;gap:2px;justify-items:start}
+.sheet li>b{color:var(--link);font-family:Prompt,"IBM Plex Sans Thai",sans-serif}
+.sheet small{color:var(--mute);font-size:15px}
+@media(min-width:760px){.sheet{grid-template-columns:1fr 1fr}}
+.sheet .keepw{margin:6px 0 0;min-height:36px;background:var(--blue2);color:inherit}
