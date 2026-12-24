@@ -292,7 +292,7 @@ function startFlash(list,label){
  V={view:'flash',list:list.map(w=>w.id),i:0,shown:false,label,res:[0,0,0]};render();
 }
 function flash(){
- if(V.finished)return finish(`<h2>เรียนครบ ${V.list.length} คำแล้ว</h2><p>จำได้ ${V.res[2]} · พอจำได้ ${V.res[1]} · ยังไม่รู้ ${V.res[0]}</p>`,[V.topic?`<button class="cta" data-act="quizTopic" data-t="${V.topic}">ทำแบบทดสอบต่อ</button>`:`<button class="cta" data-act="quizList">ทำแบบทดสอบจากคำชุดนี้</button>`,V.daily&&nextGrammar()?`<button class="cta soft" data-act="gramOpen" data-g="${nextGrammar().id}">ไวยากรณ์วันนี้: ${esc(nextGrammar().th)}</button>`:'']);
+ if(V.finished)return finish(`<h2>เรียนครบ ${new Set(V.list).size} คำแล้ว</h2><p>จำได้ ${V.res[2]} · พอจำได้ ${V.res[1]} · ยังไม่รู้ ${V.res[0]}</p>`,[V.topic?`<button class="cta" data-act="quizTopic" data-t="${V.topic}">ทำแบบทดสอบต่อ</button>`:`<button class="cta" data-act="quizList">ทำแบบทดสอบจากคำชุดนี้</button>`,V.daily&&nextGrammar()?`<button class="cta soft" data-act="gramOpen" data-g="${nextGrammar().id}">ไวยากรณ์วันนี้: ${esc(nextGrammar().th)}</button>`:'']);
  const w=byId[V.list[V.i]];
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.list.length*100}%"></b></div><span class="count">${V.i+1}/${V.list.length}</span></div>
@@ -518,14 +518,17 @@ const A={
  learn(el){learnTopic(el.dataset.t)},
  say(el,e){e.stopPropagation();say(el.dataset.t)},
  flip(){if(!V.shown){V.shown=true;rerender()}},
- grade(el,e){e.stopPropagation();const q=+el.dataset.q;grade(V.list[V.i],q);V.res[q]++;addXP(5);persist();
+ grade(el,e){e.stopPropagation();const q=+el.dataset.q,id=V.list[V.i];V.rep=V.rep||{};grade(id,q);
+  // A card marked "not yet" comes back once at the end of this session, so it is seen again while fresh.
+  if(!V.rep[id]){V.res[q]++;addXP(5);if(q===0){V.rep[id]=true;V.list.push(id)}}
+  persist();
   if(++V.i>=V.list.length)V.finished=true;V.shown=false;render()},
  startReview(){startFlash(shuffle(due()).slice(0,20),'ทบทวนคำที่ถึงกำหนด')},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
  quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์'}[ty]];startQuiz(...lastQuiz)},
  quizTopic(el){const t=el.dataset.t;lastQuiz=[W.filter(w=>w.t===t),null,'แบบทดสอบ · '+TOPICS.find(x=>x.id===t).th];startQuiz(...lastQuiz)},
  quizReview(){lastQuiz=[due(),null,'แบบทดสอบจากคำที่ถึงกำหนด'];startQuiz(...lastQuiz)},
- quizList(){lastQuiz=[V.list.map(id=>byId[id]),null,'แบบทดสอบจากคำชุดนี้'];startQuiz(...lastQuiz)},
+ quizList(){lastQuiz=[[...new Set(V.list)].map(id=>byId[id]),null,'แบบทดสอบจากคำชุดนี้'];startQuiz(...lastQuiz)},
  quizAgain(){lastQuiz?startQuiz(...lastQuiz):A.quizAll()},
  ans(el){const q=V.qs[V.i],w=byId[q.id];V.pick=q.opts[+el.dataset.i];answer(V.pick===(q.ty==='en2th'?w.th:w.en))},
  skip(){V.typed='';answer(false)},

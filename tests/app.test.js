@@ -12,6 +12,9 @@ test('flashcards: a full set saves 10 words and 50 XP', () => {
   const t = load();
   t.click('[data-act=learn][data-t=basic]');
   for (let i = 0; i < 10; i++) { t.click('.flash'); t.click(`[data-act=grade][data-q="${i % 3}"]`); }
+  // the 4 cards marked "not yet" come back once at the end
+  assert.strictEqual(t.app.V.list.length, 14);
+  for (let i = 0; i < 4; i++) { t.click('.flash'); t.click('[data-act=grade][data-q="2"]'); }
   assert.match(t.text(), /เรียนครบ 10 คำแล้ว/);
   const saved = JSON.parse(t.w.localStorage.getItem('eng-app-v1'));
   assert.strictEqual(Object.keys(saved.words).length, 10);
