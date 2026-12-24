@@ -653,6 +653,16 @@ function tokScore(got,want){
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
  return dp[a.length][b.length]/Math.max(b.length,a.length);
 }
+// The right sentence with the words the learner missed marked.
+function missedWords(got,want){
+ const a=norm(got).split(' ').filter(Boolean),words=want.split(' '),b=[],of=[];
+ words.forEach((w,i)=>norm(w).split(' ').filter(Boolean).forEach(x=>{b.push(x);of.push(i)}));
+ const dp=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
+ for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+ const miss=new Set();let i=0,j=0;
+ while(j<b.length){if(i<a.length&&a[i]===b[j]){i++;j++}else if(i<a.length&&dp[i+1][j]>=dp[i][j+1])i++;else miss.add(of[j++])}
+ return words.map((w,k)=>miss.has(k)?`<mark class="miss">${esc(w)}</mark>`:esc(w)).join(' ');
+}
 // The main Thai meaning, without notes. Words that share it would both be right, so they never appear together.
 const mainTh=w=>w.th.replace(/\(.*?\)/g,'').split(',')[0].trim();
 function pickOpts(w,key){
@@ -692,7 +702,7 @@ function quiz(){
  if(q.ty==='spell')body=`<div class="label">พิมพ์คำภาษาอังกฤษ</div><div class="thq">${esc(w.th)}</div><div class="note" style="font-size:15px">ขึ้นต้นด้วย "${esc(w.en[0])}" · ${w.en.replace(/[^ ]/g,'_ ').trim()}</div>
   <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์คำตอบ" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
  const opts=q.opts?`<div class="opts">${q.opts.map((o,i)=>{let c='';if(V.answered){if(o===(q.ty==='en2th'?w.th:w.en))c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="ans" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>`:'';
- const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${V.ok?'':wrongNote(q,w)}${q.ty==='dict'&&V.typed?`<span class="note">คุณพิมพ์ตรง ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>`:''}${V.ok||q.ty==='dict'?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}${exLine(w)}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
+ const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${V.ok?'':wrongNote(q,w)}${q.ty==='dict'&&V.typed?`<span class="note">คุณพิมพ์ตรง ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>${tokScore(V.typed,w.ex)<1?`<p>คำที่ขีดเส้นใต้คือคำที่ขาดหรือพิมพ์ไม่ตรง<br><span lang="en">${missedWords(V.typed,w.ex)}</span></p>`:''}`:''}${V.ok||q.ty==='dict'?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}${exLine(w)}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.qs.length}</span></div>
  <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
@@ -723,9 +733,9 @@ function answer(ok){
  const b=document.getElementById('nextBtn');if(b)b.focus();
 }
 // Puts typed and spoken answers in one plain form, so "I'm", "Im" and "I am" or "2" and "two" count as the same.
-const SHORT=[[/\b(can)(not|'?t| not)\b/g,'cannot'],[/\bwon'?t\b/g,'will not'],[/\blet's\b/g,'let us'],[/\b(do|does|did|is|are|was|were|have|has|had|would|should|could|must|need)n'?t\b/g,'$1 not'],
+const SHORT=[[/\b(can)(not|'?t| not)\b/g,'cannot'],[/\bwon'?t\b/g,'will not'],[/\blet'?s\b/g,'let us'],[/\b(do|does|did|is|are|was|were|have|has|had|would|should|could|must|need)n'?t\b/g,'$1 not'],
  [/\b(i)'?m\b/g,'$1 am'],[/\b(you|we|they)'re\b/g,'$1 are'],[/\b(i|you|we|they)'ve\b/g,'$1 have'],[/\b(i|you|he|she|it|we|they)'ll\b/g,'$1 will'],[/\b(i|you|he|she|we|they)'d\b/g,'$1 would'],
- [/\b(it|he|she|that|there|here|what|where|who|how)'s\b/g,'$1 is'],[/\b(\d+):00\b/g,"$1 o'clock"],[/\b1st\b/g,'first'],[/\b2nd\b/g,'second'],[/\b3rd\b/g,'third'],[/(\d),(\d{3})/g,'$1$2'],[/%/g,' percent'],
+ [/\b(it|he|she|that|there|here|what|where|who|how)'s\b/g,'$1 is'],[/\b(it|that|what)s\b/g,'$1 is'],[/\b(\d+):00\b/g,"$1 o'clock"],[/\b1st\b/g,'first'],[/\b2nd\b/g,'second'],[/\b3rd\b/g,'third'],[/(\d),(\d{3})/g,'$1$2'],[/%/g,' percent'],
  // British spellings
  [/\bcolour/g,'color'],[/\bgrey\b/g,'gray'],[/\bneighbour/g,'neighbor'],[/\bfavourite/g,'favorite'],[/\b(apolog|organ|real)is(e|ed|ing)\b/g,'$1iz$2'],[/\bcentre\b/g,'center'],[/\btravell/g,'travel'],[/\bpractise/g,'practice']];
 function norm(s){
@@ -795,7 +805,7 @@ function speak(){
  <div class="note" style="font-size:15px">${esc(it.kind==='word'?w.th:w.exth)}</div>
  ${V.state==='done'?'':`<div class="row" style="margin-top:16px"><button class="cta mic" data-act="listen" ${V.state==='listening'?'aria-busy="true"':''}>${mic}</button><button class="back" data-act="speakSkip">ข้าม</button></div>`}
  <div role="status" aria-live="polite">
- ${V.heard?`<div class="fb ${V.ok?'ok':V.state==='done'?'no':''}" style="${V.ok||V.state==='done'?'':'background:var(--blue2)'}"><b>${V.ok?'ออกเสียงถูกต้อง +10 XP':V.state==='done'?'ลองครบ 3 ครั้งแล้ว ไปข้อต่อไปกัน':'ยังไม่ตรง ลองฟังตัวอย่างแล้วพูดอีกครั้ง'}</b><p>ระบบได้ยินว่า: <span lang="en">${esc(V.heard)}</span></p></div>`:''}
+ ${V.heard?`<div class="fb ${V.ok?'ok':V.state==='done'?'no':''}" style="${V.ok||V.state==='done'?'':'background:var(--blue2)'}"><b>${V.ok?'ออกเสียงถูกต้อง +10 XP':V.state==='done'?'ลองครบ 3 ครั้งแล้ว ไปข้อต่อไปกัน':'ยังไม่ตรง ลองฟังตัวอย่างแล้วพูดอีกครั้ง'}</b><p>ระบบได้ยินว่า: <span lang="en">${esc(V.heard)}</span></p>${it.kind==='sent'&&tokScore(V.heard,t)<1?`<p>คำที่ยังไม่ได้ยินชัด: <span lang="en">${missedWords(V.heard,t)}</span></p>`:''}</div>`:''}
  ${V.err?`<p class="note" style="font-size:15px">${esc(V.err)}</p>`:''}
  </div>
  ${V.state==='done'?`<div class="row" style="margin-top:14px"><button class="cta" data-act="speakNext" id="nextBtn">${V.i+1<V.items.length?'ข้อต่อไป':'ดูผล'}</button></div>`:''}

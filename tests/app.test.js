@@ -1092,3 +1092,13 @@ test('listening for the main point: the text stays hidden until the end', () => 
   assert.deepStrictEqual(load({ saved: { xp: 1, hear: { cafe: 9, nope: 1 }, updated: 1 } }).app.S.hear.cafe, 2);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('dictation shows which words were missed', () => {
+  const t = load();
+  t.app.A.quizType({ dataset: { q: 'dict' } });
+  const w = t.app.W.find(x => x.id === 'afford'); // I cannot afford a new car.
+  t.app.V.qs[0] = { id: w.id, ty: 'dict', opts: null };
+  t.d.getElementById('spell').value = "I can't afford new cat";
+  t.d.querySelector('form[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.deepStrictEqual([...t.d.querySelectorAll('mark.miss')].map(m => m.textContent), ['a', 'car.']);
+});
