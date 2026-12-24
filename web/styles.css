@@ -180,3 +180,11 @@ main:focus{outline:none}
 .badge{border-radius:14px;padding:10px 12px;background:var(--blue2);opacity:.55}
 .badge b{display:block;font-family:Prompt,sans-serif}.badge span{font-size:13px;color:var(--mute)}
 .badge.got{opacity:1;background:var(--acc);color:var(--acc-ink)}.badge.got span{color:var(--acc-ink)}
+.chat{display:flex;flex-direction:column;gap:10px}
+.bub{max-width:88%;padding:10px 14px;border-radius:18px;background:var(--blue2);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:500 17px Prompt,sans-serif}
+.bub em{flex-basis:100%;font:400 14px "IBM Plex Sans Thai",sans-serif;font-style:normal;color:var(--mute)}
+.bub .who{flex-basis:100%;font:600 12px "IBM Plex Sans Thai",sans-serif;color:var(--mute)}
+.bub .spk{width:34px;height:34px}
+.ba{align-self:flex-start;border-bottom-left-radius:6px}
+.bb{align-self:flex-end;background:light-dark(#ffe6d2,#4a2a10);border-bottom-right-radius:6px}
+.bub.ask{border:2px dashed var(--acc);background:transparent}

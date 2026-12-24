@@ -11,7 +11,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const dayNum=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
 const dayKey=n=>{const d=new Date(n*864e5);return d.toISOString().slice(0,10)};
 const today=()=>dayNum();
-const fresh=()=>({xp:0,goal:50,rate:0.9,days:{},words:{},gram:{},updated:0});
+const fresh=()=>({xp:0,goal:50,rate:0.9,days:{},words:{},gram:{},dlg:{},updated:0});
 
 let S=fresh();
 // Accept saved progress only in the shape this app writes, so a bad file or old copy can't break it.
@@ -21,6 +21,7 @@ function clean(o){
  if(o.days&&typeof o.days==='object')for(const[k,v]of Object.entries(o.days))if(/^\d{4}-\d\d-\d\d$/.test(k)&&+v>0)f.days[k]=+v;
  if(o.words&&typeof o.words==='object')for(const[k,v]of Object.entries(o.words))if(byId[k]&&v&&typeof v==='object')f.words[k]={box:Math.min(5,Math.max(0,v.box|0)),due:v.due|0,r:v.r|0,x:v.x|0};
  if(o.gram&&typeof o.gram==='object')for(const[k,v]of Object.entries(o.gram))if(GRAMMAR.some(g=>g.id===k)&&+v>=0&&+v<=4)f.gram[k]=+v;
+ if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
  return f;
 }
@@ -73,6 +74,12 @@ async function say(text){
  if(tts){try{await tts.speak(text,{language:'en',rate:S.rate});return}catch(e){if(e&&e.code==='not_granted')tts=null;if(e&&e.code==='rate_limited')return}}
  if(hasSS){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=S.rate;const v=speechSynthesis.getVoices().find(v=>/^en(-|_)US/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 }
+// Read a whole conversation, one line after another.
+function sayAll(lines){
+ if(AND){try{AND.speak(lines.map(l=>l[1]).join(' '),S.rate)}catch(e){}return}
+ if(tts){try{tts.speak(lines.map(l=>({text:l[1],voice:l[0]==='A'?'airy':'rounded',language:'en'})))}catch(e){}return}
+ if(hasSS){try{speechSynthesis.cancel();for(const l of lines){const u=new SpeechSynthesisUtterance(l[1]);u.lang='en-US';u.rate=S.rate;u.pitch=l[0]==='A'?1.15:0.9;speechSynthesis.speak(u)}}catch(e){}}
+}
 const spk=(text,cls='spk')=>`<button class="${cls}" data-act="say" data-t="${esc(text)}" aria-label="ฟังเสียง ${esc(text)}">${SPK}</button>`;
 
 /* ---------- progress logic ---------- */
@@ -108,22 +115,22 @@ const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน'
 /* ---------- views ---------- */
 const app=document.getElementById('app');
 let V={view:'home'};
-const busy=()=>['flash','quiz','sent','speak','gram'].includes(V.view)&&!V.finished;
+const busy=()=>['flash','quiz','sent','speak','gram','dlg'].includes(V.view)&&!V.finished;
 
 function setTabs(){
- const map={home:'home',topic:'home',glist:'home',gram:'home',review:'review',words:'words',stats:'stats'};
+ const map={home:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',review:'review',words:'words',stats:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
 }
 function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[\u0E00-\u0E7F]/.test(e.textContent))e.lang='en'}
 function render(){
  setTabs();
- const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram}[V.view]||home;
+ const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg}[V.view]||home;
  app.innerHTML=f();markLang();
  window.scrollTo(0,0);
  const inp=document.getElementById('spell');if(inp)inp.focus();else try{app.focus({preventScroll:true})}catch(e){}
 }
-function rerender(){setTabs();const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram}[V.view];app.innerHTML=f();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
+function rerender(){setTabs();const f={home,topic,review,words,stats,flash,quiz,sent,speak,glist,gram,dlist,dlg}[V.view];app.innerHTML=f();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
 
 function home(){
  const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
@@ -164,6 +171,7 @@ function home(){
   <button class="mode" data-act="quizType" data-q="spell"><span class="ic">ABC</span><span><b>สะกดคำ</b><span>ดูความหมายภาษาไทย แล้วพิมพ์คำอังกฤษ</span></span></button>
   ${canSpeak()?`<button class="mode" data-act="quizType" data-q="dict"><span class="ic">พิมพ์</span><span><b>ฟังประโยคแล้วพิมพ์</b><span>ฟังประโยคตัวอย่าง แล้วพิมพ์ตามที่ได้ยิน</span></span></button>`:''}
   ${SR?`<button class="mode" data-act="speakStart"><span class="ic">พูด</span><span><b>ฝึกพูด</b><span>พูดคำและประโยคใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม</span></span></button>`:''}
+  <button class="mode" data-act="tab" data-v="dlist"><span class="ic">คุย</span><span><b>บทสนทนา</b><span>${DIALOGUES.length} สถานการณ์จริง ฟังทั้งบทแล้วฝึกเลือกคำตอบ</span></span></button>
   <button class="mode" data-act="tab" data-v="glist"><span class="ic">Gr</span><span><b>ไวยากรณ์</b><span>${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย พร้อมแบบฝึก</span></span></button>
   <button class="mode" data-act="sentence"><span class="ic">ประโยค</span><span><b>เรียงประโยค</b><span>เรียงคำให้เป็นประโยคที่ถูกต้อง</span></span></button>
  </div></div></section>`;
@@ -434,6 +442,37 @@ function gram(){
  </div></div>`;
 }
 
+/* conversations */
+const bPos=d=>d.lines.map((l,i)=>l[0]==='B'?i:-1).filter(i=>i>=0);
+function dlist(){
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">บทสนทนา</h1><p class="note" style="font-size:15px;margin:4px 0 16px">ฟังบทสนทนาทั้งบท แล้วฝึกเลือกสิ่งที่ควรพูดตอบ ตอบถูกข้อละ 10 XP</p>
+ <ul class="wlist">${DIALOGUES.map(d=>{const b=S.dlg[d.id],n=bPos(d).length;return `<li><span class="lvb">${esc(d.lv)}</span><span class="w"><b lang="en">${esc(d.en)}</b><span>${esc(d.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="dlgOpen" data-d="${d.id}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
+ </div>`;
+}
+function bubble(l,hideTh){return `<div class="bub ${l[0]==='A'?'ba':'bb'}"><span class="who">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
+function dlg(){
+ const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);
+ const head=`<div class="head"><button class="back" data-act="tab" data-v="dlist">กลับ</button>${V.mode==='practice'&&!V.finished?`<div class="prog bar"><b style="width:${V.i/pos.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${pos.length}</span>`:''}</div>`;
+ if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(d.th)}</h2><div class="big">${V.score}/${pos.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="dlgOpen" data-d="${d.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="dlist">บทอื่น</button></div></div></div>`;
+ if(V.mode==='read')return `<div class="panel">${head}
+ <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
+ <div class="row" style="margin-bottom:14px"><button class="cta soft" data-act="dlgPlay">ฟังทั้งบท</button><button class="cta" data-act="dlgStart">เริ่มฝึกตอบ</button></div>
+ <div class="chat">${d.lines.map(l=>bubble(l)).join('')}</div></div>`;
+ const at=pos[V.i],ans=d.lines[at][1];
+ return `<div class="panel">${head}
+ <div class="chat">${d.lines.slice(0,at).map(l=>bubble(l)).join('')}
+ ${V.pick?bubble(d.lines[at]):`<div class="bub bb ask"><span class="who">คุณ</span><span>ควรพูดว่าอะไร</span></div>`}</div>
+ <div class="opts">${V.order.map((o,i)=>{let c='';if(V.pick){if(o===ans)c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="dlgAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>
+ ${V.pick?`<div class="fb ${V.pick===ans?'ok':'no'}"><b>${V.pick===ans?'ถูกต้อง +10 XP':'ยังไม่ใช่ ประโยคที่เหมาะคือข้อที่เป็นสีเขียว'}</b></div><div class="row" style="margin-top:14px"><button class="cta" data-act="dlgNext" id="nextBtn">${V.i+1<pos.length?'ข้อต่อไป':'ดูผล'}</button></div>`:''}
+ </div>`;
+}
+function dlgOrder(d,at){
+ const others=shuffle(DIALOGUES.filter(x=>x.id!==d.id).flatMap(x=>x.lines.filter(l=>l[0]==='B').map(l=>l[1])));
+ return shuffle([d.lines[at][1],others[0],others[1]]);
+}
+
 function finish(inner,btns){
  return `<div class="panel"><div class="q done">${inner}<div class="row" style="justify-content:center;margin-top:18px">${btns.join('')}<button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`;
 }
@@ -492,6 +531,11 @@ const A={
  gramAns(el){const g=GRAMMAR.find(x=>x.id===V.g);const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  gramNext(){const g=GRAMMAR.find(x=>x.id===V.g);V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่')},
+ dlgOpen(el){V={view:'dlg',d:el.dataset.d,mode:'read',i:0,score:0};render()},
+ dlgPlay(){sayAll(DIALOGUES.find(x=>x.id===V.d).lines)},
+ dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.order=dlgOrder(d,bPos(d)[0]);render()},
+ dlgAns(el){const d=DIALOGUES.find(x=>x.id===V.d),at=bPos(d)[V.i],ans=d.lines[at][1];V.pick=V.order[+el.dataset.i];const ok=V.pick===ans;if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ใช่');say(ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ dlgNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;V.pick=null;if(V.i>=pos.length){V.finished=true;S.dlg[d.id]=Math.max(S.dlg[d.id]||0,V.score);persist()}else V.order=dlgOrder(d,pos[V.i]);render()},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='english-daily-backup-'+dayKey(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
  async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
@@ -532,6 +576,7 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '||e.key==='Enter'){if(!V.shown){e.preventDefault();A.flip()}}
   else if(V.shown&&['1','2','3'].includes(e.key)){const b=app.querySelector(`[data-act=grade][data-q="${+e.key-1}"]`);if(b)b.click()}
  }
+ if(V.view==='dlg'&&V.mode==='practice'&&!V.pick&&!V.finished&&/^[1-3]$/.test(e.key)){const b=app.querySelectorAll('[data-act=dlgAns]')[+e.key-1];if(b)b.click()}
  if(V.view==='gram'&&V.i>=0&&!V.pick&&/^[1-3]$/.test(e.key)){const b=app.querySelectorAll('[data-act=gramAns]')[+e.key-1];if(b)b.click()}
  if(V.view==='quiz'&&!V.finished&&!V.answered&&/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('[data-act=ans]')[+e.key-1];if(b)b.click()}
 });

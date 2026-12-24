@@ -249,3 +249,20 @@ test("today's lesson mixes words that are due with new words", () => {
   assert.ok(list.includes('hello') && list.includes('goodbye'));
   assert.strictEqual(list.filter(id => !t.app.S.words[id]).length, 8);
 });
+
+test('conversation: read it, then choose every reply right and keep the score', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=dlist]');
+  t.click('[data-act=dlgOpen][data-d=cafe]');
+  assert.match(t.text(), /iced latte/);
+  t.click('[data-act=dlgStart]');
+  const d = t.w.eval('DIALOGUES').find(x => x.id === 'cafe');
+  const bLines = d.lines.filter(l => l[0] === 'B').map(l => l[1]);
+  for (const line of bLines) {
+    t.click([...t.d.querySelectorAll('[data-act=dlgAns]')].find(b => b.textContent.endsWith(line)));
+    assert.ok(t.d.querySelector('.fb.ok'));
+    t.click('[data-act=dlgNext]');
+  }
+  assert.match(t.text(), new RegExp(`${bLines.length}/${bLines.length}`));
+  assert.strictEqual(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).dlg.cafe, bLines.length);
+});
