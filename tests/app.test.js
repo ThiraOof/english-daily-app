@@ -1386,7 +1386,7 @@ test('free writing: topic, tips, example, saved once a day for XP, and delete as
   box().value = 'I like tea very much.';
   t.click('[data-act=diarySave]');
   assert.strictEqual(t.app.S.xp, 20);
-  assert.deepStrictEqual(t.app.S.diary.map(x => x.t), ['I like tea very much.']);
+  assert.strictEqual(t.app.S.diary.map(x => x.t).join('|'), 'I like tea very much.');
   t.click('[data-act=diaryNext]');
   t.click('[data-act=diaryDel]');
   assert.strictEqual(t.app.S.diary.length, 1);
