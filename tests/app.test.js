@@ -1102,3 +1102,12 @@ test('dictation shows which words were missed', () => {
   t.d.querySelector('form[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
   assert.deepStrictEqual([...t.d.querySelectorAll('mark.miss')].map(m => m.textContent), ['a', 'car.']);
 });
+
+test('home shows a few topics of a level first, the ones in progress on top', () => {
+  const t = load({ saved: { xp: 5, days: {}, words: { shirt: { box: 1, due: 99999, r: 1, x: 0 } }, updated: 1 } });
+  const lvl = t.d.querySelector('.lvl[data-lv=A1]');
+  const shown = [...lvl.querySelectorAll('[data-act=topic]')].filter(b => !b.closest('.more'));
+  assert.strictEqual(shown.length, 6);
+  assert.strictEqual(shown[0].dataset.t, 'clothes');
+  assert.ok(lvl.querySelectorAll('.more [data-act=topic]').length > 5);
+});

@@ -310,13 +310,21 @@ function planBox(){
 // The next thing in the plan, offered when an exercise ends.
 function planBtn(){const x=plan().find(p=>!planDone(p.k));return x&&learnedCount()?`<button class="cta soft" ${x.b}>ต่อในแผนวันนี้: ${esc(x.t)}</button>`:''}
 const openLv={}; // levels the learner opened or closed by hand, kept until the app is closed
+// Six topics of a level, the ones in progress first and finished ones last; the rest fold away, so the page stays short.
+const TOPICS_SHOWN=6;
+function topicCards(list){
+ const rows=list.map((t,i)=>{const all=W.filter(w=>w.t===t.id),n=all.filter(w=>seen(w.id)).length;return{t,i,n,all:all.length,k:n===all.length?2:n?0:1}}).sort((a,b)=>a.k-b.k||a.i-b.i);
+ const card=({t,n,all})=>`<button class="topic" data-act="topic" data-t="${t.id}"><span class="en">${esc(t.en)}</span><span class="th">${esc(t.th)}</span><span class="meta">เรียนแล้ว ${n}/${all} คำ</span><span class="bar"><b style="width:${n/all*100}%"></b></span></button>`;
+ const more=rows.slice(TOPICS_SHOWN),lv=list[0].lv+'+';
+ return rows.slice(0,TOPICS_SHOWN).map(card).join('')+(more.length?`</div><details class="more" data-lv="${lv}"${openLv[lv]?' open':''}><summary>ดูอีก ${more.length} หมวด</summary><div class="topics">${more.map(card).join('')}</div></details><div>`:'');
+}
 function homeTopics(){
  const cur=(courseTopics().find(t=>W.some(w=>w.t===t.id&&!seen(w.id)))||TOPICS[0]).lv;
  const my=W.filter(w=>w.t==='mine');
  return `<section><div class="wrap"><h2>หมวดคำศัพท์</h2>
  ${my.length?`<div class="topics" style="margin-bottom:14px"><button class="topic" data-act="mineOpen"><span class="en">My words</span><span class="th">คำของฉัน</span><span class="meta">เรียนแล้ว ${my.filter(w=>seen(w.id)).length}/${my.length} คำ</span><span class="bar"><b style="width:${my.filter(w=>seen(w.id)).length/my.length*100}%"></b></span></button></div>`:''}
  ${LEVELS.map(lv=>{const list=TOPICS.filter(t=>t.lv===lv.id);if(!list.length)return '';const all=W.filter(w=>list.some(t=>t.id===w.t));return `<details class="lvl" data-lv="${lv.id}"${(lv.id in openLv?openLv[lv.id]:lv.id===cur)?' open':''}><summary><h3 class="lvh"><span class="lvb">${lv.id}</span>${esc(lv.th)}<small>${esc(lv.note)} · เรียนแล้ว ${all.filter(w=>seen(w.id)).length}/${all.length} คำ</small></h3></summary><div class="topics">
- ${list.map(t=>{const all=W.filter(w=>w.t===t.id),n=all.filter(w=>seen(w.id)).length;return `<button class="topic" data-act="topic" data-t="${t.id}"><span class="en">${esc(t.en)}</span><span class="th">${esc(t.th)}</span><span class="meta">เรียนแล้ว ${n}/${all.length} คำ</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span></button>`}).join('')}
+ ${topicCards(list)}
  </div></details>`}).join('')}
  </div></section>`;
 }
@@ -1115,7 +1123,7 @@ function restoreFrom(o){
  if(!c||(!Object.keys(c.words).length&&!c.xp)){V.msg='อ่านข้อมูลสำรองไม่ได้ ลองตรวจว่าคัดลอกมาครบ';rerender();return}
  keepSafe();S=c;syncMine();persist();V={view:'settings',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
 }
-document.addEventListener('click',e=>{const s=e.target.closest('.lvl>summary');if(s)openLv[s.parentNode.dataset.lv]=!s.parentNode.open});
+document.addEventListener('click',e=>{const s=e.target.closest('.lvl>summary,.more>summary');if(s)openLv[s.parentNode.dataset.lv]=!s.parentNode.open});
 document.addEventListener('input',e=>{
  if(e.target.id!=='wsearch')return;
  V.q=e.target.value;const list=wordMatches(V.q);
