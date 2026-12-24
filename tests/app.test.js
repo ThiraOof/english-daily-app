@@ -316,3 +316,13 @@ test('mixed grammar review appears after two lessons and does not change lesson 
   const saved = JSON.parse(t.w.localStorage.getItem('eng-app-v1'));
   assert.deepStrictEqual([saved.gram.articles, saved.gram.present, saved.gram.mix], [4, 3, undefined]);
 });
+
+test('Enter moves to the next question after answering', () => {
+  const t = load({ saved: { gram: {} } });
+  t.click('[data-act=tab][data-v=glist]');
+  t.click('[data-act=gramOpen][data-g=articles]');
+  t.click('[data-act=gramStart]');
+  t.click(t.d.querySelector('[data-act=gramAns]'));
+  t.d.body.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.strictEqual(t.app.V.i, 1);
+});

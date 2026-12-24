@@ -586,6 +586,8 @@ document.addEventListener('keydown',e=>{
  }
  if(V.view==='dlg'&&V.mode==='practice'&&!V.pick&&!V.finished&&/^[1-3]$/.test(e.key)){const b=app.querySelectorAll('[data-act=dlgAns]')[+e.key-1];if(b)b.click()}
  if(V.view==='gram'&&V.i>=0&&!V.pick&&/^[1-3]$/.test(e.key)){const b=app.querySelectorAll('[data-act=gramAns]')[+e.key-1];if(b)b.click()}
+ // Enter moves on to the next question once an answer is shown (a focused button handles its own Enter).
+ if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){const nb=document.getElementById('nextBtn');if(nb){e.preventDefault();nb.click();return}}
  if(V.view==='quiz'&&!V.finished&&!V.answered&&/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('[data-act=ans]')[+e.key-1];if(b)b.click()}
 });
 
