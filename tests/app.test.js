@@ -1578,3 +1578,20 @@ test('list pages open at the level with the next lesson, and remember a level op
   assert.strictEqual(open(), '011');
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('searching words also finds ready-to-use sentences', () => {
+  const t = load();
+  t.click('#tabs [data-v=words]');
+  const s = t.d.getElementById('wsearch');
+  const type = q => { s.value = q; s.dispatchEvent(new t.w.Event('input', { bubbles: true })); };
+  assert.strictEqual(t.d.getElementById('wphr').textContent, '');
+  type('check-in');
+  assert.match(t.d.getElementById('wphr').textContent, /check-in counter/);
+  type('(');
+  type('เช็กอิน');
+  assert.match(t.d.getElementById('wphr').textContent, /เช็กอิน/);
+  t.click('[data-act=phrOpen]');
+  assert.strictEqual(t.app.V.view, 'phrases');
+  assert.ok(t.d.querySelector('.pgrp[open]'));
+  assert.deepStrictEqual(t.errors, []);
+});

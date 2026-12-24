@@ -457,6 +457,13 @@ function wordMatches(q){
  return all.filter(w=>w.en.toLowerCase().includes(q)||w.th.includes(q)||w.ex.toLowerCase().includes(q));
 }
 // A long list is built a page at a time, so the tab opens fast on slow phones.
+// Ready-to-use sentences that hold what was searched for, so "เช็กอิน" also finds what to say at the counter.
+function foundLines(q){
+ q=q.trim().toLowerCase();if(q.length<2)return '';
+ const thai=/[\u0E00-\u0E7F]/.test(q),rx=thai?null:new RegExp('(^|[^a-z])'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),hit=([en,th])=>thai?th.includes(q):rx.test(en.toLowerCase());
+ const all=PHRASES.flatMap(g=>g.lines.filter(hit).map(l=>[...l,g])),a=all.slice(0,5);if(!a.length)return '';
+ return `<h2 style="margin-top:26px">ประโยคพร้อมใช้ที่ตรงกัน</h2><ul class="wlist">${a.map(([en,th,g])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span><button class="back" data-act="phrOpen" data-p="${g.id}" aria-label="เปิดหมวด ${esc(g.th)}">${esc(g.th)}</button></li>`).join('')}</ul>`;
+}
 const PAGE=60,rowsHtml=l=>l.slice(0,V.n||PAGE).map(wordRow).join(''),moreHtml=l=>l.length>(V.n||PAGE)?`<button class="cta soft" data-act="wordMore">แสดงเพิ่ม (เหลือ ${l.length-(V.n||PAGE)} คำ)</button>`:'';
 function words(){
  const list=wordMatches(V.q||''),st=[['','ทั้งหมด'],['l0','ยังไม่เรียน'],['l1','กำลังจำ'],['l2','จำแม่นแล้ว']];
@@ -467,7 +474,7 @@ function words(){
  <input id="wsearch" class="inp" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="เช่น hungry หรือ หิว" value="${esc(V.q||'')}" style="margin-top:6px">
  <div class="seg" role="group" aria-label="กรองตามสถานะ">${st.map(([v,l])=>`<button data-act="wordFilter" data-s="${v}" aria-pressed="${(V.f||'')===v}">${l}</button>`).join('')}</div>
  <p class="note" id="wcount" role="status" style="font-size:14px">${list.length} คำ</p>
- <ul class="wlist" id="wlist">${rowsHtml(list)}</ul><div class="row" id="wmore" style="margin-top:12px">${moreHtml(list)}</div>
+ <ul class="wlist" id="wlist">${rowsHtml(list)}</ul><div class="row" id="wmore" style="margin-top:12px">${moreHtml(list)}</div><div id="wphr">${foundLines(V.q||'')}</div>
  </div>`;
 }
 function nextDueText(){
@@ -1319,6 +1326,7 @@ const A={
  shadow(){
   const st=V.view==='read',o=st?curR():DIALOGUES.find(x=>x.id===V.d);leave();
   V={view:'shadow',lines:o.lines.map(l=>st?l:[l[1],l[2]]),title:o.th,from:st?{view:'read',r:o.id,i:-1,score:0,open:{}}:{view:'dlg',d:o.id,mode:'read',i:0,score:0},i:0};render();A.shadowSay()},
+ phrOpen(el){V={view:'phrases',open:el.dataset.p};render();const d=app.querySelector('.pgrp[open]');if(d)try{d.scrollIntoView({block:'start'})}catch(e){}},
  phrShadow(el){const g=PHRASES.find(x=>x.id===el.dataset.p);leave();V={view:'shadow',lines:g.lines,title:g.th,from:{view:'phrases',open:g.id},i:0};render();A.shadowSay()},
  phrStart(el){
   const id=el.dataset.p||V.pid,g=PHRASES.find(x=>x.id===id);
@@ -1372,7 +1380,7 @@ document.addEventListener('input',e=>{
  if(e.target.id==='diaryText'){V.text=e.target.value;diaryDraft={p:V.p,text:V.text};return}
  if(e.target.id!=='wsearch')return;
  V.q=e.target.value;V.n=0;const list=wordMatches(V.q);
- document.getElementById('wlist').innerHTML=rowsHtml(list);document.getElementById('wmore').innerHTML=moreHtml(list);
+ document.getElementById('wlist').innerHTML=rowsHtml(list);document.getElementById('wmore').innerHTML=moreHtml(list);document.getElementById('wphr').innerHTML=foundLines(V.q||'');
  document.getElementById('wcount').textContent=list.length?list.length+' คำ':'ไม่พบคำนี้ ลองพิมพ์คำอื่น';
  markLang();
 });
