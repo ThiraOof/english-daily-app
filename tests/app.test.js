@@ -348,3 +348,12 @@ test('a phone that refuses to save gets one clear warning', async () => {
   await new Promise(r => setTimeout(r, 10));
   assert.match(t.d.getElementById('toast').textContent, /บันทึกความคืบหน้าไม่ได้/);
 });
+
+test('answer boxes do not let the phone keyboard autocorrect English answers', () => {
+  const t = load({ saved: { words: { hello: { box: 1, due: '2020-01-01', r: 1, x: 0 } } } });
+  t.click('[data-act=tab][data-v=words]');
+  const s = t.d.getElementById('wsearch');
+  assert.strictEqual(s.getAttribute('autocorrect'), 'off');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../web/app.js'), 'utf8');
+  assert.strictEqual((src.match(/id="spell" lang="en"[^>]*autocorrect="off"/g) || []).length, 2);
+});

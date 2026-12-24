@@ -215,7 +215,7 @@ function words(){
  return `<div class="panel">
  <h1 style="font-size:34px">คำศัพท์ทั้งหมด</h1>
  <label for="wsearch" class="note" style="font-size:15px">ค้นหาคำอังกฤษหรือความหมายภาษาไทย</label>
- <input id="wsearch" class="inp" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="เช่น hungry หรือ หิว" value="${esc(V.q||'')}" style="margin-top:6px">
+ <input id="wsearch" class="inp" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="เช่น hungry หรือ หิว" value="${esc(V.q||'')}" style="margin-top:6px">
  <p class="note" id="wcount" role="status" style="font-size:14px">${list.length} คำ</p>
  <ul class="wlist" id="wlist">${list.map(wordRow).join('')}</ul>
  </div>`;
@@ -334,9 +334,9 @@ function quiz(){
  if(q.ty==='th2en')body=`<div class="label">คำภาษาอังกฤษของคำนี้คือ</div><div class="thq">${esc(w.th)}</div>`;
  if(q.ty==='listen')body=`<div class="label">ฟังแล้วเลือกคำที่ได้ยิน</div><div class="listen">${spk(w.en)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>`;
  if(q.ty==='dict')body=`<div class="label">ฟังประโยคแล้วพิมพ์ให้ครบ</div><div class="listen">${spk(w.ex)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
-  <form data-form="spell"><input class="inp" id="spell" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์ประโยคที่ได้ยิน" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
+  <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์ประโยคที่ได้ยิน" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
  if(q.ty==='spell')body=`<div class="label">พิมพ์คำภาษาอังกฤษ</div><div class="thq">${esc(w.th)}</div><div class="note" style="font-size:15px">ขึ้นต้นด้วย "${esc(w.en[0])}" · ${w.en.replace(/[^ ]/g,'_ ').trim()}</div>
-  <form data-form="spell"><input class="inp" id="spell" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำตอบ" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
+  <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์คำตอบ" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
  const opts=q.opts?`<div class="opts">${q.opts.map((o,i)=>{let c='';if(V.answered){if(o===(q.ty==='en2th'?w.th:w.en))c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="ans" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>`:'';
  const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${q.ty==='dict'&&V.typed?`<span class="note">คุณพิมพ์ตรง ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>`:''}${V.ok||q.ty==='dict'?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${esc(w.exth)}</em></p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
  return `<div class="panel">

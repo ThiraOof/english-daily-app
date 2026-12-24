@@ -154,6 +154,7 @@ main:focus{outline:none}
  .brand span{display:inline}
  .brand{font-size:16px}
  .pill{font-size:13px}
+ .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 }
 @media(max-width:400px){.brand span{display:none}}
 .wlist .ex{display:block;font-size:13px;color:var(--mute);margin-top:2px}
