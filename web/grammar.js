@@ -79,4 +79,34 @@ const GRAMMAR=[
    ['The phone is ringing. I ___ answer it.',['will','am going to','going'],'will','ตัดสินใจตอนที่ได้ยินเสียงโทรศัพท์ จึงใช้ will'],
    ['We ___ move next month. We bought a new house.',['will','are going to','going to'],'are going to','เป็นแผนที่ตัดสินใจไว้แล้ว จึงใช้ are going to'],
    ['I think it ___ rain tomorrow.',['will','is','does'],'will','คาดเดาอนาคตด้วย I think ใช้ will'],
-   ['She is ___ study abroad next year.',['going to','will','go'],'going to','is ... going to ใช้กับแผนที่วางไว้แล้ว']]}];
+   ['She is ___ study abroad next year.',['going to','will','go'],'going to','is ... going to ใช้กับแผนที่วางไว้แล้ว']]},
+ {id:'thereis',lv:'A1',en:'There is / There are',th:'บอกว่ามีอะไรอยู่ที่ไหน',
+  points:[
+   ['There is ใช้กับของชิ้นเดียว หรือคำนามนับไม่ได้','There is a cat on the bed.'],
+   ['There are ใช้กับของหลายชิ้น','There are two cats on the bed.'],
+   ['ตั้งคำถามโดยย้าย is หรือ are ขึ้นหน้า','Is there a bank near here?']],
+  qs:[
+   ['___ a park near my house.',['There is','There are','It is'],'There is','a park เป็นของชิ้นเดียว จึงใช้ There is'],
+   ['There ___ many people here today.',['is','are','be'],'are','many people เป็นหลายคน จึงใช้ are'],
+   ['___ there any milk in the fridge?',['Is','Are','Do'],'Is','milk เป็นคำนามนับไม่ได้ จึงใช้ Is'],
+   ['There ___ three bedrooms in this house.',['is','are','has'],'are','three bedrooms มีหลายห้อง จึงใช้ are']]},
+ {id:'countable',lv:'A2',en:'much / many / a lot of',th:'บอกจำนวนมาก',
+  points:[
+   ['many ใช้กับคำนามที่นับได้ ในรูปพหูพจน์','How many books do you have?'],
+   ['much ใช้กับคำนามที่นับไม่ได้ มักใช้ในคำถามและประโยคปฏิเสธ','I don\'t have much time.'],
+   ['a lot of ใช้ได้ทั้งคำนามนับได้และนับไม่ได้','She has a lot of friends.']],
+  qs:[
+   ['How ___ apples do you want?',['much','many','a lot'],'many','apples นับได้และเป็นพหูพจน์ จึงใช้ many'],
+   ['I don\'t have ___ time today.',['many','much','a few'],'much','time นับไม่ได้ จึงใช้ much'],
+   ['She has ___ friends at work.',['a lot of','much','a lot'],'a lot of','a lot of ใช้กับคำนามนับได้อย่าง friends ได้'],
+   ['How ___ is this shirt?',['many','much','lot'],'much','ถามราคาใช้ How much']]},
+ {id:'perfect',lv:'B1',en:'Present perfect',th:'เคยทำ และเพิ่งทำเสร็จ',
+  points:[
+   ['ใช้ have หรือ has ตามด้วยกริยาช่องที่ 3','I have finished my work.'],
+   ['ใช้บอกประสบการณ์ ว่าเคยหรือไม่เคยทำ','Have you ever eaten durian?'],
+   ['ใช้กับ already, yet, ever, never','We haven\'t seen it yet.']],
+  qs:[
+   ['I ___ to Japan twice.',['have been','was been','am'],'have been','บอกประสบการณ์ใช้ have + กริยาช่องที่ 3 (been)'],
+   ['She ___ already finished her homework.',['have','has','is'],'has','ประธานคือ she จึงใช้ has'],
+   ['Have you ever ___ sushi?',['eat','ate','eaten'],'eaten','หลัง have ใช้กริยาช่องที่ 3 ของ eat คือ eaten'],
+   ['We ___ seen that movie yet.',['haven\'t','didn\'t','don\'t'],'haven\'t','yet ในประโยคปฏิเสธใช้คู่กับ haven\'t + กริยาช่องที่ 3']]}];

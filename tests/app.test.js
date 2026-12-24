@@ -239,3 +239,13 @@ test('progress page: activity grid, best streak, accuracy and badges', () => {
   assert.ok(got.includes('7 วันติด') && got.includes('ถึงเป้าหมาย') && got.includes('เริ่มต้นแล้ว'));
   assert.ok(!got.includes('30 วันติด'));
 });
+
+test("today's lesson mixes words that are due with new words", () => {
+  const saved = { xp: 0, goal: 50, days: {}, updated: 1, words: { hello: { box: 1, due: 0, r: 1, x: 0 }, goodbye: { box: 1, due: 0, r: 1, x: 0 } } };
+  const t = load({ saved });
+  t.click('.hero [data-act=daily]');
+  const list = t.app.V.list;
+  assert.strictEqual(list.length, 10);
+  assert.ok(list.includes('hello') && list.includes('goodbye'));
+  assert.strictEqual(list.filter(id => !t.app.S.words[id]).length, 8);
+});

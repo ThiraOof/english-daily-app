@@ -130,9 +130,9 @@ function home(){
  const nextT=TOPICS.find(t=>W.some(w=>w.t===t.id&&!seen(w.id)));
  const wod=W[(today()*7)%W.length];
  let title,sub,cta;
- if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub='ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${d} คำ</button>`}
+ if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub='ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${d} คำ</button><button class="cta ghost" data-act="daily">บทเรียนวันนี้</button>`}
  else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ เลือกจุดเริ่มด้านล่างได้เลย';cta=`<div style="width:100%"><p style="margin:0 0 8px;color:#fff;font-weight:600">ภาษาอังกฤษของคุณตอนนี้อยู่ประมาณไหน</p><div class="row">${[['A1','เริ่มจากศูนย์'],['A2','พอรู้คำพื้นฐาน'],['B1','ใช้ทำงานได้บ้าง']].map(([lv,l])=>`<button class="cta${lv==='A1'?'':' ghost'}" data-act="learn" data-t="${TOPICS.find(t=>t.lv===lv).id}">${l}</button>`).join('')}</div></div>`}
- else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือลองแบบฝึกด้านล่าง';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`}
+ else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือลองแบบฝึกด้านล่าง';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`;cta+=`<button class="cta ghost" data-act="daily">บทเรียนวันนี้</button>`}
  return `<div class="hero"><div class="wrap">
  <div>
   <h1>${esc(title)}</h1><p>${esc(sub)}</p>
@@ -439,6 +439,13 @@ function finish(inner,btns){
 }
 
 /* ---------- actions ---------- */
+// Today's lesson: up to 5 words that are due, then new words in course order, 10 in all.
+function dailyList(){
+ const d=shuffle(due()).slice(0,5);
+ const fresh=W.filter(w=>!seen(w.id)).slice(0,10-d.length);
+ const more=d.length+fresh.length<10?shuffle(W.filter(w=>seen(w.id)&&!d.includes(w))).slice(0,10-d.length-fresh.length):[];
+ return d.concat(fresh,more);
+}
 function learnTopic(t){
  const all=W.filter(w=>w.t===t);
  const list=all.filter(w=>!seen(w.id)).concat(all.filter(w=>seen(w.id)&&S.words[w.id].due<=today()),shuffle(all.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,10);
@@ -484,6 +491,7 @@ const A={
  gramStart(){const g=GRAMMAR.find(x=>x.id===V.g);V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
  gramAns(el){const g=GRAMMAR.find(x=>x.id===V.g);const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  gramNext(){const g=GRAMMAR.find(x=>x.id===V.g);V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
+ daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่')},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='english-daily-backup-'+dayKey(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
  async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
