@@ -175,3 +175,16 @@ test('colors work on older phones: no light-dark(), and the two dark lists are t
   for (const [, name] of forced.matchAll(/(--[\w-]+):/g)) assert.ok(css.slice(css.indexOf(':root{'), css.indexOf('/* Dark colors')).includes(name + ':'), name + ' has no light color');
   for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (name !== '--c') assert.ok(css.includes(name + ':'), name + ' is not defined');
 });
+
+test('text is easy to read on its background, light and dark', () => {
+  const css = fs.readFileSync(path.join(WEB, 'styles.css'), 'utf8');
+  const get = b => Object.fromEntries([...b.matchAll(/--([\w-]+):(#\w+)/g)].map(m => [m[1], m[2]]));
+  const light = get(css.slice(css.indexOf(':root{'), css.indexOf('/* Dark colors')));
+  const dark = { ...light, ...get(css.match(/:root\[data-theme=dark\]\{([^}]*)\}/)[1]) };
+  const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  for (const T of [light, dark]) for (const pair of ['ink bg', 'ink blue2', 'mute bg', 'mute blue2', 'mute card', 'link blue2', 'link card', 'warn warn-bg', 'ok ok-bg', 'bad bad-bg', 'bad ok-bg', 'gap card', 'acc-ink acc', 'mute warm']) {
+    const [f, b] = pair.split(' ');
+    assert.ok(ratio(T[f], T[b]) >= 4.5, `${f} on ${b}: ${ratio(T[f], T[b]).toFixed(2)}`);
+  }
+});

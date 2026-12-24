@@ -197,7 +197,7 @@ test('reaching the daily goal shows a message', async () => {
   const t = load({ saved: { xp: 45, goal: 50, days: { [new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)]: 45 }, words: {}, updated: 1 } });
   t.click('[data-act=learn][data-t=basic]');
   t.click('.flash'); t.click('[data-act=grade][data-q="2"]');
-  await new Promise(r => setTimeout(r, 10));
+  await until(() => t.d.getElementById('toast'));
   assert.match(t.d.getElementById('toast').textContent, /ถึงเป้าหมายวันนี้แล้ว/);
 });
 
@@ -352,7 +352,7 @@ test('a phone that refuses to save gets one clear warning', async () => {
   t.click('[data-act=tab][data-v=settings]');
   t.click('[data-act=goal][data-g="30"]');
   t.click('[data-act=goal][data-g="100"]');
-  await new Promise(r => setTimeout(r, 10));
+  await until(() => t.d.getElementById('toast'));
   assert.match(t.d.getElementById('toast').textContent, /บันทึกความคืบหน้าไม่ได้/);
 });
 

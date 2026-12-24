@@ -11,12 +11,12 @@
 :root{color-scheme:light dark;
 --bg:#ffffff;--ink:#141733;--mute:#5a5f80;
 --blue:#2340d6;--blue2:#e9edff;--line:#dfe3f5;
---acc:#ff7a1a;--acc-ink:#1c0d00;--ok:#0f8a4a;--bad:#c8242f;
+--acc:#ff7a1a;--acc-ink:#1c0d00;--ok:#0a7440;--bad:#c8242f;
 --card:#ffffff;
 --link:#2340d6;--bad-bg:#ffe3e5;--warn-bg:#fff1d6;--warn:#8a5a00;--ok-bg:#dcf5e6;--gap:#a84300;--warm:#ffe6d2}
 /* Dark colors, written twice because older phones know neither light-dark() nor nesting. */
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1330;--ink:#eef0ff;--mute:#a9aed6;--blue2:#1b2257;--line:#2a3270;--ok:#4fd38c;--bad:#ff6b74;--card:#161b42;--link:#9fb0ff;--bad-bg:#4a1820;--warn-bg:#4a3510;--warn:#ffc65c;--ok-bg:#11402a;--gap:#ffa25c;--warm:#4a2a10;}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f1330;--ink:#eef0ff;--mute:#a9aed6;--blue2:#1b2257;--line:#2a3270;--ok:#4fd38c;--bad:#ff6b74;--card:#161b42;--link:#9fb0ff;--bad-bg:#4a1820;--warn-bg:#4a3510;--warn:#ffc65c;--ok-bg:#11402a;--gap:#ffa25c;--warm:#4a2a10;}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1330;--ink:#eef0ff;--mute:#a9aed6;--blue2:#1b2257;--line:#2a3270;--ok:#4fd38c;--bad:#ff8189;--card:#161b42;--link:#9fb0ff;--bad-bg:#4a1820;--warn-bg:#4a3510;--warn:#ffc65c;--ok-bg:#11402a;--gap:#ffa25c;--warm:#4a2a10;}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1330;--ink:#eef0ff;--mute:#a9aed6;--blue2:#1b2257;--line:#2a3270;--ok:#4fd38c;--bad:#ff8189;--card:#161b42;--link:#9fb0ff;--bad-bg:#4a1820;--warn-bg:#4a3510;--warn:#ffc65c;--ok-bg:#11402a;--gap:#ffa25c;--warm:#4a2a10;}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
