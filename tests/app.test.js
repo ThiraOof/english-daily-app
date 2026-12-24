@@ -1193,3 +1193,27 @@ test('words that go together are practised in sentences and remembered', () => {
   assert.strictEqual(Object.keys(load({ saved: { combo: { homework: 1, nope: 1 } } }).app.S.combo).join(), 'homework');
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('writing a whole sentence from its Thai, and saying another wording is right too', () => {
+  const t = load();
+  t.click('[data-act=quizType][data-q=write]');
+  const write = s => { t.d.getElementById('spell').value = s; t.d.querySelector('[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true })); };
+  const word = () => t.app.W.find(w => w.id === t.app.V.qs[t.app.V.i].id);
+  assert.ok(t.text().includes(word().exth));
+  write(word().ex);
+  assert.strictEqual(t.app.V.score, 1);
+  t.click('[data-act=next]');
+  const id = word().id, before = JSON.stringify(t.app.S.words[id]);
+  write('Something else entirely');
+  assert.strictEqual(t.app.V.score, 1);
+  assert.match(t.d.querySelector('.fb').textContent, /ลองเทียบกับประโยคตัวอย่าง/);
+  t.click('[data-act=writeOk]');
+  assert.strictEqual(t.app.V.score, 2);
+  assert.strictEqual(t.app.V.miss.length, 0);
+  assert.ok(t.app.S.words[id].box >= 1, 'counted as known; was ' + before);
+  assert.strictEqual(t.d.querySelector('[data-act=writeOk]'), null);
+  t.click('[data-act=next]');
+  t.click('[data-act=skip]');
+  assert.strictEqual(t.d.querySelector('[data-act=writeOk]'), null, 'nothing was written');
+  assert.deepStrictEqual(t.errors, []);
+});

@@ -347,6 +347,7 @@ function homeModes(){
   ['อ่านและเขียน',true,'คู่','คำที่ใช้คู่กัน',`${COMBOS.length} ประโยค เช่น ทำการบ้านใช้ do หรือ make`,'data-act="comboStart"'],
   ['อ่านและเขียน',true,'__','เติมคำในประโยค','ดูคำแปล แล้วเลือกคำที่หายไป',quiz('gap')],
   ['อ่านและเขียน',true,'ABC','สะกดคำ','ดูความหมายไทย แล้วพิมพ์คำอังกฤษ',quiz('spell')],
+  ['อ่านและเขียน',true,'เขียน','เขียนประโยค','ดูคำแปล แล้วพิมพ์ทั้งประโยคเป็นอังกฤษ',quiz('write')],
   ['อ่านและเขียน',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
   ['อ่านและเขียน',true,'10','แบบทดสอบรวม','10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว','data-act="quizAll"']].filter(m=>m[1]);
  return `<section><div class="wrap"><h2>แบบฝึก</h2>${[...new Set(list.map(m=>m[0]))].map(g=>`<h3 class="grp">${g}</h3><div class="modes">
@@ -704,7 +705,7 @@ function gapOf(w){
  return[w.ex.slice(0,m.index+m[1].length),w.ex.slice(m.index+m[0].length)];
 }
 function startQuiz(pool,type,label){
- const fits=w=>type==='dict'?w.ex:type==='gap'?gapOf(w):true;
+ const fits=w=>type==='dict'?w.ex:type==='write'?w.ex&&w.exth:type==='gap'?gapOf(w):true;
  pool=pool.filter(fits);
  if(!pool.length)pool=W.filter(w=>w.t==='basic'&&fits(w));
  // Words that are due, new or often missed come up more often.
@@ -713,7 +714,7 @@ function startQuiz(pool,type,label){
  let picks=bag.slice();while(picks.length<10&&pool.length)picks=picks.concat(shuffle(pool));picks=picks.slice(0,10);
  const types=['en2th','th2en','spell'].concat(canSpeak()?['listen']:[]);
  const qs=picks.map(w=>{const mix=gapOf(w)?types.concat('gap'):types,ty=type||mix[Math.random()*mix.length|0];
-  return {id:w.id,ty,opts:ty==='spell'||ty==='dict'?null:pickOpts(w,ty==='en2th'?'th':'en')}});
+  return {id:w.id,ty,opts:['spell','dict','write'].includes(ty)?null:pickOpts(w,ty==='en2th'?'th':'en')}});
  V={view:'quiz',qs,i:0,score:0,answered:false,label,miss:[]};render();
  playQ(qs[0]);
 }
@@ -727,10 +728,13 @@ function quiz(){
  if(q.ty==='listen')body=`<div class="label">ฟังแล้วเลือกคำที่ได้ยิน</div><div class="listen">${spkQ(w.en)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>`;
  if(q.ty==='dict')body=`<div class="label">ฟังประโยคแล้วพิมพ์ให้ครบ</div><div class="listen">${spkQ(w.ex)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
   <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์ประโยคที่ได้ยิน" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
+ if(q.ty==='write')body=`<div class="label">เขียนประโยคนี้เป็นภาษาอังกฤษ</div><div class="thq" style="font-size:24px">${esc(w.exth)}</div><div class="note" style="font-size:15px;margin-top:4px">ใช้คำว่า <b lang="en">${esc(w.en)}</b> · ${w.ex.split(' ').length} คำ</div>
+  <form data-form="spell"><input class="inp" id="spell" lang="en" aria-label="ประโยคภาษาอังกฤษ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์ทั้งประโยค" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ดูตัวอย่าง</button>'}</div></form>`;
  if(q.ty==='spell')body=`<div class="label">พิมพ์คำภาษาอังกฤษ</div><div class="thq">${esc(w.th)}</div><div class="note" style="font-size:15px">ขึ้นต้นด้วย "${esc(w.en[0])}" · ${w.en.replace(/[^ ]/g,'_ ').trim()}</div>
   <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์คำตอบ" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
  const opts=q.opts?`<div class="opts">${q.opts.map((o,i)=>{let c='';if(V.answered){if(o===(q.ty==='en2th'?w.th:w.en))c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="ans" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>`:'';
- const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${V.ok?'':wrongNote(q,w)}${q.ty==='dict'&&V.typed?`<span class="note">คุณพิมพ์ตรง ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>${tokScore(V.typed,w.ex)<1?`<p>คำที่ขีดเส้นใต้คือคำที่ขาดหรือพิมพ์ไม่ตรง<br><span lang="en">${missedWords(V.typed,w.ex)}</span></p>`:''}`:''}${V.ok||q.ty==='dict'?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}${exLine(w)}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
+ const sen=q.ty==='dict'||q.ty==='write';
+ const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':q.ty==='write'?'ลองเทียบกับประโยคตัวอย่าง':'ยังไม่ถูก คำตอบคือ'}</b>${V.ok?'':wrongNote(q,w)}${sen&&V.typed?`<span class="note">${q.ty==='write'?`คุณเขียนว่า <span lang="en">${esc(V.typed)}</span> · ตรงกับตัวอย่าง`:'คุณพิมพ์ตรง'} ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>${tokScore(V.typed,w.ex)<1?`<p>คำที่ขีดเส้นใต้คือคำที่ขาดหรือพิมพ์ไม่ตรง<br><span lang="en">${missedWords(V.typed,w.ex)}</span></p>`:''}`:''}${V.ok||sen?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}${exLine(w)}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button>${q.ty==='write'&&!V.ok&&V.typed?'<button class="cta soft" data-act="writeOk">ของฉันความหมายเดียวกัน</button>':''}</div>`:'';
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.qs.length}</span></div>
  <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
@@ -754,10 +758,11 @@ function feedback(ok,text){
  try{navigator.vibrate&&navigator.vibrate(ok?30:[60,40,60])}catch(e){}
 }
 function answer(ok){
- const q=V.qs[V.i];V.answered=true;V.ok=ok;
+ const q=V.qs[V.i],w=byId[q.id],sen=q.ty==='dict'||q.ty==='write';V.answered=true;V.ok=ok;
+ if(q.ty==='write')V.was=S.words[q.id]?{...S.words[q.id]}:null;
  if(ok){V.score++;addXP(10);grade(q.id,2)}else{V.miss.push(q.id);grade(q.id,0)}
- persist();rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+byId[q.id].en);
- if(ok)say(byId[q.id].en);
+ persist();rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+(sen?w.ex:w.en));
+ if(ok||q.ty==='write')say(sen?w.ex:w.en);
  const b=document.getElementById('nextBtn');if(b)b.focus();
 }
 // Puts typed and spoken answers in one plain form, so "I'm", "Im" and "I am" or "2" and "two" count as the same.
@@ -1000,6 +1005,11 @@ const A={
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
  mistStart(){startDrill('mist',MISTAKES,m=>({id:m[0],label:'ประโยคไหนถูก',prompt:m[1],opts:shuffle(m.slice(2,4)),ans:m[2],full:m[2],why:m[4]}),8,MISTAKES.length,'mistStart')},
  verbStart(){startDrill('verb',VERBS,verbQ,10,VERBS.length,'verbStart')},
+ // A sentence can be right in other words. The learner says so, and the word goes back to how it was before the miss.
+ writeOk(){
+  const q=V.qs[V.i];if(V.ok||!V.typed||q.ty!=='write')return;
+  if(V.was)S.words[q.id]=V.was;else delete S.words[q.id];
+  V.miss.pop();V.ok=true;V.score++;addXP(10);grade(q.id,2);persist();rerender();feedback(true,'ถูกต้อง');const b=document.getElementById('nextBtn');if(b)b.focus()},
  comboStart(){startDrill('combo',COMBOS,([id,s,o,th,why])=>({id,sent:1,label:'คำไหนใช้คู่กัน',prompt:th,en:s.replace('___','_____'),opts:shuffle(o),ans:o[0],full:s.replace('___',o[0]),why}),8,COMBOS.length,'comboStart')},
  vsentStart(){startDrill('vsent',VERB_SENTS,verbSentQ,8,VERB_SENTS.length,'vsentStart')},
  drillAns(el){
@@ -1044,7 +1054,7 @@ const A={
  flashOpt(el){const k=el.dataset.k;S[k]=!S[k];persist();rerender();if(k==='auto')cardVoice()},
  startReview(){startFlash(shuffle(atRisk().slice(0,ROUND)),'ทบทวนคำที่ถึงกำหนด');V.review=true},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
- quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์',gap:'เติมคำในประโยค'}[ty]];startQuiz(...lastQuiz)},
+ quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์',gap:'เติมคำในประโยค',write:'เขียนประโยค'}[ty]];startQuiz(...lastQuiz)},
  quizTopic(el){const t=el.dataset.t;lastQuiz=[W.filter(w=>w.t===t),null,'แบบทดสอบ · '+topicOf(t).th];startQuiz(...lastQuiz)},
  quizReview(){lastQuiz=[due(),null,'แบบทดสอบจากคำที่ถึงกำหนด'];startQuiz(...lastQuiz)},
  quizList(){lastQuiz=[[...new Set(V.list)].map(id=>byId[id]),null,'แบบทดสอบจากคำชุดนี้'];startQuiz(...lastQuiz)},
@@ -1172,7 +1182,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault();
  if(e.target.dataset.form==='nums'&&!V.answered){const v=document.getElementById('spell').value.replace(/\D/g,'');if(!v)return;V.typed=document.getElementById('spell').value;numCheck(v===V.items[V.i].ans);return}
- if(e.target.dataset.form==='spell'&&!V.answered){const v=document.getElementById('spell').value;if(!v.trim())return;V.typed=v;const q=V.qs[V.i],w=byId[q.id];answer(q.ty==='dict'?tokScore(v,w.ex)>=0.8:norm(v)===norm(w.en))}
+ if(e.target.dataset.form==='spell'&&!V.answered){const v=document.getElementById('spell').value;if(!v.trim())return;V.typed=v;const q=V.qs[V.i],w=byId[q.id];answer(q.ty==='dict'||q.ty==='write'?tokScore(v,w.ex)>=0.8:norm(v)===norm(w.en))}
 });
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
