@@ -1436,3 +1436,15 @@ test('ready-to-use sentences: practice, then say after, and back to the same sit
   assert.ok(t.d.querySelector('.pgrp[data-p=hotel]').open);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('home: four exercises of a group show, the rest open on a tap and stay open', () => {
+  const t = load();
+  const first = t.d.querySelector('.modes');
+  assert.strictEqual(first.querySelectorAll('.mode').length, 4);
+  const more = first.nextElementSibling;
+  assert.strictEqual(more.tagName, 'DETAILS');
+  assert.ok(more.querySelectorAll('.mode').length > 1);
+  assert.ok(!more.open);
+  const names = [...t.d.querySelectorAll('.mode b')].map(b => b.textContent);
+  assert.strictEqual(new Set(names).size, names.length);
+});

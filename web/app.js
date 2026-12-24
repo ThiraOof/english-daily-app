@@ -337,23 +337,29 @@ function homeTopics(){
  </div></details>`}).join('')}
  </div></section>`;
 }
+// Four of a group, the rest folded away, so a beginner is not met by twenty choices at once.
+const MODES_SHOWN=4;
+function modeCards(list,g){
+ const card=([,,ic,t,d,act])=>`<button class="mode" ${act}><span class="ic" aria-hidden="true">${ic}</span><span><b>${t}</b><span>${d}</span></span></button>`,more=list.slice(MODES_SHOWN);
+ return `<div class="modes">${list.slice(0,MODES_SHOWN).map(card).join('')}</div>${more.length>1?`<details class="more" data-lv="${g}"${openLv[g]?' open':''}><summary>ดูอีก ${more.length} แบบ</summary><div class="modes">${more.map(card).join('')}</div></details>`:more.length?`<div class="modes" style="margin-top:12px">${card(more[0])}</div>`:''}`;
+}
 // Every exercise on the home page: [group, needs sound, icon, title, description, what the button does]
 function homeModes(){
  const go=v=>`data-act="tab" data-v="${v}"`,quiz=q=>`data-act="quizType" data-q="${q}"`,snd=canSpeak();
  const list=[
   ['ฟังและพูด',snd,'ฟัง','ฟังแล้วเลือก','ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน',quiz('listen')],
+  ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
+  ['ฟังและพูด',true,'พร้อม','ประโยคพร้อมใช้',`${PHRASES.reduce((n,g)=>n+g.lines.length,0)} ประโยคใน ${PHRASES.length} สถานการณ์ เช่น สนามบิน ร้านอาหาร ที่ทำงาน`,go('phrases')],
+  ['ฟังและพูด',!!SR,'พูด','ฝึกพูด','พูดใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม','data-act="speakStart"'],
   ['ฟังและพูด',snd,'ใจ','ฟังจับใจความ',`ฟังบทสนทนาโดยไม่เห็นข้อความ แล้วตอบคำถาม ทำแล้ว ${Object.keys(S.hear||{}).length}/${DIALOGUES.length}`,'data-act="hearNext"'],
   ['ฟังและพูด',snd,'123','ฟังตัวเลข','ราคา เวลา วันที่ ปี เบอร์โทร และคู่ที่สับสน เช่น 13 กับ 30','data-act="numsStart"'],
   ['ฟังและพูด',snd,'r l','แยกเสียงที่คล้ายกัน',`${PAIRS.length} คู่เสียงที่คนไทยมักสับสน เช่น right กับ light`,go('plist')],
   ['ฟังและพูด',snd,'เน้น','เน้นเสียงพยางค์ไหน','ฟังคำ แล้วบอกว่าเสียงหนักอยู่ตรงไหน เช่น hoTEL','data-act="stressStart"'],
   ['ฟังและพูด',snd,'พิมพ์','ฟังแล้วพิมพ์','ฟังประโยค แล้วพิมพ์ตามที่ได้ยิน',quiz('dict')],
-  ['ฟังและพูด',!!SR,'พูด','ฝึกพูด','พูดใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม','data-act="speakStart"'],
-  ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
-  ['ฟังและพูด',true,'พร้อม','ประโยคพร้อมใช้',`${PHRASES.reduce((n,g)=>n+g.lines.length,0)} ประโยคใน ${PHRASES.length} สถานการณ์ เช่น สนามบิน ร้านอาหาร ที่ทำงาน`,go('phrases')],
   ['อ่านและไวยากรณ์',true,'อ่าน','อ่านเรื่องสั้น',`${READINGS.length} เรื่อง แตะดูความหมายได้ แล้วตอบคำถาม`,go('rlist')],
   ['อ่านและไวยากรณ์',true,'Gr','ไวยากรณ์',`${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย`,go('glist')],
-  ['อ่านและไวยากรณ์',true,'V1-3','กริยา 3 ช่อง',`${VERBS.length} คำที่ต้องจำ เช่น go went gone`,go('vlist')],
   ['อ่านและไวยากรณ์',true,'ผิด?','จุดที่คนไทยมักผิด',`${MISTAKES.length} ประโยค เลือกแบบที่ถูก แล้วดูเหตุผล`,'data-act="mistStart"'],
+  ['อ่านและไวยากรณ์',true,'V1-3','กริยา 3 ช่อง',`${VERBS.length} คำที่ต้องจำ เช่น go went gone`,go('vlist')],
   ['อ่านและไวยากรณ์',true,'คู่','คำที่ใช้คู่กัน',`${COMBOS.length} ประโยค เช่น ทำการบ้านใช้ do หรือ make`,'data-act="comboStart"'],
   ['อ่านและไวยากรณ์',true,'?','คำที่มักสับสน',`${MIXUPS.length} ประโยค เช่น borrow กับ lend, fun กับ funny`,'data-act="mixupStart"'],
   ['เขียนและทดสอบ',true,'__','เติมคำในประโยค','ดูคำแปล แล้วเลือกคำที่หายไป',quiz('gap')],
@@ -362,8 +368,7 @@ function homeModes(){
   ['เขียนและทดสอบ',true,'วันนี้','เขียนวันละนิด',`หัวข้อสั้นๆ พร้อมวลีช่วยเริ่ม แล้วเทียบกับตัวอย่าง${S.diary&&S.diary.length?` เขียนแล้ว ${S.diary.length} ครั้ง`:''}`,'data-act="diaryOpen"'],
   ['เขียนและทดสอบ',true,'เรียง','เรียงประโยค','เรียงคำให้เป็นประโยคที่ถูกต้อง','data-act="sentence"'],
   ['เขียนและทดสอบ',true,'10','แบบทดสอบรวม','10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว','data-act="quizAll"']].filter(m=>m[1]);
- return `<section><div class="wrap"><h2>แบบฝึก</h2>${[...new Set(list.map(m=>m[0]))].map(g=>`<h3 class="grp">${g}</h3><div class="modes">
- ${list.filter(m=>m[0]===g).map(([,,ic,t,d,act])=>`<button class="mode" ${act}><span class="ic" aria-hidden="true">${ic}</span><span><b>${t}</b><span>${d}</span></span></button>`).join('')}</div>`).join('')}</div></section>`;
+ return `<section><div class="wrap"><h2>แบบฝึก</h2>${[...new Set(list.map(m=>m[0]))].map(g=>`<h3 class="grp">${g}</h3>${modeCards(list.filter(m=>m[0]===g),g)}`).join('')}</div></section>`;
 }
 
 function topic(){

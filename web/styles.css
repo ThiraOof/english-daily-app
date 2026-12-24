@@ -282,3 +282,6 @@ mark.miss{background:none;color:var(--bad);font-weight:600;text-decoration:under
 .wlist .w .moreex span{display:inline;font-size:15px;color:inherit}
 .moreex em{display:block;font-style:normal;font-size:13px;color:var(--mute)}
 .again .wlist li{background:var(--card)}
+/* the rest of a group of exercises */
+.modes+.more>summary{padding:4px 0;font-weight:600;min-height:44px;justify-content:center;margin:8px 0;display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;color:var(--link)}
+.modes+.more>summary::-webkit-details-marker{display:none}
