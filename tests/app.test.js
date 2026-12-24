@@ -555,7 +555,8 @@ test('cards can read the word aloud and can ask from Thai to English', () => {
   assert.deepStrictEqual(t.said, ['hello', 'hello']);
   assert.match(t.d.querySelector('.flash').textContent, /hello/);
   t.click('#tabs [data-v=home]');
-  t.click('[data-act=learn][data-t=food]');
+  t.click('[data-act=topic][data-t=food]');
+  t.click('[data-act=learn]');
   assert.ok(t.d.querySelector('.flash .en'), 'a word never seen before still shows its English');
 });
 
@@ -578,4 +579,33 @@ test('a wrong answer shows what was chosen or typed', () => {
     return;
   }
   assert.fail('no such question came up');
+});
+
+test('icon shortcuts open the right place once', () => {
+  const s = { words: { hello: { box: 1, due: 0, r: 1, x: 0 } } };
+  const a = load({ saved: s, query: '?go=review' });
+  assert.strictEqual(a.app.V.view, 'flash');
+  assert.strictEqual(a.w.location.search, '');
+  assert.strictEqual(load({ query: '?go=review' }).app.V.view, 'review');
+  assert.strictEqual(load({ query: '?go=daily' }).app.V.daily, true);
+  assert.strictEqual(load({ query: '?go=rlist' }).app.V.view, 'rlist');
+  assert.strictEqual(load({ query: '?go=constructor' }).app.V.view, 'home');
+});
+
+test('daily reminder: the calendar link and file use the chosen time', async () => {
+  const t = load();
+  t.click('#tabs [data-v=stats]');
+  const inp = t.d.getElementById('remTime');
+  inp.value = '23:50';
+  inp.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  const url = new URL(t.d.querySelector('.lnk').href);
+  assert.match(url.searchParams.get('dates'), /^\d{8}T235000\/\d{8}T000500$/);
+  assert.strictEqual(url.searchParams.get('recur'), 'RRULE:FREQ=DAILY');
+  assert.strictEqual(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).rem, '23:50');
+  let blob = null;
+  t.w.URL.createObjectURL = b => { blob = b; return '#'; }; t.w.URL.revokeObjectURL = () => {};
+  t.click('[data-act=remindFile]');
+  const text = await new Promise(r => { const f = new t.w.FileReader(); f.onload = () => r(f.result); f.readAsText(blob); });
+  assert.match(text, /DTSTART:\d{8}T235000\r\n/);
+  assert.match(text, /RRULE:FREQ=DAILY/);
 });

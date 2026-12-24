@@ -296,6 +296,33 @@ function progressExtras(){
  <ul class="tprog">${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).map(g=>`<li><span>${esc(g.th)}</span><span class="bar"><b style="width:${S.gram[g.id]/g.qs.length*100}%"></b></span><span class="note">${S.gram[g.id]}/${g.qs.length}</span></li>`).join('')||'<li class="note">ยังไม่ได้ทำบทไวยากรณ์</li>'}</ul></div>
  <div class="box"><b>เหรียญรางวัล</b> <span class="note">ได้แล้ว ${b.filter(x=>x[2]).length}/${b.length}</span><div class="badges">${b.map(([n,how,ok])=>`<div class="badge${ok?' got':''}"><b>${esc(n)}</b><span>${esc(how)}</span></div>`).join('')}</div></div>`;
 }
+// A daily reminder in the learner's own calendar. The app itself cannot ring while it is closed.
+const remTime=()=>/^([01]\d|2[0-3]):[0-5]\d$/.test(S.rem)?S.rem:'20:00';
+function remindTimes(){
+ const day=dayKey(today()).replace(/-/g,''),[h,m]=remTime().split(':').map(Number),end=h*60+m+15;
+ const f=n=>String(Math.floor(n/60)%24).padStart(2,'0')+String(n%60).padStart(2,'0')+'00';
+ const endDay=end>=1440?dayKey(today()+1).replace(/-/g,''):day;
+ return [day+'T'+f(h*60+m),endDay+'T'+f(end)];
+}
+const SITE='https://thiraoof.github.io/english-daily-app/';
+function remindLink(){
+ const[a,b]=remindTimes(),q=new URLSearchParams({action:'TEMPLATE',text:'ฝึกอังกฤษวันละนิด',details:SITE,dates:a+'/'+b,recur:'RRULE:FREQ=DAILY'});
+ try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(z)q.set('ctz',z)}catch(e){}
+ return 'https://calendar.google.com/calendar/render?'+q;
+}
+function remindFile(){
+ const[a,b]=remindTimes(),now=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//english-daily-app//TH','BEGIN:VEVENT','UID:english-daily-reminder@thiraoof.github.io','DTSTAMP:'+now,'DTSTART:'+a,'DTEND:'+b,'RRULE:FREQ=DAILY','SUMMARY:ฝึกอังกฤษวันละนิด','DESCRIPTION:'+SITE,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:ฝึกอังกฤษวันละนิด','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+}
+function remindBox(){
+ if(AND||window.claude)return '';
+ return `<div class="box"><b>เตือนให้ฝึกทุกวัน</b><p class="note" style="font-size:14px;margin:6px 0 10px">เลือกเวลา แล้วเพิ่มลงปฏิทินของคุณ ปฏิทินจะเตือนทุกวันตามเวลานั้น ลบได้ในปฏิทินเมื่อไม่ต้องการแล้ว</p>
+ <div class="row"><label for="remTime" class="sr">เวลาเตือน</label><input id="remTime" class="inp" type="time" value="${remTime()}" style="width:auto;margin:0;font-size:18px;padding:8px 12px"><a class="back lnk" href="${esc(remindLink())}" target="_blank" rel="noopener">เพิ่มใน Google ปฏิทิน</a><button class="back" data-act="remindFile">ไฟล์ปฏิทิน (iPhone และอื่นๆ)</button></div></div>`;
+}
+// Saves text as a file on the device.
+function saveFile(name,text,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
 // How to put the app on the home screen, for the website only and only while it is open in a browser.
 function installHelp(){
  if(AND||window.claude||navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))return '';
@@ -323,6 +350,7 @@ function stats(){
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
  ${installHelp()}
+ ${remindBox()}
  <div class="box"><b>การบันทึก</b><p class="note" style="font-size:14px;margin:6px 0 0">${docRef?'ความคืบหน้าบันทึกไว้กับบัญชี Claude ของคุณ เปิดจากคอมหรือมือถือก็ต่อจากเดิมได้':'ความคืบหน้าบันทึกไว้ในเครื่องนี้ ถ้าจะย้ายเครื่องหรือล้างเบราว์เซอร์ ให้สำรองไว้ก่อน'}</p>
  <div class="row" style="margin-top:12px">${window.claude?'':'<button class="back" data-act="backup">บันทึกไฟล์สำรอง</button>'}<button class="back" data-act="copyBackup">คัดลอกรหัสสำรอง</button><button class="back" data-act="restoreOpen">กู้คืนจากไฟล์หรือรหัส</button></div>
  ${V.restore?`<div class="box" style="margin-top:10px;box-shadow:none;background:var(--blue2)"><label for="restoreText"><b>วางรหัสสำรอง</b></label><textarea id="restoreText" class="inp" rows="3" style="font:14px monospace" placeholder="วางรหัสที่คัดลอกไว้"></textarea><div class="row" style="margin-top:8px"><button class="cta" data-act="restoreText">กู้คืน</button><label class="back" style="display:inline-flex;align-items:center;cursor:pointer">เลือกไฟล์สำรอง<input type="file" id="restoreFile" accept=".json,application/json" hidden></label><button class="back" data-act="restoreClose">ยกเลิก</button></div></div>`:''}
@@ -502,7 +530,7 @@ function glist(){
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">ไวยากรณ์</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านหลักสั้นๆ แล้วลองตอบ 4 ข้อ ตอบถูกข้อละ 10 XP</p>
  ${done>=2?`<div class="row" style="margin:0 0 16px"><button class="cta" data-act="gramMix">ทบทวนไวยากรณ์รวม 8 ข้อ</button><span class="note" style="align-self:center">สุ่มจากบทที่ทำไปแล้ว</span></div>`:''}
- <ul class="wlist">${GRAMMAR.map(g=>{const b=S.gram[g.id];return `<li><span class="lvb">${esc(g.lv)}</span><span class="w"><b lang="en">${esc(g.en)}</b><span>${esc(g.th)}</span></span>${b===undefined?'':`<span class="lv ${b===4?'l2':'l1'}">ได้ ${b}/4</span>`}<button class="back" data-act="gramOpen" data-g="${g.id}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
+ <ul class="wlist">${GRAMMAR.map(g=>{const b=S.gram[g.id];return `<li><span class="lvb">${esc(g.lv)}</span><span class="w"><b lang="en">${esc(g.en)}</b><span>${esc(g.th)}</span></span>${b===undefined?'':`<span class="lv ${b===4?'l2':'l1'}">ได้ ${b}/4</span>`}<button class="back" data-act="gramOpen" data-g="${g.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(g.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
  </div>`;
 }
 function gram(){
@@ -529,7 +557,7 @@ function dlist(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">บทสนทนา</h1><p class="note" style="font-size:15px;margin:4px 0 16px">ฟังบทสนทนาทั้งบท แล้วฝึกเลือกสิ่งที่ควรพูดตอบ ตอบถูกข้อละ 10 XP</p>
- <ul class="wlist">${DIALOGUES.map(d=>{const b=S.dlg[d.id],n=bPos(d).length;return `<li><span class="lvb">${esc(d.lv)}</span><span class="w"><b lang="en">${esc(d.en)}</b><span>${esc(d.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="dlgOpen" data-d="${d.id}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
+ <ul class="wlist">${DIALOGUES.map(d=>{const b=S.dlg[d.id],n=bPos(d).length;return `<li><span class="lvb">${esc(d.lv)}</span><span class="w"><b lang="en">${esc(d.en)}</b><span>${esc(d.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="dlgOpen" data-d="${d.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(d.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`}).join('')}</ul>
  </div>`;
 }
 function bubble(l,hideTh){return `<div class="bub ${l[0]==='A'?'ba':'bb'}" role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
@@ -575,7 +603,7 @@ function rlist(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">อ่านเรื่องสั้น</h1><p class="note" style="font-size:15px;margin:4px 0 16px">อ่านเรื่อง แตะคำที่ขีดเส้นใต้เพื่อดูความหมาย แล้วตอบคำถาม 3 ข้อ ตอบถูกข้อละ 10 XP</p>
- <ul class="wlist">${READINGS.map(r=>{const b=S.read[r.id],n=r.qs.length;return `<li><span class="lvb">${esc(r.lv)}</span><span class="w"><b lang="en">${esc(r.en)}</b><span>${esc(r.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="readOpen" data-r="${r.id}">${b===undefined?'อ่าน':'อ่านอีกครั้ง'}</button></li>`}).join('')}</ul>
+ <ul class="wlist">${READINGS.map(r=>{const b=S.read[r.id],n=r.qs.length;return `<li><span class="lvb">${esc(r.lv)}</span><span class="w"><b lang="en">${esc(r.en)}</b><span>${esc(r.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="readOpen" data-r="${r.id}" aria-label="${b===undefined?'อ่าน':'อ่านอีกครั้ง'} ${esc(r.th)}">${b===undefined?'อ่าน':'อ่านอีกครั้ง'}</button></li>`}).join('')}</ul>
  </div>`;
 }
 // The story text. Phrases from the word list become buttons that show their meaning.
@@ -696,14 +724,15 @@ const A={
  readAns(el){const q=curR().qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  readNext(){const r=curR();V.i++;V.pick=null;if(V.i>=r.qs.length){V.finished=true;S.read[r.id]=Math.max(S.read[r.id]||0,V.score);persist()}else V.order=shuffle(r.qs[V.i][1]);render()},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
- backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='english-daily-backup-'+dayKey(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
+ remindFile(){saveFile('english-daily-reminder.ics',remindFile(),'text/calendar')},
+ backup(){saveFile('english-daily-backup-'+dayKey(today())+'.json',JSON.stringify(S),'application/json');V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
  async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
  restoreOpen(){V.restore=true;V.msg='';rerender()},
  restoreClose(){V.restore=false;rerender()},
  restoreText(){const t=document.getElementById('restoreText').value.trim();let o=null;try{o=JSON.parse(t)}catch(e){try{o=JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e2){}}restoreFrom(o)},
  askReset(){V.confirmReset=true;rerender()},
  noReset(){V.confirmReset=false;rerender()},
- doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev'])if(k in old)S[k]=old[k];persist();V={view:'stats'};render()}
+ doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev','rem'])if(k in old)S[k]=old[k];persist();V={view:'stats'};render()}
 };
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
@@ -723,6 +752,7 @@ document.addEventListener('input',e=>{
  markLang();
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='remTime'&&e.target.value){S.rem=e.target.value;persist();app.querySelector('.lnk').href=remindLink();return}
  if(e.target.id!=='restoreFile'||!e.target.files[0])return;
  const r=new FileReader();r.onload=()=>{let o=null;try{o=JSON.parse(r.result)}catch(x){}restoreFrom(o)};r.readAsText(e.target.files[0]);
 });
@@ -783,6 +813,14 @@ const hot=window.claude&&window.claude.hot;
 function start(d){
  if(d&&d.view&&['home','topic','review','stats'].includes(d.view))V={view:d.view,topic:d.topic};
  if(V.view==='topic'&&!TOPICS.some(t=>t.id===V.topic))V={view:'home'};
+ // Shortcuts on the app's icon open straight into an activity: ?go=review, ?go=daily or a page name.
+ const go=useHistory?new URLSearchParams(location.search).get('go'):null;
+ if(go){
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  if(go==='daily'){A.daily();return}
+  if(go==='review'&&due().length){A.startReview();return}
+  if(['review','words','stats','glist','dlist','rlist'].includes(go))V={view:go};
+ }
  render();
 }
 if(hot&&hot.snapshot)hot.snapshot(()=>({view:busy()?'home':V.view==='flash'||V.view==='quiz'||V.view==='sent'?'home':V.view,topic:V.topic||null}));
