@@ -142,9 +142,11 @@ function home(){
   <div class="ex">${esc(wod.ex)} ${spk(wod.ex,'spk sm')}<em>${esc(wod.exth)}</em></div>
  </div>
  </div></div>
- <section><div class="wrap"><h2>หมวดคำศัพท์</h2><div class="topics">
- ${TOPICS.map(t=>{const all=W.filter(w=>w.t===t.id),n=all.filter(w=>seen(w.id)).length;return `<button class="topic" data-act="topic" data-t="${t.id}"><span class="en">${esc(t.en)}</span><span class="th">${esc(t.th)}</span><span class="meta">เรียนแล้ว ${n}/${all.length} คำ</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span></button>`}).join('')}
- </div></div></section>
+ <section><div class="wrap"><h2>หมวดคำศัพท์</h2>
+ ${LEVELS.map(lv=>{const list=TOPICS.filter(t=>t.lv===lv.id);if(!list.length)return '';return `<h3 class="lvh"><span class="lvb">${lv.id}</span>${esc(lv.th)}<small>${esc(lv.note)}</small></h3><div class="topics">
+ ${list.map(t=>{const all=W.filter(w=>w.t===t.id),n=all.filter(w=>seen(w.id)).length;return `<button class="topic" data-act="topic" data-t="${t.id}"><span class="en">${esc(t.en)}</span><span class="th">${esc(t.th)}</span><span class="meta">เรียนแล้ว ${n}/${all.length} คำ</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span></button>`}).join('')}
+ </div>`}).join('')}
+ </div></section>
  <section style="padding-bottom:50px"><div class="wrap"><h2>แบบฝึก</h2><div class="modes">
   <button class="mode" data-act="quizAll"><span class="ic">10</span><span><b>แบบทดสอบรวม</b><span>10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว</span></span></button>
   ${canSpeak()?`<button class="mode" data-act="quizType" data-q="listen"><span class="ic">ฟัง</span><span><b>ฟังแล้วเลือก</b><span>ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน</span></span></button>`:''}
@@ -157,7 +159,7 @@ function topic(){
  const t=TOPICS.find(x=>x.id===V.topic),list=W.filter(w=>w.t===t.id);
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
- <h1 style="font-size:34px">${esc(t.th)}</h1><p class="note" style="font-size:15px;margin:4px 0 16px">${esc(t.en)} · ${list.length} คำ</p>
+ <h1 style="font-size:34px">${esc(t.th)}</h1><p class="note" style="font-size:15px;margin:4px 0 16px">${esc(t.en)} · ระดับ${esc((LEVELS.find(l=>l.id===t.lv)||{th:''}).th)} (${esc(t.lv)}) · ${list.length} คำ</p>
  <div class="row"><button class="cta" data-act="learn" data-t="${t.id}">เรียนด้วยบัตรคำ</button><button class="cta soft" data-act="quizTopic" data-t="${t.id}">แบบทดสอบหมวดนี้</button><button class="cta soft" data-act="sentence" data-t="${t.id}">เรียงประโยค</button></div>
  <ul class="wlist">${list.map(w=>{const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${esc(w.pos)}</small><span>${esc(w.th)}</span></span><span class="lv ${c}">${l}</span></li>`}).join('')}</ul>
  </div>`;

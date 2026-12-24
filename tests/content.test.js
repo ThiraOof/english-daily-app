@@ -31,3 +31,21 @@ test('every file the offline cache needs exists', () => {
   for (const f of files) if (f !== './') assert.ok(fs.existsSync(path.join(WEB, f)), 'missing ' + f);
   for (const f of fs.readdirSync(path.join(WEB, 'fonts'))) assert.ok(files.includes('./fonts/' + f), 'font not cached: ' + f);
 });
+
+test('every topic has a known level and levels are in order', () => {
+  const { w } = load();
+  const levels = w.eval('LEVELS').map(l => l.id);
+  let last = 0;
+  for (const t of app.TOPICS) {
+    const i = levels.indexOf(t.lv);
+    assert.ok(i >= 0, t.id + ': unknown level ' + t.lv);
+    assert.ok(i >= last, t.id + ': topics should be listed from easy to hard');
+    last = i;
+  }
+});
+
+test('home page shows every topic under its level', () => {
+  const { d } = load();
+  assert.strictEqual(d.querySelectorAll('[data-act=topic]').length, app.TOPICS.length);
+  assert.strictEqual(d.querySelectorAll('.lvh').length, 3);
+});
