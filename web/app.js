@@ -79,6 +79,7 @@ function clean(o){
  if('slip' in f){const m={};if(f.slip&&typeof f.slip==='object')for(const k of Object.keys(f.slip).slice(-200))if(/^(mist|verb|vsent|combo|mixup|fam|gq)\|./.test(k))m[k]=1;f.slip=m}
  if('bak' in f)f.bak=f.bak|0;
  if('set' in f&&!SETS.includes(f.set))delete f.set;
+ if('quiet' in f)f.quiet=!!f.quiet;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
  return f;
 }
@@ -135,12 +136,14 @@ async function initDb(){
 
 /* ---------- speech ---------- */
 let tts=null;const AND=window.AndroidTTS;const hasSS=!AND&&'speechSynthesis' in window;
-if(AND)document.documentElement.classList.add('can-speak');
-if(hasSS)document.documentElement.classList.add('can-speak');
+// Quiet mode: the app behaves as on a phone without a voice, so nothing plays by surprise and no question needs listening.
+const hasVoice=()=>!!AND||!!tts||hasSS;
+function applyVoice(){document.documentElement.classList.toggle('can-speak',canSpeak())}
 async function initTts(){
- try{const use=window.claude&&window.claude.use;if(!use)return;tts=await use('tts');if(tts)document.documentElement.classList.add('can-speak')}catch(e){}
+ try{const use=window.claude&&window.claude.use;if(!use)return;tts=await use('tts');applyVoice()}catch(e){}
 }
-const canSpeak=()=>!!AND||!!tts||hasSS;
+const canSpeak=()=>hasVoice()&&!S.quiet;
+applyVoice();
 // The phone's English voices, American first. The learner can pick one in settings.
 function voices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>/US/i.test(b.lang)-/US/i.test(a.lang))}catch(e){return []}}
 // A Thai voice, when the phone has one, reads the meanings while the learner's hands are busy.
@@ -161,6 +164,7 @@ function voiceBox(){
  return `<label for="voiceSel" class="note" style="font-size:14px;display:block;margin-top:12px">เสียงที่ใช้</label><select id="voiceSel" class="inp" style="font-size:16px;margin-top:4px">${vs.map(v=>{const c=(v.lang.split(/[-_]/)[1]||'').toUpperCase();return `<option value="${esc(v.voiceURI)}"${v.voiceURI===cur?' selected':''}>${esc(v.name)}${acc[c]?' · สำเนียง'+acc[c]:''}</option>`}).join('')}</select>`;
 }
 async function say(text,rate=S.rate){
+ if(S.quiet)return;
  if(reading){reading=false;readMark(false);keepAwake(false);followLine(-1)}
  if(AND){try{AND.speak(String(text),rate)}catch(e){try{AND.speak(String(text))}catch(e2){}}return}
  if(tts){try{await tts.speak(text,{language:'en',rate});return}catch(e){if(e&&e.code==='not_granted')tts=null;if(e&&e.code==='rate_limited')return}}
@@ -181,6 +185,7 @@ function readMark(on){
  if(held){const b=app.querySelector(on?'.stop':'.play');if(b)b.focus({preventScroll:true})}
 }
 function sayAll(lines){
+ if(S.quiet)return;
  reading=true;readMark(true);if(hasSS&&!tts)keepAwake(true);
  if(AND){try{AND.speak(lines.map(l=>l[1]).join(' '),S.rate)}catch(e){}return}
  if(tts){try{tts.speak(lines.map(l=>({text:l[1],voice:l[0]==='A'?'airy':'rounded',language:'en'})))}catch(e){}return}
@@ -278,7 +283,7 @@ function draw(){
   return `<div class="panel"><div class="q done"><h2>หน้านี้เปิดไม่ได้</h2><p>ความคืบหน้าของคุณยังอยู่ครบในเครื่องนี้ ลองกลับหน้าแรก หรือเปิดแอปใหม่อีกครั้ง</p><div class="row" style="justify-content:center;margin-top:18px">${at==='home'?'':'<button class="cta" data-act="tab" data-v="home">กลับหน้าแรก</button>'}<button class="cta soft" data-act="reopen">เปิดแอปใหม่</button><button class="cta soft" data-act="backup">บันทึกไฟล์สำรอง</button></div></div></div>`}
 }
 function render(){
- applySize();applyTheme();
+ applySize();applyTheme();applyVoice();
  setTabs();
  app.innerHTML=draw();markLang();
  syncHistory();shownDay=today();
@@ -317,7 +322,7 @@ function home(){
  else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือทำตามแผนวันนี้';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`;}
  return `<div class="hero"><div class="wrap">
  <div>
-  <h1>${esc(title)}</h1><p>${esc(sub)}</p>
+  <h1>${esc(title)}</h1><p>${esc(sub)}</p>${S.quiet&&hasVoice()?'<p class="quietbar">ปิดเสียงอยู่ <button data-act="quiet" data-s="">เปิดเสียง</button></p>':''}
   <div class="row">${cta}</div>
   ${!ln&&!S.xp?'':`<div style="margin-top:22px"><div class="goal-l">เป้าหมายวันนี้ ${xpToday} / ${S.goal} XP</div>
   <div class="goal"><b style="width:${Math.min(100,xpToday/S.goal*100)}%"></b></div></div>
@@ -654,7 +659,8 @@ function settings(){
  <p class="note">คำใหม่และไวยากรณ์ในบทเรียนวันนี้จะเริ่มจากระดับนี้</p><button class="back" data-act="placeStart">วัดระดับ</button></div>
  <div class="box"><b>ขนาดตัวอักษร</b><div class="seg">${[[0,'ปกติ'],[1,'ใหญ่'],[2,'ใหญ่มาก']].map(([v,l])=>`<button data-act="textSize" data-s="${v}" aria-pressed="${(S.big||0)===v}">${l}</button>`).join('')}</div></div>
  ${window.claude?'':`<div class="box"><b>สีหน้าจอ</b><div class="seg">${[['','ตามเครื่อง'],['light','สว่าง'],['dark','มืด']].map(([v,l])=>`<button data-act="theme" data-s="${v}" aria-pressed="${(S.theme||'')===v}">${l}</button>`).join('')}</div></div>`}
- <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div>${voiceBox()}</div>
+ ${hasVoice()?`<div class="box"><b>เสียงในแอป</b><div class="seg">${[['','เปิดเสียง'],['1','โหมดเงียบ']].map(([v,l])=>`<button data-act="quiet" data-s="${v}" aria-pressed="${!!S.quiet===!!v}">${l}</button>`).join('')}</div><p class="note">โหมดเงียบเหมาะกับตอนอยู่บนรถหรือในที่ประชุม จะไม่มีเสียงและไม่มีข้อที่ต้องฟัง</p></div>`:''}
+ <div class="box spkonly"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div>${voiceBox()}</div>
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
  <div class="box"><b>จำนวนคำต่อบทเรียน</b><div class="seg">${SETS.map(n=>`<button data-act="setCards" data-n="${n}" aria-pressed="${setSize()===n}">${n} คำ</button>`).join('')}</div>
@@ -1422,6 +1428,7 @@ const A={
   const id=el.dataset.id;V.msg='';
   if(V.del!==id){V.del=id;V.text=document.getElementById('mineText').value;rerender();return}
   S.mine=S.mine.filter(m=>mineId(m.en)!==id);delete S.words[id];V.del=null;syncMine();persist();rerender()},
+ quiet(el){const on=!!el.dataset.s;if(on)stopSay();S.quiet=on;applyVoice();persist();rerender();toast(on?'โหมดเงียบแล้ว':'เปิดเสียงแล้ว')},
  theme(el){S.theme=el.dataset.s;applyTheme();persist();rerender()},
  setLevel(el){S.lv=el.dataset.lv;persist();rerender()},
  textSize(el){S.big=+el.dataset.s;applySize();persist();rerender()},

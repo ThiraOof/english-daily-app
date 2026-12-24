@@ -1867,3 +1867,25 @@ test('words that sound the same are never both offered when listening', () => {
   assert.ok(t.app.twins('eye').includes('I'));
   assert.deepStrictEqual([...t.app.twins('hello')], []);
 });
+
+test('quiet mode: nothing is read aloud and no question needs listening, until sound is turned on again', () => {
+  const t = load({ saved: { xp: 10, words: { hello: { box: 1, due: 99999, r: 1, x: 0 } } } });
+  t.click('#tabs [data-v=stats]');
+  t.click('[data-act=tab][data-v=settings]');
+  t.click('[data-act=quiet][data-s="1"]');
+  assert.strictEqual(t.app.S.quiet, true);
+  assert.ok(!t.d.documentElement.classList.contains('can-speak'));
+  t.click('#tabs [data-v=home]');
+  assert.ok(!t.d.querySelector('[data-act=quizType][data-q=listen]'));
+  const before = t.said.length;
+  for (let k = 0; k < 10; k++) { t.app.A.quizAll(); assert.ok(t.app.V.qs.every(q => q.ty !== 'listen')); }
+  t.app.A.quizType({ dataset: { q: 'en2th' } });
+  t.click('.opt');
+  assert.strictEqual(t.said.length, before);
+  const u = load({ saved: JSON.parse(JSON.stringify(t.app.S)) });
+  assert.ok(!u.d.documentElement.classList.contains('can-speak'));
+  u.click('.quietbar button');
+  assert.ok(u.d.documentElement.classList.contains('can-speak'));
+  assert.ok(u.d.querySelector('[data-act=quizType][data-q=listen]'));
+  assert.deepStrictEqual(t.errors.concat(u.errors), []);
+});
