@@ -21,6 +21,13 @@ const DIALOGUES=[
   ['B','Thank you. Is this dish spicy?','ขอบคุณครับ จานนี้เผ็ดไหมครับ'],
   ['A','Yes, a little. We can make it mild.','เผ็ดนิดหน่อยค่ะ ทำแบบไม่เผ็ดให้ได้ค่ะ'],
   ['B','Great. We will have two of those, please.','ดีครับ ขอจานนี้สองที่ครับ']]},
+ {id:'taxi',lv:'A1',en:'Taking a taxi',th:'นั่งแท็กซี่',lines:[
+  ['A','Hello. Where would you like to go?','สวัสดีครับ จะไปไหนครับ'],
+  ['B','To the airport, please.','ไปสนามบินค่ะ'],
+  ['A','Sure. Do you want to use the expressway?','ได้ครับ จะขึ้นทางด่วนไหมครับ'],
+  ['B','Yes, please. I am in a hurry.','ขึ้นค่ะ ฉันรีบอยู่'],
+  ['A','We are here. That is three hundred baht.','ถึงแล้วครับ สามร้อยบาทครับ'],
+  ['B','Here you are. Keep the change.','นี่ค่ะ ไม่ต้องทอนค่ะ']]},
  {id:'hotel',lv:'A2',en:'Checking in at a hotel',th:'เช็กอินโรงแรม',lines:[
   ['A','Good evening. How can I help you?','สวัสดีตอนเย็นค่ะ มีอะไรให้ช่วยไหมคะ'],
   ['B','Hi, I have a reservation. My name is Ken.','สวัสดีครับ ผมจองห้องไว้ ชื่อเคนครับ'],
@@ -43,6 +50,13 @@ const DIALOGUES=[
   ['B','Yes, here it is.','มีครับ นี่ครับ'],
   ['A','Would you like a bigger size or a refund?','ต้องการเปลี่ยนไซซ์ใหญ่ขึ้นหรือขอคืนเงินคะ'],
   ['B','A bigger size, please.','ขอเปลี่ยนเป็นไซซ์ใหญ่ขึ้นครับ']]},
+ {id:'pharmacy',lv:'A2',en:'At the pharmacy',th:'ที่ร้านขายยา',lines:[
+  ['A','Hello. How can I help you?','สวัสดีค่ะ มีอะไรให้ช่วยคะ'],
+  ['B','I have a sore throat. Do you have anything for it?','ฉันเจ็บคอค่ะ มียาแก้ไหมคะ'],
+  ['A','Are you allergic to any medicine?','แพ้ยาอะไรไหมคะ'],
+  ['B','No, I am not.','ไม่แพ้ค่ะ'],
+  ['A','Take one tablet three times a day after meals.','กินครั้งละหนึ่งเม็ด วันละสามครั้งหลังอาหารนะคะ'],
+  ['B','Thank you. How much is it?','ขอบคุณค่ะ ราคาเท่าไหร่คะ']]},
  {id:'interview',lv:'B1',en:'Job interview',th:'สัมภาษณ์งาน',lines:[
   ['A','Can you tell me a little about yourself?','ช่วยเล่าเกี่ยวกับตัวคุณสั้นๆ ได้ไหมคะ'],
   ['B','Sure. I have worked in sales for three years.','ได้ครับ ผมทำงานด้านการขายมาสามปีแล้วครับ'],
