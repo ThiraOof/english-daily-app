@@ -1820,3 +1820,24 @@ test('searching also finds the lesson that explains it', () => {
   assert.strictEqual(t.app.V.view, 'gram');
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('a star keeps a sentence, survives a reload, and the kept ones can be practised', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=phrases]');
+  const b = () => t.d.querySelector('[data-act=fav]'), en = b().dataset.t;
+  assert.strictEqual(b().getAttribute('aria-pressed'), 'false');
+  t.click(b());
+  assert.strictEqual(b().getAttribute('aria-pressed'), 'true');
+  assert.deepStrictEqual([...t.app.S.fav], [en]);
+  const u = load({ saved: { fav: [en, 'not a sentence of the app', 5, en] } });
+  assert.deepStrictEqual([...u.app.S.fav], [en]);
+  u.click('[data-act=tab][data-v=favs]');
+  assert.ok(u.text().includes(en));
+  u.click('[data-act=favSent]');
+  assert.strictEqual(u.app.V.rounds[0].ex, en);
+  u.click('#tabs [data-v=home]');
+  u.click('[data-act=tab][data-v=favs]');
+  u.click('[data-act=fav]');
+  assert.deepStrictEqual([...u.app.S.fav], []);
+  assert.deepStrictEqual(t.errors.concat(u.errors), []);
+});

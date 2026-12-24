@@ -329,3 +329,8 @@ mark.miss{background:none;color:var(--bad);font-weight:600;text-decoration:under
 .abc b{display:block;font-size:26px}.abc small{font-size:14px;color:var(--mute)}
 /* In a list where most words are new, only the ones already met carry a label; the text gets the room. */
 .wlist .lv.l0{display:none}
+
+/* a star keeps a sentence */
+.star{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--mute);vertical-align:middle}
+.star svg{width:22px;height:22px;fill:none}
+.star[aria-pressed=true]{color:var(--acc)}.star[aria-pressed=true] svg{fill:currentColor}

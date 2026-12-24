@@ -61,6 +61,7 @@ function clean(o){
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
  for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['fam',FAMILIES],['stress',STRESS],['ends',ENDS],['opp',OPPS],['phr',PHRASES.flatMap(g=>g.lines)]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
+ if('fav' in f)f.fav=Array.isArray(f.fav)?[...new Set(f.fav)].filter(en=>typeof en==='string'&&sentences().has(en)).slice(0,FAV_MAX):[];
  if('pat' in f){const m={};if(f.pat&&typeof f.pat==='object')for(const p of PATTERNS)if(+f.pat[p.id]>=0)m[p.id]=Math.min(p.lines.length,+f.pat[p.id]);f.pat=m}
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('diary' in f)f.diary=cleanDiary(f.diary);
@@ -184,6 +185,11 @@ function stopSay(){
 const spk=(text,cls='spk')=>`<button class="${cls}" data-act="say" data-t="${esc(text)}" aria-label="ฟังเสียง ${esc(text)}">${SPK}</button>`;
 
 // The same button for listening questions: its name must not give the answer away.
+// A star keeps a sentence for later practice. Only sentences of the app can be kept, so the Thai is looked up, not stored.
+const FAV_MAX=300;let sentMap=null;
+function sentences(){if(!sentMap)sentMap=new Map([...READINGS.flatMap(r=>r.lines),...RAW.filter(r=>r[4]).map(r=>[r[4],r[5]]),...DIALOGUES.flatMap(d=>d.lines.map(l=>[l[1],l[2]])),...PATTERNS.flatMap(p=>p.lines),...PHRASES.flatMap(g=>g.lines)]);return sentMap}
+const isFav=en=>!!S.fav&&S.fav.includes(en);
+const star=en=>`<button class="star" data-act="fav" data-t="${esc(en)}" aria-pressed="${isFav(en)}" aria-label="เก็บประโยค ${esc(en)}"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></svg></button>`;
 const spkQ=text=>`<button class="spk" data-act="say" data-t="${esc(text)}" aria-label="ฟังเสียงอีกครั้ง">${SPK}</button>`;
 
 /* ---------- progress logic ---------- */
@@ -238,7 +244,7 @@ let shownDay=today();
 const busy=()=>['flash','quiz','sent','speak','gram','dlg','read','place','nums','drill','hear','shadow','exam'].includes(V.view)&&!V.finished||V.view==='diary'&&!V.done&&!!V.text;
 
 function setTabs(){
- const map={home:'home',abc:'home',pats:'home',pat:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',sheets:'home',exam:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
+ const map={home:'home',favs:'home',abc:'home',pats:'home',pat:'home',topic:'home',glist:'home',gram:'home',dlist:'home',dlg:'home',rlist:'home',read:'home',vlist:'home',plist:'home',hear:'home',diary:'home',phrases:'home',sheets:'home',exam:'home',review:'review',words:'words',mine:'words',stats:'stats',settings:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  const rv=document.querySelector('#tabs [data-v=review]'),n=due().length;if(rv){rv.innerHTML='ทบทวน'+(n?` <span class="tbadge" aria-label="ถึงเวลาทบทวน ${n} คำ">${n>99?'99+':n}</span>`:'')}
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
@@ -248,7 +254,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets,abc,pats,pat}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing,exam,shadow,diary,phrases,sheets,abc,pats,pat,favs}[V.view]||home)();
 // A fault in one page must not leave an empty screen or cost anyone their progress.
 function draw(){
  try{return screen()}catch(e){
@@ -375,6 +381,7 @@ function homeModes(){
   ['ฟังและพูด',snd,'ฟัง','ฟังแล้วเลือก','ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน',quiz('listen')],
   ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
   ['ฟังและพูด',true,'พร้อม','ประโยคพร้อมใช้',`${PHRASES.reduce((n,g)=>n+g.lines.length,0)} ประโยคใน ${PHRASES.length} สถานการณ์ ทั้งเที่ยว ใช้ชีวิต และงานบริการ`,go('phrases')],
+  ['ฟังและพูด',!!(S.fav&&S.fav.length),'ดาว','ประโยคที่เก็บไว้',`${(S.fav||[]).length} ประโยค ฝึกเรียงและพูดตามได้`,go('favs')],
   ['ฟังและพูด',!!SR,'พูด','ฝึกพูด','พูดใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม','data-act="speakStart"'],
   ['ฟังและพูด',snd,'ใจ','ฟังจับใจความ',`ฟังบทสนทนาโดยไม่เห็นข้อความ แล้วตอบคำถาม ทำแล้ว ${Object.keys(S.hear||{}).length}/${DIALOGUES.length}`,'data-act="hearNext"'],
   ['ฟังและพูด',snd,'123','ฟังตัวเลข','ราคา เวลา วันที่ ปี เบอร์โทร และคู่ที่สับสน เช่น 13 กับ 30','data-act="numsStart"'],
@@ -452,7 +459,7 @@ function mine(){
 }
 // The example sentence with its sound and Thai. Words the learner added may have none.
 const oppLine=w=>{const l=w.t==='mine'?[]:OPPS.filter(x=>x[1]===w.id).map(x=>byId[x[2]]);return l.length?`<p class="note" style="font-size:15px">ตรงข้าม: ${l.map(o=>`<span lang="en">${esc(o.en)}</span> (${esc(mainTh(o))})`).join(', ')}</p>`:''};
-const exLine=w=>w.ex?`<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${esc(w.exth)}</em></p>`:'';
+const exLine=(w,keep)=>w.ex?`<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}${keep&&w.t!=='mine'?star(w.ex):''}<em>${esc(w.exth)}</em></p>`:'';
 // Other sentences in the app that use a word: from stories, conversations and other words' examples, shortest first.
 let corpus=null,byWord=null; // every sentence once, and which sentences hold each word
 function moreEx(w){
@@ -809,7 +816,7 @@ function flash(){
  <div class="flash" data-act="flip">
   ${th1&&!V.shown?`<div class="thq">${esc(w.th)}</div><div class="pos">${esc(w.pos)}</div>`:`${spk(w.en)}
   <div class="en">${esc(w.en)}</div><div class="pos">${ipa(w)} ${esc(w.pos)}</div>`}
-  ${V.shown?`<div class="reveal" tabindex="-1">${picOf(w)?`<div class="pic" aria-hidden="true">${picOf(w)}</div>`:''}<div class="th">${esc(w.th)}</div>${exLine(w)}${oppLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
+  ${V.shown?`<div class="reveal" tabindex="-1">${picOf(w)?`<div class="pic" aria-hidden="true">${picOf(w)}</div>`:''}<div class="th">${esc(w.th)}</div>${exLine(w,true)}${oppLine(w)}</div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
  </div>
  ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">${th1?'ดูคำตอบ':'ดูคำแปล'}</button></div>`}
  ${V.shown&&moreEx(w).length?`<p style="margin:10px 0 0"><button class="lnk" data-act="exMore" data-id="${esc(w.id)}">ดูประโยคอื่นที่มีคำนี้</button></p>`:''}
@@ -1009,7 +1016,7 @@ function phrases(){
  <h1 style="font-size:34px">ประโยคพร้อมใช้</h1><p class="note" style="font-size:15px;margin:4px 0 14px">เปิดดูได้ทันทีเวลาต้องใช้จริง หรือฝึกไว้ก่อนออกเดินทาง ใช้ได้แม้ไม่มีเน็ต</p>
  <div class="seg" role="group" aria-label="เลือกกลุ่ม" style="margin:0 0 14px">${[['ใช้ทั่วไป',false],['สำหรับงานบริการ',true]].map(([l,j])=>`<button data-act="phrTab" data-job="${j?1:''}" aria-pressed="${job===j}">${l}</button>`).join('')}</div>
  ${PHRASES.filter(g=>!!g.job===job).map(g=>{const n=g.lines.filter(x=>passed('phr',x[0])).length;return `<details class="again pgrp" data-p="${g.id}"${V.open===g.id?' open':''}><summary><b>${esc(g.th)}</b> <span class="note" lang="en">${esc(g.en)}</span>${n?` <span class="note">จำได้ ${n}/${g.lines.length}</span>`:''}</summary>
- <ul class="wlist">${g.lines.map(([en,th])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span></li>`).join('')}</ul>
+ <ul class="wlist">${g.lines.map(sentRow).join('')}</ul>
  <div class="row" style="margin-top:12px"><button class="cta" data-act="phrStart" data-p="${g.id}">ฝึกจำ 8 ข้อ</button><button class="cta soft spkonly" data-act="phrShadow" data-p="${g.id}">พูดตามทีละประโยค</button></div></details>`}).join('')}
  </div>`;
 }
@@ -1021,6 +1028,18 @@ function sheets(){
  <h1 style="font-size:34px">สรุปไวยากรณ์</h1><p class="note" style="font-size:15px;margin:4px 0 14px">เปิดดูเร็วๆ ตอนนึกไม่ออก แตะชื่อตารางเพื่อเปิด</p>
  ${SHEETS.map((s,i)=>`<details class="again pgrp"${i?'':' open'}><summary><b>${esc(s.th)}</b></summary><p class="note" style="font-size:15px;margin:8px 0 0">${esc(s.note)}</p>
  <ul class="sheet">${s.rows.map(([f,when,ex,th,g])=>`<li><b>${esc(f)}</b><span>${esc(when)}</span><span class="gex"><span lang="en">${esc(ex)}</span> ${spk(ex)}</span><small>${esc(th)}</small><button class="keepw" data-act="gramOpen" data-g="${g}" aria-label="เปิดบทเรียน ${esc(GRAMMAR.find(x=>x.id===g).th)}">ดูบทเรียน</button></li>`).join('')}</ul></details>`).join('')}
+ </div>`;
+}
+/* kept sentences */
+const sentRow=([en,th])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span>${star(en)}</li>`;
+const favLines=()=>(S.fav||[]).map(en=>[en,sentences().get(en)]).filter(l=>l[1]);
+function favs(){
+ const l=favLines();
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">ประโยคที่เก็บไว้</h1><p class="note" style="font-size:15px;margin:4px 0 14px">แตะรูปดาวในประโยคพร้อมใช้ โครงประโยค บทสนทนา หรือบัตรคำ เพื่อเก็บประโยคไว้ที่นี่</p>
+ ${l.length?`<div class="row" style="margin-bottom:14px"><button class="cta" data-act="favSent">ฝึกเรียงประโยค</button><button class="cta soft spkonly" data-act="favShadow">พูดตามทีละประโยค</button></div>
+ <ul class="wlist">${l.map(sentRow).join('')}</ul>`:'<p>ยังไม่มีประโยคที่เก็บไว้</p><p style="margin-top:14px"><button class="cta" data-act="tab" data-v="phrases">เปิดประโยคพร้อมใช้</button></p>'}
  </div>`;
 }
 /* sentence patterns */
@@ -1037,7 +1056,7 @@ function pat(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="pats">กลับ</button><span class="lvb">${esc(p.lv)}</span></div>
  <h1 style="font-size:30px" lang="en">${esc(p.en)}</h1><p style="margin:6px 0 0">${esc(p.th)}</p><p class="note" style="font-size:15px;margin:6px 0 14px">${esc(p.note)}</p>
- <ul class="wlist">${p.lines.map(([en,th])=>`<li>${spk(en)}<span class="w"><b lang="en">${esc(en)}</b><span>${esc(th)}</span></span></li>`).join('')}</ul>
+ <ul class="wlist">${p.lines.map(sentRow).join('')}</ul>
  <div class="row" style="margin-top:16px"><button class="cta" data-act="patSent" data-p="${p.id}">ฝึกเรียงประโยค ${p.lines.length} ข้อ</button><button class="cta soft spkonly" data-act="patShadow" data-p="${p.id}">พูดตามทีละประโยค</button></div>
  </div>`;
 }
@@ -1095,7 +1114,7 @@ function dlist(){
  ${byLevel(DIALOGUES,d=>{const b=S.dlg[d.id],n=bPos(d).length;return `<li><span class="lvb">${esc(d.lv)}</span><span class="w"><b lang="en">${esc(d.en)}</b><span>${esc(d.th)}</span></span>${b===undefined?'':`<span class="lv ${b===n?'l2':'l1'}">ได้ ${b}/${n}</span>`}<button class="back" data-act="dlgOpen" data-d="${d.id}" aria-label="${b===undefined?'เริ่ม':'ทำอีกครั้ง'} ${esc(d.th)}">${b===undefined?'เริ่ม':'ทำอีกครั้ง'}</button></li>`},x=>S.dlg[x.id]!==undefined)}
  </div>`;
 }
-function bubble(l,hideTh,i){return `<div class="bub ${l[0]==='A'?'ba':'bb'}"${i===undefined?'':` data-line="${i}"`} role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${V.peek?tapWords(l[1]):esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
+function bubble(l,hideTh,i){return `<div class="bub ${l[0]==='A'?'ba':'bb'}"${i===undefined?'':` data-line="${i}"`} role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${V.peek?tapWords(l[1]):esc(l[1])}</span> ${spk(l[1])}${i===undefined?'':star(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
 function dlg(){
  const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);
  const head=`<div class="head"><button class="back" data-act="tab" data-v="dlist">กลับ</button>${V.mode!=='read'&&!V.finished?`<div class="prog bar"><b style="width:${V.i/pos.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${pos.length}</span>`:''}</div>`;
@@ -1437,6 +1456,13 @@ const A={
   V={view:'shadow',lines:o.lines.map(l=>st?l:[l[1],l[2]]),title:o.th,from:st?{view:'read',r:o.id,i:-1,score:0,open:{}}:{view:'dlg',d:o.id,mode:'read',i:0,score:0},i:0};render();A.shadowSay()},
  phrTab(el){V.job=!!el.dataset.job;V.open=null;rerender()},
  phrOpen(el){V={view:'phrases',open:el.dataset.p};render();const d=app.querySelector('.pgrp[open]');if(d)try{d.scrollIntoView({block:'start'})}catch(e){}},
+ fav(el,e){
+  if(e)e.stopPropagation();const en=el.dataset.t,on=!isFav(en);if(on&&(S.fav||[]).length>=FAV_MAX){toast('เก็บได้ไม่เกิน '+FAV_MAX+' ประโยค');return}
+  S.fav=on?[en,...(S.fav||[])]:S.fav.filter(x=>x!==en);persist();
+  for(const b of app.querySelectorAll('[data-act=fav]'))if(b.dataset.t===en)b.setAttribute('aria-pressed',on);
+  toast(on?'เก็บไว้ในหน้า ประโยคที่เก็บไว้ แล้ว':'เอาออกจากที่เก็บไว้แล้ว')},
+ favSent(){lastSent=[favLines().map(([ex,exth])=>({ex,exth})),'ประโยคที่เก็บไว้'];startSent(...lastSent)},
+ favShadow(){leave();V={view:'shadow',lines:shuffle(favLines()).slice(0,10),title:'ประโยคที่เก็บไว้',from:{view:'favs'},i:0};render();A.shadowSay()},
  patOpen(el){leave();V={view:'pat',p:el.dataset.p};render()},
  patSent(el){const p=PATTERNS.find(x=>x.id===el.dataset.p);startSent(p.lines.map(([ex,exth])=>({ex,exth})),'โครงประโยค · '+p.en);V.pat=p.id},
  patShadow(el){const p=PATTERNS.find(x=>x.id===el.dataset.p);leave();V={view:'shadow',lines:p.lines,title:p.th,from:{view:'pat',p:p.id},i:0};render();A.shadowSay()},
@@ -1531,7 +1557,7 @@ function leave(){ownClear();try{rec&&rec.abort()}catch(e){}if(reading)stopSay()}
 function goBack(){
  if(V.view==='home')return false;
  leave();
- const up={gram:'glist',pat:'pats',sheets:'glist',drill:V.store==='phr'?'phrases':'home',dlg:'dlist',read:'rlist',settings:'stats',mine:'words'}[V.view];
+ const up={gram:'glist',favs:'home',pat:'pats',sheets:'glist',drill:V.store==='phr'?'phrases':'home',dlg:'dlist',read:'rlist',settings:'stats',mine:'words'}[V.view];
  V=V.view==='shadow'?V.from:up?{view:up}:V.topic&&V.view!=='topic'?{view:'topic',topic:V.topic}:{view:'home'};
  render();return true;
 }
@@ -1571,7 +1597,7 @@ function start(d){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(go==='daily'){A.daily();return}
   if(go==='review'&&due().length){A.startReview();return}
-  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases','sheets','abc','pats'].includes(go))V={view:go};
+  if(['review','words','stats','settings','vlist','plist','glist','dlist','rlist','mine','diary','phrases','sheets','abc','pats','favs'].includes(go))V={view:go};
  }
  render();
 }
