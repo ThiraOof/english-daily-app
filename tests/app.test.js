@@ -1278,3 +1278,18 @@ test('the number of cards in a lesson can be chosen and is remembered', () => {
   assert.strictEqual(load({ saved: { set: 700 } }).app.S.set, undefined);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('learned words can be listened to in a row, due ones first', () => {
+  const words = {};
+  for (const w of ['hello', 'goodbye', 'please', 'sorry', 'welcome']) words[w] = { box: 2, due: 99999, r: 2, x: 0 };
+  const few = load({ query: '?go=settings', saved: { words: { hello: words.hello } } });
+  few.click('#tabs [data-v=review]');
+  assert.strictEqual(few.d.querySelector('[data-act=earPlay]'), null, 'too few words');
+  words.please.due = 1;
+  const t = load({ saved: { words } });
+  t.click('#tabs [data-v=review]');
+  t.click('[data-act=earPlay]');
+  assert.strictEqual(t.said[0], 'please.');
+  assert.strictEqual(t.said.length, 10);
+  assert.deepStrictEqual(t.errors, []);
+});
