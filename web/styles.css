@@ -287,3 +287,4 @@ mark.miss{background:none;color:var(--bad);font-weight:600;text-decoration:under
 .modes+.more>summary::-webkit-details-marker{display:none}
 .modes+.more>summary::after{content:"";flex:none;width:9px;height:9px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg)}
 .modes+.more[open]>summary::after{transform:rotate(-135deg)}
+.again .cta.soft{background:var(--card)}
