@@ -305,6 +305,19 @@ test('after a conversation, its lines can be built word by word', () => {
   }
   t.click('[data-act=sentCheck]');
   assert.ok(t.d.querySelector('.fb.ok'));
+  // A wrong order can be fixed: the right words at the start stay in place.
+  t.click('[data-act=sentNext]');
+  const n = t.app.V.rounds[1], order = [n.tok[0], ...n.tok.slice(1).reverse()];
+  for (const tok of order) t.click(t.d.querySelectorAll('[data-act=pickTile]')[n.bank.findIndex(x => x.t === tok)]);
+  t.click('[data-act=sentCheck]');
+  assert.ok(t.d.querySelector('.fb.no'));
+  assert.ok(!t.text().includes(n.ex), 'the answer is not shown before a second try');
+  t.click('[data-act=sentRetry]');
+  assert.strictEqual(n.ans[0].t, n.tok[0]);
+  for (const tok of n.tok.slice(n.ans.length)) t.click(t.d.querySelectorAll('[data-act=pickTile]')[n.bank.findIndex(x => x.t === tok)]);
+  t.click('[data-act=sentCheck]');
+  assert.match(t.text(), /ถูกแล้ว/);
+  assert.strictEqual(t.app.V.score, 1, 'a second try gives no points');
 });
 
 test('mixed grammar review appears after two lessons and does not change lesson scores', () => {

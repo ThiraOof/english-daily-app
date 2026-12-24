@@ -225,7 +225,7 @@ function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[
 function applySize(){const v=[0,1,2].includes(S.big)?S.big:0;document.documentElement.dataset.size=String(v)}
 // Light or dark by choice; otherwise the phone decides. ?theme= in the address wins, for checking the design.
 function applyTheme(){if(window.claude||/[?&]theme=/.test(location.search))return;const d=document.documentElement;if(['light','dark'].includes(S.theme))d.dataset.theme=S.theme;else delete d.dataset.theme}
-const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear}[V.view]||home)();
+const screen=()=>({home,topic,review,words,stats,settings,flash,quiz,sent,speak,glist,gram,dlist,dlg,rlist,read,place,nums,mine,drill,vlist,plist,hear:hearing}[V.view]||home)();
 function render(){
  applySize();applyTheme();
  setTabs();
@@ -755,14 +755,14 @@ const SAME={eye:['i','aye'],hour:['our'],buy:['by','bye'],write:['right'],flower
 
 /* sentence builder */
 function startSent(pool,label){
- const ok=shuffle(pool.filter(w=>w.ex&&w.ex.split(' ').length>=3&&w.ex.split(' ').length<=9));
+ const ok=shuffle(pool.filter(w=>w.ex&&w.exth&&w.ex.split(' ').length>=3&&w.ex.split(' ').length<=9));
  const rounds=ok.slice(0,5).map(w=>{const tok=w.ex.split(' ');let sh=shuffle(tok.map((t,i)=>({t,i})));let g=0;while(sh.every((x,i)=>x.t===tok[i])&&g++<10)sh=shuffle(sh);return {ex:w.ex,exth:w.exth,tok,bank:sh,ans:[]}});
  V={view:'sent',rounds,i:0,score:0,label,checked:false};render();
 }
 function sent(){
  if(V.finished)return finish(`<h2>เรียงประโยคถูก</h2><div class="big">${V.score}/${V.rounds.length}</div><p>+${V.score*10} XP</p>`,[`<button class="cta" data-act="sentAgain">เล่นอีกรอบ</button>`]);
  const r=V.rounds[V.i],w=r;
- const fb=V.checked?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก ประโยคที่ถูกคือ'}</b><p class="en" style="font-size:20px"><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="sentNext" id="nextBtn">${V.i+1<V.rounds.length?'ข้อต่อไป':'ดูผล'}</button></div>`:
+ const fb=V.checked?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?V.again?'ถูกแล้ว':'ถูกต้อง +10 XP':V.again?'ยังไม่ถูก ประโยคที่ถูกคือ':'ยังไม่ถูก ลองแก้อีกครั้ง หรือดูคำตอบด้วยปุ่มฟัง'}</b>${V.ok||V.again?`<p class="en" style="font-size:20px"><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}</p>`:`<p>${spkQ(w.ex)}</p>`}</div><div class="row" style="margin-top:14px">${V.ok||V.again?'':'<button class="cta" data-act="sentRetry">แก้ประโยค</button>'}<button class="cta${V.ok||V.again?'':' soft'}" data-act="sentNext" id="nextBtn">${V.i+1<V.rounds.length?'ข้อต่อไป':'ดูผล'}</button></div>`:
  `<div class="row"><button class="cta" data-act="sentCheck" ${r.bank.length?'disabled style="opacity:.5"':''}>ตรวจคำตอบ</button><button class="back" data-act="sentClear">เริ่มข้อนี้ใหม่</button></div>`;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.rounds.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.rounds.length}</span></div>
@@ -881,7 +881,7 @@ function dlg(){
  </div>`;
 }
 // Listening for the main point: hear a conversation, answer about it, and only then read it.
-function hear(){
+function hearing(){
  const d=DIALOGUES.find(x=>x.id===V.d),qs=HEAR[d.id],n=qs.length;
  const top=`<div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">${V.finished?'จบแล้ว':`ข้อ ${V.i+1}/${n}`}</span></div>
  <p class="note" style="margin:0 0 8px">ฟังจับใจความ · ระดับ ${esc(d.lv)}</p>`;
@@ -1032,9 +1032,11 @@ const A={
  dlgSent(el){const d=DIALOGUES.find(x=>x.id===el.dataset.d);if(!d)return;lastSent=[d.lines.map(l=>({ex:l[1],exth:l[2]})),'เรียงประโยค · '+d.th];startSent(...lastSent)},
  pickTile(el){const r=V.rounds[V.i];r.ans.push(r.bank.splice(+el.dataset.i,1)[0]);rerender()},
  unpick(el){const r=V.rounds[V.i];r.bank.push(r.ans.splice(+el.dataset.i,1)[0]);rerender()},
+ // Puts back the tiles from the first wrong one on, so a learner can fix the sentence instead of starting over.
+ sentRetry(){const r=V.rounds[V.i];let k=0;while(k<r.ans.length&&r.ans[k].t===r.tok[k])k++;r.bank=shuffle(r.ans.splice(k));V.checked=false;V.again=true;rerender()},
  sentClear(){const r=V.rounds[V.i];r.bank=r.bank.concat(r.ans);r.ans=[];rerender()},
- sentCheck(){const r=V.rounds[V.i];if(r.bank.length)return;V.checked=true;V.ok=r.ans.map(x=>x.t).join(' ')===r.tok.join(' ');if(V.ok){V.score++;addXP(10);persist()}rerender();feedback(V.ok,V.ok?'ถูกต้อง':'ยังไม่ถูก');if(V.ok)say(r.ex);const b=document.getElementById('nextBtn');if(b)b.focus()},
- sentNext(){if(++V.i>=V.rounds.length)V.finished=true;V.checked=false;render()},
+ sentCheck(){const r=V.rounds[V.i];if(r.bank.length)return;V.checked=true;V.ok=r.ans.map(x=>x.t).join(' ')===r.tok.join(' ');if(V.ok&&!V.again){V.score++;addXP(10);persist()}rerender();feedback(V.ok,V.ok?'ถูกต้อง':'ยังไม่ถูก');if(V.ok)say(r.ex);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ sentNext(){if(++V.i>=V.rounds.length)V.finished=true;V.checked=false;V.again=false;render()},
  speakStart(){startSpeak(learnedPool(),'ฝึกพูด')},
  listen(){const it=V.items[V.i];hear(speakTarget(it),it.kind,ok=>grade(it.id,ok?2:1))},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},

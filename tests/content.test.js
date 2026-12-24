@@ -188,3 +188,10 @@ test('text is easy to read on its background, light and dark', () => {
     assert.ok(ratio(T[f], T[b]) >= 4.5, `${f} on ${b}: ${ratio(T[f], T[b]).toFixed(2)}`);
   }
 });
+
+test('no two functions of the app share a name', () => {
+  const src = fs.readFileSync(path.join(WEB, 'app.js'), 'utf8'), seen = new Set();
+  for (const [, n] of src.matchAll(/^(?:async )?function (\w+)/gm)) { assert.ok(!seen.has(n), n + ' is defined twice'); seen.add(n); }
+  const acts = src.slice(src.indexOf('const A={')), names = new Set();
+  for (const [, n] of acts.slice(0, acts.indexOf('\n};')).matchAll(/^ (?:async )?(\w+)\([\w,]*\)\{/gm)) { assert.ok(!names.has(n), 'action ' + n + ' is defined twice'); names.add(n); }
+});
