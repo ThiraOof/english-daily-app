@@ -156,3 +156,5 @@ main:focus{outline:none}
  .pill{font-size:13px}
 }
 @media(max-width:400px){.brand span{display:none}}
+.wlist .ex{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+@media(max-width:760px){.tabs button{font-size:14px;padding:6px 4px}}

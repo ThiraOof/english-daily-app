@@ -78,6 +78,8 @@ const spk=(text,cls='spk')=>`<button class="${cls}" data-act="say" data-t="${esc
 const ws=id=>S.words[id];
 const seen=id=>!!S.words[id];
 const due=()=>W.filter(w=>seen(w.id)&&S.words[w.id].due<=today());
+// Words someone keeps getting wrong: missed at least twice and more often than they got right.
+const weak=()=>W.filter(w=>{const s=S.words[w.id];return s&&s.x>=2&&s.x>=s.r}).sort((a,b)=>(S.words[b.id].x-S.words[b.id].r)-(S.words[a.id].x-S.words[a.id].r));
 const learnedCount=()=>W.filter(w=>seen(w.id)).length;
 const mastered=()=>W.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;
 function grade(id,q){
@@ -101,19 +103,19 @@ let V={view:'home'};
 const busy=()=>['flash','quiz','sent','speak'].includes(V.view)&&!V.finished;
 
 function setTabs(){
- const map={home:'home',topic:'home',review:'review',stats:'stats'};
+ const map={home:'home',topic:'home',review:'review',words:'words',stats:'stats'};
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
  document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
 }
 function markLang(){for(const e of app.querySelectorAll('.en,.tile,.opt'))if(!/[\u0E00-\u0E7F]/.test(e.textContent))e.lang='en'}
 function render(){
  setTabs();
- const f={home,topic,review,stats,flash,quiz,sent,speak}[V.view]||home;
+ const f={home,topic,review,words,stats,flash,quiz,sent,speak}[V.view]||home;
  app.innerHTML=f();markLang();
  window.scrollTo(0,0);
  const inp=document.getElementById('spell');if(inp)inp.focus();else try{app.focus({preventScroll:true})}catch(e){}
 }
-function rerender(){setTabs();const f={home,topic,review,stats,flash,quiz,sent,speak}[V.view];app.innerHTML=f();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
+function rerender(){setTabs();const f={home,topic,review,words,stats,flash,quiz,sent,speak}[V.view];app.innerHTML=f();markLang();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
 
 function home(){
  const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
@@ -176,6 +178,24 @@ function review(){
  ${d.length?`<div class="row" style="margin:14px 0"><button class="cta" data-act="startReview">ทบทวนด้วยบัตรคำ (${d.length})</button><button class="cta soft" data-act="quizReview">ทำแบบทดสอบจากคำเหล่านี้</button></div>
  <ul class="wlist">${d.map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span></li>`).join('')}</ul>`
  :`<div class="box" style="margin-top:14px"><b>วันนี้ไม่มีคำที่ต้องทบทวน</b><p class="note" style="font-size:15px;margin:6px 0 12px">${learnedCount()?'คำถัดไปที่ถึงกำหนด: '+nextDueText():'เริ่มเรียนคำใหม่ก่อน แล้วคำเหล่านั้นจะมาอยู่ที่นี่'}</p><button class="cta" data-act="tab" data-v="home">ไปเรียนคำใหม่</button></div>`}
+ ${(()=>{const wk=weak();return wk.length?`<h2 style="margin-top:28px">คำที่ตอบผิดบ่อย</h2><p class="note" style="font-size:15px;margin:-6px 0 10px">ฝึกคำเหล่านี้ซ้ำอีกหน่อย จะจำได้แม่นขึ้น</p><div class="row"><button class="cta soft" data-act="weakFlash">ทบทวนด้วยบัตรคำ (${Math.min(wk.length,10)})</button><button class="cta soft" data-act="weakQuiz">ทำแบบทดสอบ</button></div>
+ <ul class="wlist">${wk.slice(0,10).map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span><span class="lv">ผิด ${S.words[w.id].x} ครั้ง</span></li>`).join('')}</ul>`:''})()}
+ </div>`;
+}
+/* all words, searchable */
+function wordRow(w){const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${esc(w.pos)}</small><span>${esc(w.th)}</span><span class="ex"><span lang="en">${esc(w.ex)}</span> · ${esc(w.exth)}</span></span><span class="lv ${c}">${l}</span></li>`}
+function wordMatches(q){
+ q=q.trim().toLowerCase();if(!q)return W;
+ return W.filter(w=>w.en.toLowerCase().includes(q)||w.th.includes(q)||w.ex.toLowerCase().includes(q));
+}
+function words(){
+ const list=wordMatches(V.q||'');
+ return `<div class="panel">
+ <h1 style="font-size:34px">คำศัพท์ทั้งหมด</h1>
+ <label for="wsearch" class="note" style="font-size:15px">ค้นหาคำอังกฤษหรือความหมายภาษาไทย</label>
+ <input id="wsearch" class="inp" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="เช่น hungry หรือ หิว" value="${esc(V.q||'')}" style="margin-top:6px">
+ <p class="note" id="wcount" role="status" style="font-size:14px">${list.length} คำ</p>
+ <ul class="wlist" id="wlist">${list.map(wordRow).join('')}</ul>
  </div>`;
 }
 function nextDueText(){
@@ -244,7 +264,10 @@ function pickOpts(w,key){
 }
 function startQuiz(pool,type,label){
  if(!pool.length)pool=W.filter(w=>w.t==='basic');
- let picks=shuffle(pool);while(picks.length<10&&pool.length)picks=picks.concat(shuffle(pool));picks=picks.slice(0,10);
+ // Words that are due, new or often missed come up more often.
+ const weight=w=>{const s=S.words[w.id];if(!s)return 3;return 1+(5-s.box)+(s.due<=today()?4:0)+Math.min(s.x,4)};
+ const bag=pool.map(w=>({w,k:Math.random()**(1/weight(w))})).sort((a,b)=>b.k-a.k).map(x=>x.w);
+ let picks=bag.slice();while(picks.length<10&&pool.length)picks=picks.concat(shuffle(pool));picks=picks.slice(0,10);
  const types=['en2th','th2en','spell'].concat(canSpeak()?['listen']:[]);
  const qs=picks.map(w=>{const ty=type||types[Math.random()*types.length|0];
   return {id:w.id,ty,opts:ty==='spell'||ty==='dict'?null:pickOpts(w,ty==='en2th'?'th':'en')}});
@@ -391,6 +414,8 @@ const A={
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
  rate(el){S.rate=+el.dataset.r;persist();rerender();say('This is how fast I will speak.')},
+ weakFlash(){startFlash(weak().slice(0,10),'ทบทวนคำที่ตอบผิดบ่อย')},
+ weakQuiz(){lastQuiz=[weak(),null,'แบบทดสอบคำที่ตอบผิดบ่อย'];startQuiz(...lastQuiz)},
  goal(el){S.goal=+el.dataset.g;persist();rerender()},
  backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='english-daily-backup-'+dayKey(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
  async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
@@ -410,6 +435,13 @@ function restoreFrom(o){
  if(!c||(!Object.keys(c.words).length&&!c.xp)){V.msg='อ่านข้อมูลสำรองไม่ได้ ลองตรวจว่าคัดลอกมาครบ';rerender();return}
  S=c;persist();V={view:'stats',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
 }
+document.addEventListener('input',e=>{
+ if(e.target.id!=='wsearch')return;
+ V.q=e.target.value;const list=wordMatches(V.q);
+ document.getElementById('wlist').innerHTML=list.map(wordRow).join('');
+ document.getElementById('wcount').textContent=list.length?list.length+' คำ':'ไม่พบคำนี้ ลองพิมพ์คำอื่น';
+ markLang();
+});
 document.addEventListener('change',e=>{
  if(e.target.id!=='restoreFile'||!e.target.files[0])return;
  const r=new FileReader();r.onload=()=>{let o=null;try{o=JSON.parse(r.result)}catch(x){}restoreFrom(o)};r.readAsText(e.target.files[0]);

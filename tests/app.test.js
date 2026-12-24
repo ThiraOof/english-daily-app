@@ -151,3 +151,29 @@ test('answers are announced for screen readers and English is marked as English'
   await new Promise(r => setTimeout(r, 50));
   assert.ok(t.d.getElementById('live').textContent.length > 0);
 });
+
+test('word list: search finds words by English and by Thai', () => {
+  const t = load();
+  t.click('#tabs [data-v=words]');
+  assert.strictEqual(t.d.querySelectorAll('#wlist li').length, t.app.W.length);
+  const box = t.d.getElementById('wsearch');
+  box.value = 'hungry';
+  box.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  assert.ok([...t.d.querySelectorAll('#wlist b')].some(b => b.textContent === 'hungry'));
+  box.value = 'หิว';
+  box.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  assert.ok([...t.d.querySelectorAll('#wlist b')].some(b => b.textContent === 'hungry'));
+  box.value = 'zzzz';
+  box.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  assert.match(t.d.getElementById('wcount').textContent, /ไม่พบ/);
+});
+
+test('words missed often show on the review page with their own practice', () => {
+  const saved = { xp: 0, goal: 50, days: {}, updated: 1, words: { hungry: { box: 0, due: 0, r: 0, x: 3 }, hello: { box: 3, due: 99999, r: 4, x: 0 } } };
+  const t = load({ saved });
+  t.click('#tabs [data-v=review]');
+  assert.match(t.text(), /คำที่ตอบผิดบ่อย/);
+  assert.match(t.text(), /ผิด 3 ครั้ง/);
+  t.click('[data-act=weakFlash]');
+  assert.match(t.text(), /hungry/);
+});
