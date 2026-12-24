@@ -1486,7 +1486,7 @@ const A={
   if(e)e.stopPropagation();const en=el.dataset.t,on=!isFav(en);if(on&&(S.fav||[]).length>=FAV_MAX){toast('เก็บได้ไม่เกิน '+FAV_MAX+' ประโยค');return}
   S.fav=on?[en,...(S.fav||[])]:S.fav.filter(x=>x!==en);persist();
   for(const b of app.querySelectorAll('[data-act=fav]'))if(b.dataset.t===en)b.setAttribute('aria-pressed',on);
-  toast(on?'เก็บไว้ในหน้า ประโยคที่เก็บไว้ แล้ว':'เอาออกจากที่เก็บไว้แล้ว')},
+  toast(on?'เก็บประโยคนี้แล้ว':'เอาออกจากที่เก็บไว้แล้ว')},
  favSent(){lastSent=[favLines().map(([ex,exth])=>({ex,exth})),'ประโยคที่เก็บไว้'];startSent(...lastSent)},
  favShadow(){leave();V={view:'shadow',lines:shuffle(favLines()).slice(0,10),title:'ประโยคที่เก็บไว้',from:{view:'favs'},i:0};render();A.shadowSay()},
  patOpen(el){leave();V={view:'pat',p:el.dataset.p};render()},
