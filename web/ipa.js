@@ -53,4 +53,14 @@ const IPA={
 "education":"ˌedʒuˈkeɪʃn","culture":"ˈkʌltʃər","tradition":"trəˈdɪʃn","community":"kəˈmjuːnəti","increase":"ɪnˈkriːs",
 "reduce":"rɪˈduːs","grow up":"ɡroʊ ˈʌp","get up":"ɡet ˈʌp","put on":"pʊt ˈɑːn","throw away":"θroʊ əˈweɪ",
 "fill in":"fɪl ˈɪn","figure out":"fɪɡjər ˈaʊt","call back":"kɔːl ˈbæk","come back":"kʌm ˈbæk","slow down":"sloʊ ˈdaʊn",
-"break down":"breɪk ˈdaʊn","calm down":"kɑːm ˈdaʊn","work out":"wɜːrk ˈaʊt"};
+"break down":"breɪk ˈdaʊn","calm down":"kɑːm ˈdaʊn","work out":"wɜːrk ˈaʊt",
+"teacher":"ˈtiːtʃər","student":"ˈstuːdnt","nurse":"nɜːrs","driver":"ˈdraɪvər","farmer":"ˈfɑːrmər",
+"engineer":"ˌendʒɪˈnɪr","police officer":"pəˈliːs ˌɑːfɪsər","chef":"ʃef","singer":"ˈsɪŋər","soldier":"ˈsoʊldʒər",
+"lawyer":"ˈlɔɪər","job":"dʒɑːb","car":"kɑːr","bus":"bʌs","train":"treɪn",
+"plane":"pleɪn","boat":"boʊt","bicycle":"ˈbaɪsɪkl","motorcycle":"ˈmoʊtərsaɪkl","taxi":"ˈtæksi",
+"road":"roʊd","traffic":"ˈtræfɪk","fast":"fæst","far":"fɑːr","boil":"bɔɪl",
+"fry":"fraɪ","bake":"beɪk","cut":"kʌt","mix":"mɪks","knife":"naɪf",
+"pan":"pæn","salt":"sɔːlt","sugar":"ˈʃʊɡər","recipe":"ˈresəpi","ingredient":"ɪnˈɡriːdiənt",
+"fresh":"freʃ","income":"ˈɪnkʌm","expense":"ɪkˈspens","tax":"tæks","loan":"loʊn",
+"interest":"ˈɪntrəst","budget":"ˈbʌdʒɪt","invest":"ɪnˈvest","profit":"ˈprɑːfɪt","insurance":"ɪnˈʃʊrəns",
+"debt":"det","afford":"əˈfɔːrd","savings":"ˈseɪvɪŋz"};
