@@ -64,6 +64,7 @@ function clean(o){
  if('diary' in f)f.diary=cleanDiary(f.diary);
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
  if('exam' in f){const m={};if(f.exam&&typeof f.exam==='object')for(const l of LEVELS){const e=f.exam[l.id];if(e&&+e.s>=0)m[l.id]={s:Math.min(EXAM_N,+e.s|0),d:e.d|0}}f.exam=m}
+ if('slip' in f){const m={};if(f.slip&&typeof f.slip==='object')for(const k of Object.keys(f.slip).slice(-200))if(/^(mist|verb|vsent|combo|mixup|fam|gq)\|./.test(k))m[k]=1;f.slip=m}
  if('bak' in f)f.bak=f.bak|0;
  if('set' in f&&!SETS.includes(f.set))delete f.set;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;
@@ -313,6 +314,7 @@ function mark(kind){const k=dayKey(today());if(!S.plan||S.plan.k!==k)S.plan={k};
 const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
 // Once every five days the third step is one of the short drills, so they are not forgotten.
 function shortDrill(){
+ if(slips().length>=8)return{t:'แก้ข้อที่เคยตอบผิด',s:'10 ข้อ',b:'data-act="slipStart"'};
  const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'},{t:'เลือกรูปของคำ',s:'8 ข้อ',b:'data-act="famStart"'},{t:'เขียนวันละนิด',s:'2 ถึง 3 ประโยค',b:'data-act="diaryOpen"'}];
  if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'},{t:'เน้นเสียงพยางค์ไหน',s:'8 ข้อ',b:'data-act="stressStart"'},{t:'ฟังตัวเลข',s:'10 ข้อ',b:'data-act="numsStart"'},{t:'เสียงท้าย -ed และ -s',s:'10 ข้อ',b:'data-act="endsStart"'});
  return list[(today()/5|0)%list.length];
@@ -420,6 +422,7 @@ function review(){
  <ul class="wlist">${d.map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span></li>`).join('')}</ul>`
  :`<div class="box" style="margin-top:14px"><b>วันนี้ไม่มีคำที่ต้องทบทวน</b><p class="note" style="font-size:15px;margin:6px 0 12px">${learnedCount()?'คำถัดไปที่ถึงกำหนด: '+nextDueText():'เริ่มเรียนคำใหม่ก่อน แล้วคำเหล่านั้นจะมาอยู่ที่นี่'}</p><button class="cta" data-act="tab" data-v="home">ไปเรียนคำใหม่</button></div>`}
  ${learnedCount()>=5?`<div class="box spkonly" style="margin-top:18px"><b>ฟังทบทวนเฉยๆ</b><p class="note" style="font-size:15px;margin:6px 0 12px">ฟังคำที่เรียนแล้ว ${Math.min(20,learnedCount())} คำพร้อม${thaiVoice()?'ความหมายไทยและ':''}ประโยคตัวอย่าง ตอนเดินทางหรือทำงานบ้าน เปิดหน้าจอไว้</p><div class="row"><button class="cta soft play" data-act="earPlay">เริ่มฟัง</button><button class="cta soft stop" data-act="stopSay">หยุดเสียง</button></div></div>`:''}
+ ${slips().length?`<div class="box" style="margin-top:18px"><b>แก้ข้อที่เคยตอบผิด</b><p class="note" style="font-size:15px;margin:6px 0 12px">มี ${slips().length} ข้อจากไวยากรณ์และแบบฝึก ตอบถูกแล้วข้อนั้นจะหายไปจากรายการนี้</p><button class="cta soft" data-act="slipStart">ทำ ${Math.min(10,slips().length)} ข้อ</button></div>`:''}
  ${ahead()}
  ${(()=>{const wk=weak();return wk.length?`<h2 style="margin-top:28px">คำที่ตอบผิดบ่อย</h2><p class="note" style="font-size:15px;margin:-6px 0 10px">ฝึกคำเหล่านี้ซ้ำอีกหน่อย จะจำได้แม่นขึ้น</p><div class="row"><button class="cta soft" data-act="weakFlash">ทบทวนด้วยบัตรคำ (${Math.min(wk.length,10)})</button><button class="cta soft" data-act="weakQuiz">ทำแบบทดสอบ</button></div>
  <ul class="wlist">${wk.slice(0,10).map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span><span class="lv">ผิด ${S.words[w.id].x} ครั้ง</span></li>`).join('')}</ul>`:''})()}
@@ -643,7 +646,7 @@ function startDrill(store,pool,make,count,total,again){
 }
 function drill(){
  const n=V.items.length;
- if(V.finished)return finish(`<h2>ตอบถูก</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><p class="note" style="font-size:15px">ผ่านแล้ว ${Object.keys(S[V.store]||{}).length} จาก ${V.total} ข้อ</p>`,[`<button class="cta" data-act="${V.again}">ทำอีกรอบ</button>`]);
+ if(V.finished)return finish(`<h2>ตอบถูก</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><p class="note" style="font-size:15px">${V.slip?slips().length?`ยังเหลือข้อที่ต้องแก้อีก ${slips().length} ข้อ`:'แก้ครบทุกข้อแล้ว เก่งมาก':`ผ่านแล้ว ${Object.keys(S[V.store]||{}).length} จาก ${V.total} ข้อ`}</p>`,V.slip&&!slips().length?[]:[`<button class="cta" data-act="${V.again}">ทำอีกรอบ</button>`]);
  const q=V.items[V.i],ok=V.pick===q.ans;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
@@ -663,6 +666,19 @@ function verbSentQ([b,s,ans,th,why]){
  return{id:b,sent:1,label:'เติมกริยาให้ถูกช่อง',prompt:th,en:s.replace('___','_____')+` (${b})`,opts:shuffle([ans,...wrong]),ans,full:s.replace('___',ans),why};
 }
 // A sentence with a gap and three choices, the right one first in the data.
+// Every kind of question the app can ask again after a miss: its items and how to make a question of one.
+const mistQ=m=>({id:m[0],label:'ประโยคไหนถูก',prompt:m[1],opts:shuffle(m.slice(2,4)),ans:m[2],full:m[2],why:m[4]});
+const gramQ=q=>({id:q[0],sent:1,label:'เลือกคำที่เติมในช่องว่างได้ถูกต้อง',prompt:'',en:q[0].replace('___','_____'),opts:shuffle(q[1]),ans:q[2],full:q[0].replace('___',q[2]),why:q[3]});
+const AGAIN={mist:()=>[MISTAKES,mistQ],verb:()=>[VERBS,verbQ],vsent:()=>[VERB_SENTS,verbSentQ],combo:()=>[COMBOS,gapQ('คำไหนใช้คู่กัน')],mixup:()=>[MIXUPS,gapQ('คำไหนถูก')],fam:()=>[FAMILIES,gapQ('เลือกรูปที่ถูกของคำ')],gq:()=>[GRAMMAR.flatMap(allQs),gramQ]};
+// Keeps a missed question until it is answered right; the oldest go first when there are too many.
+function slip(st,id,ok){
+ if(!AGAIN[st])return;const k=st+'|'+id,m=S.slip=S.slip||{};delete m[k];
+ if(!ok){m[k]=1;const all=Object.keys(m);if(all.length>200)delete m[all[0]]}
+}
+function slips(){
+ const pools={};
+ return Object.keys(S.slip||{}).map(k=>{const i=k.indexOf('|'),st=k.slice(0,i),id=k.slice(i+1);if(!AGAIN[st])return null;const[list,make]=pools[st]||(pools[st]=AGAIN[st]()),x=list.find(y=>y[0]===id);return x&&{st,make:()=>({...make(x),st})}}).filter(Boolean);
+}
 const gapQ=label=>([id,s,o,th,why])=>({id,sent:1,label,prompt:th,en:s.replace('___','_____'),opts:shuffle(o),ans:o[0],full:s.replace('___',o[0]),why});
 function vlist(){
  return `<div class="panel">
@@ -1159,7 +1175,7 @@ let lastQuiz=null,lastSent=null;
 const A={
  tab(el){leave();V={view:el.dataset.v};render()},
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
- mistStart(){startDrill('mist',MISTAKES,m=>({id:m[0],label:'ประโยคไหนถูก',prompt:m[1],opts:shuffle(m.slice(2,4)),ans:m[2],full:m[2],why:m[4]}),8,MISTAKES.length,'mistStart')},
+ mistStart(){startDrill('mist',MISTAKES,mistQ,8,MISTAKES.length,'mistStart')},
  verbStart(){startDrill('verb',VERBS,verbQ,10,VERBS.length,'verbStart')},
  // A sentence can be right in other words. The learner says so, and the word goes back to how it was before the miss.
  writeOk(){
@@ -1181,8 +1197,9 @@ const A={
  famStart(){startDrill('fam',FAMILIES,gapQ('เลือกรูปที่ถูกของคำ'),8,FAMILIES.length,'famStart')},
  mixupStart(){startDrill('mixup',MIXUPS,gapQ('คำไหนถูก'),8,MIXUPS.length,'mixupStart')},
  vsentStart(){startDrill('vsent',VERB_SENTS,verbSentQ,8,VERB_SENTS.length,'vsentStart')},
+ slipStart(){const l=slips();if(!l.length){A.tab({dataset:{v:'review'}});return}V={view:'drill',slip:1,again:'slipStart',items:shuffle(l).slice(0,10).map(x=>x.make()),i:0,score:0,pick:null};render()},
  drillAns(el){
-  const q=V.items[V.i],ok=q.opts[+el.dataset.i]===q.ans,m=S[V.store]=S[V.store]||{};V.pick=q.opts[+el.dataset.i];
+  const q=V.items[V.i],ok=q.opts[+el.dataset.i]===q.ans,st=q.st||V.store,m=st==='gq'?{}:S[st]=S[st]||{};slip(st,q.id,ok);V.pick=q.opts[+el.dataset.i];
   if(ok){V.score++;addXP(10);m[q.id]=1}else delete m[q.id];
   persist();rerender();feedback(ok,(ok?'ถูกต้อง ':'ยังไม่ถูก คำตอบคือ ')+q.ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
  drillNext(){V.i++;V.pick=null;if(V.i>=V.items.length){V.finished=true;mark('t');persist()}render();const q=!V.finished&&V.items[V.i];if(q&&q.hear)say(q.en)},
@@ -1295,7 +1312,7 @@ const A={
  gramOpen(el){V={view:'gram',g:el.dataset.g,i:-1,score:0};render()},
  // A lesson done before asks three other questions and one of the first ones.
  gramStart(){let g=curG();if(!V.mix&&S.gram[g.id]!==undefined&&MOREQ[g.id]){V.set=shuffle(shuffle(MOREQ[g.id]).slice(0,g.qs.length-1).concat([shuffle(g.qs)[0]]));g=curG()}V.i=0;V.pick=null;V.order=shuffle(g.qs[0][1]);render()},
- gramAns(el){const g=curG();const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}else(V.miss=V.miss||[]).push(q);rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ gramAns(el){const g=curG();const q=g.qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];slip('gq',q[0],ok);if(ok){V.score++;addXP(10)}else(V.miss=V.miss||[]).push(q);persist();rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  gramNext(){const g=curG();V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;if(!V.mix)S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);mark('g');persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่');V.daily=true},
  // The next conversation not heard yet, from the learner's level on; when all are done, any one but the last.

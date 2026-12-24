@@ -1625,3 +1625,28 @@ test('fill-in questions: nearly every word has one, also when the sentence uses 
   assert.ok(none < D.length / 50, none + ' without');
   assert.strictEqual(t.app.gapOf(t.app.W.find(w => w.en === 'foot'))[2], 'feet');
 });
+
+test('missed questions are kept until answered right', () => {
+  const t = load({ saved: { xp: 5, days: {}, words: {}, slip: { 'nope|x': 1, 'combo|gone': 1 } } });
+  assert.strictEqual(Object.keys(t.app.S.slip).join(), 'combo|gone');
+  t.app.A.mixupStart();
+  const miss = t.app.V.items[0];
+  t.click(`[data-act=drillAns][data-i="${miss.opts.findIndex(o => o !== miss.ans)}"]`);
+  t.app.A.gramOpen({ dataset: { g: 'be' } });
+  t.click('[data-act=gramStart]');
+  const q = t.app.V.set ? t.app.V.set[0] : t.w.eval('GRAMMAR').find(g => g.id === 'be').qs[0];
+  t.click(`[data-act=gramAns][data-i="${t.app.V.order.findIndex(o => o !== q[2])}"]`);
+  t.click('#tabs [data-v=review]');
+  assert.match(t.text(), /แก้ข้อที่เคยตอบผิด.*มี 2 ข้อ/);
+  t.click('[data-act=slipStart]');
+  assert.strictEqual(t.app.V.items.length, 2);
+  for (let i = 0; i < 2; i++) {
+    const x = t.app.V.items[i];
+    t.click(`[data-act=drillAns][data-i="${x.opts.indexOf(x.ans)}"]`);
+    t.click('#nextBtn');
+  }
+  assert.match(t.text(), /แก้ครบทุกข้อแล้ว/);
+  assert.strictEqual(t.app.S.mixup[miss.id], 1);
+  assert.strictEqual(t.app.S.gq, undefined);
+  assert.deepStrictEqual(t.errors, []);
+});
