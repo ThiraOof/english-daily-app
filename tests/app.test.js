@@ -430,22 +430,24 @@ test('someone who starts at B1 keeps getting B1 words and grammar', () => {
 });
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// Waits until something is true, for steps the browser finishes a little later.
+const until = async f => { for (let i = 0; i < 100 && !f(); i++) await wait(20); };
 test('the phone back button goes one screen back and stays in the app', async () => {
   const t = load();
   t.click('[data-act=tab][data-v=glist]');
   t.click('[data-act=gramOpen][data-g=past]');
-  t.w.history.back(); await wait(30);
+  t.w.history.back(); await until(() => t.app.V.view === 'glist');
   assert.strictEqual(t.app.V.view, 'glist');
-  t.w.history.back(); await wait(30);
+  t.w.history.back(); await until(() => t.app.V.view === 'home');
   assert.strictEqual(t.app.V.view, 'home');
   assert.ok(!t.w.history.state);
   // going home with the app's own button leaves no extra step behind
   t.click('[data-act=topic][data-t=food]');
-  t.click('#tabs [data-v=home]'); await wait(30);
+  t.click('#tabs [data-v=home]'); await until(() => !t.w.history.state);
   assert.ok(!t.w.history.state);
   // moving on quickly while that is being tidied up does not send anyone back home
   t.click('[data-act=topic][data-t=food]'); t.click('#tabs [data-v=home]'); t.click('[data-act=topic][data-t=shop]');
-  await wait(50);
+  await wait(200); await until(() => t.w.history.state);
   assert.strictEqual(t.app.V.topic, 'shop');
   assert.ok(t.w.history.state && t.w.history.state.inside);
   assert.deepStrictEqual(t.errors, []);

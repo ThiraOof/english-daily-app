@@ -17,6 +17,8 @@ s = re.sub(r'<link rel="(manifest|icon|apple-touch-icon|preload)"[^>]*>\n', '', 
 s = re.sub(r"@font-face\{[^}]*\}\n?", '', s)
 s = s.replace('<style>', '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap" rel="stylesheet">\n<style>', 1)
 s = re.sub(r'<button class="pill" id="installBtn"[^>]*>[^<]*</button>\n', '', s)
+s = re.sub(r'<meta name="build"[^>]*>\n', '', s)
+s = re.sub(r'<button class="pill" id="updateBtn"[^>]*>[^<]*</button>\n ?', '', s)
 assert '__BUILD__' not in s, 'a file was not inlined'
 Path(sys.argv[1]).write_text(s)
 print('wrote', sys.argv[1], len(s), 'bytes')

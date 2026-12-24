@@ -294,6 +294,12 @@ function progressExtras(){
  <ul class="tprog">${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).map(g=>`<li><span>${esc(g.th)}</span><span class="bar"><b style="width:${S.gram[g.id]/g.qs.length*100}%"></b></span><span class="note">${S.gram[g.id]}/${g.qs.length}</span></li>`).join('')||'<li class="note">ยังไม่ได้ทำบทไวยากรณ์</li>'}</ul></div>
  <div class="box"><b>เหรียญรางวัล</b> <span class="note">ได้แล้ว ${b.filter(x=>x[2]).length}/${b.length}</span><div class="badges">${b.map(([n,how,ok])=>`<div class="badge${ok?' got':''}"><b>${esc(n)}</b><span>${esc(how)}</span></div>`).join('')}</div></div>`;
 }
+// How to put the app on the home screen, for the website only and only while it is open in a browser.
+function installHelp(){
+ if(AND||window.claude||navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))return '';
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+ return `<div class="box"><b>ติดตั้งไว้ที่หน้าจอมือถือ</b><p class="note" style="font-size:14px;margin:6px 0 0">${ios?'เปิดหน้านี้ใน Safari แตะปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"':'แตะปุ่ม "ติดตั้งแอป" ด้านบน ถ้าไม่เห็นปุ่ม ให้เปิดเมนูของเบราว์เซอร์ แล้วเลือกติดตั้งแอปหรือเพิ่มไปที่หน้าจอหลัก'} จะเปิดได้เหมือนแอปทั่วไปและใช้ได้ตอนไม่มีเน็ต</p></div>`;
+}
 function stats(){
  const t=today(),week=[];
  const dn=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
@@ -314,6 +320,7 @@ function stats(){
  <div class="box"><b>ความเร็วเสียงอ่าน</b><div class="seg">${[[0.7,'ช้า'],[0.9,'ปกติ'],[1,'เร็ว']].map(([r,l])=>`<button data-act="rate" data-r="${r}" aria-pressed="${S.rate===r}">${l}</button>`).join('')}</div></div>
  <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
  <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
+ ${installHelp()}
  <div class="box"><b>การบันทึก</b><p class="note" style="font-size:14px;margin:6px 0 0">${docRef?'ความคืบหน้าบันทึกไว้กับบัญชี Claude ของคุณ เปิดจากคอมหรือมือถือก็ต่อจากเดิมได้':'ความคืบหน้าบันทึกไว้ในเครื่องนี้ ถ้าจะย้ายเครื่องหรือล้างเบราว์เซอร์ ให้สำรองไว้ก่อน'}</p>
  <div class="row" style="margin-top:12px">${window.claude?'':'<button class="back" data-act="backup">บันทึกไฟล์สำรอง</button>'}<button class="back" data-act="copyBackup">คัดลอกรหัสสำรอง</button><button class="back" data-act="restoreOpen">กู้คืนจากไฟล์หรือรหัส</button></div>
  ${V.restore?`<div class="box" style="margin-top:10px;box-shadow:none;background:var(--blue2)"><label for="restoreText"><b>วางรหัสสำรอง</b></label><textarea id="restoreText" class="inp" rows="3" style="font:14px monospace" placeholder="วางรหัสที่คัดลอกไว้"></textarea><div class="row" style="margin-top:8px"><button class="cta" data-act="restoreText">กู้คืน</button><label class="back" style="display:inline-flex;align-items:center;cursor:pointer">เลือกไฟล์สำรอง<input type="file" id="restoreFile" accept=".json,application/json" hidden></label><button class="back" data-act="restoreClose">ยกเลิก</button></div></div>`:''}
