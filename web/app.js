@@ -333,21 +333,26 @@ function stats(){
 }
 
 /* flashcards */
+// Thai first only works for words met before; a new word always shows its English.
+const thaiFirst=()=>!!S.rev&&seen(V.list[V.i]);
+// Reads the word on the card when that is turned on, but never before the learner has tried to recall it.
+function cardVoice(){if(S.auto&&V.view==='flash'&&!V.finished&&(V.shown||!thaiFirst()))say(byId[V.list[V.i]].en)}
 function startFlash(list,label){
- V={view:'flash',list:list.map(w=>w.id),i:0,shown:false,label,res:[0,0,0]};render();
+ V={view:'flash',list:list.map(w=>w.id),i:0,shown:false,label,res:[0,0,0]};render();cardVoice();
 }
 function flash(){
  if(V.finished)return finish(`<h2>เรียนครบ ${new Set(V.list).size} คำแล้ว</h2><p>จำได้ ${V.res[2]} · พอจำได้ ${V.res[1]} · ยังไม่รู้ ${V.res[0]}</p>`,[V.topic?`<button class="cta" data-act="quizTopic" data-t="${V.topic}">ทำแบบทดสอบต่อ</button>`:`<button class="cta" data-act="quizList">ทำแบบทดสอบจากคำชุดนี้</button>`,V.daily&&nextGrammar()?`<button class="cta soft" data-act="gramOpen" data-g="${nextGrammar().id}">ไวยากรณ์วันนี้: ${esc(nextGrammar().th)}</button>`:'']);
- const w=byId[V.list[V.i]];
+ const w=byId[V.list[V.i]],th1=thaiFirst();
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.list.length*100}%"></b></div><span class="count">${V.i+1}/${V.list.length}</span></div>
  <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
  <div class="flash" data-act="flip">
-  ${spk(w.en)}
-  <div class="en">${esc(w.en)}</div><div class="pos">${esc(w.pos)}</div>
-  ${V.shown?`<div class="reveal" tabindex="-1"><div class="th">${esc(w.th)}</div><p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex,'spk')}<em>${esc(w.exth)}</em></p></div>`:`<div class="hint">ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล</div>`}
+  ${th1&&!V.shown?`<div class="thq">${esc(w.th)}</div><div class="pos">${esc(w.pos)}</div>`:`${spk(w.en)}
+  <div class="en">${esc(w.en)}</div><div class="pos">${esc(w.pos)}</div>`}
+  ${V.shown?`<div class="reveal" tabindex="-1"><div class="th">${esc(w.th)}</div><p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex,'spk')}<em>${esc(w.exth)}</em></p></div>`:`<div class="hint">${th1?'ลองพูดคำภาษาอังกฤษก่อน แล้วแตะการ์ดเพื่อดูคำตอบ':'ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล'}</div>`}
  </div>
- ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">ดูคำแปล</button></div>`}
+ ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">${th1?'ดูคำตอบ':'ดูคำแปล'}</button></div>`}
+ <div class="row fopts"><button class="back spkonly" data-act="flashOpt" data-k="auto" aria-pressed="${!!S.auto}">อ่านคำให้ฟังเอง</button><button class="back" data-act="flashOpt" data-k="rev" aria-pressed="${!!S.rev}">ถามจากไทยเป็นอังกฤษ</button></div>
  </div>`;
 }
 
@@ -389,11 +394,23 @@ function quiz(){
  if(q.ty==='spell')body=`<div class="label">พิมพ์คำภาษาอังกฤษ</div><div class="thq">${esc(w.th)}</div><div class="note" style="font-size:15px">ขึ้นต้นด้วย "${esc(w.en[0])}" · ${w.en.replace(/[^ ]/g,'_ ').trim()}</div>
   <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์คำตอบ" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
  const opts=q.opts?`<div class="opts">${q.opts.map((o,i)=>{let c='';if(V.answered){if(o===(q.ty==='en2th'?w.th:w.en))c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="ans" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>`:'';
- const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${q.ty==='dict'&&V.typed?`<span class="note">คุณพิมพ์ตรง ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>`:''}${V.ok||q.ty==='dict'?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${esc(w.exth)}</em></p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
+ const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${V.ok?'':wrongNote(q,w)}${q.ty==='dict'&&V.typed?`<span class="note">คุณพิมพ์ตรง ${Math.round(tokScore(V.typed,w.ex)*100)}%</span>`:''}${V.ok||q.ty==='dict'?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}<p><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}<em>${esc(w.exth)}</em></p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.qs.length}</span></div>
  <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
  <div class="q">${body}${opts}${fb}</div></div>`;
+}
+// Letters to add, drop or change to turn one word into the other.
+function editDist(a,b){
+ let p=Array.from({length:b.length+1},(_,j)=>j);
+ for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}
+ return p[b.length];
+}
+// What the learner's own answer was, so a mistake teaches the other word too.
+function wrongNote(q,w){
+ if(q.ty==='spell'&&V.typed){const near=editDist(norm(V.typed),norm(w.en))<=(w.en.length>5?2:1);return `<span class="note">${near?'เกือบถูกแล้ว ':''}คุณพิมพ์ว่า <span lang="en">${esc(V.typed)}</span></span>`}
+ const o=V.pick&&W.find(x=>(q.ty==='en2th'?x.th:x.en)===V.pick);
+ return o?`<span class="note">ที่คุณเลือก: <span lang="en">${esc(o.en)}</span> = ${esc(o.th)}</span>`:'';
 }
 const live=document.getElementById('live');
 function feedback(ok,text){
@@ -437,21 +454,23 @@ function startSpeak(pool,label){
  V={view:'speak',items,i:0,score:0,tries:0,heard:'',state:'idle',label};render();
 }
 function speakTarget(it){const w=byId[it.id];return it.kind==='word'?w.en:w.ex}
-function speakCheck(alts,it){
- const t=speakTarget(it);
- return alts.some(a=>it.kind==='word'?(' '+norm(a)+' ').includes(' '+norm(t)+' '):tokScore(a,t)>=0.75);
+function speakCheck(alts,t,kind){
+ return alts.some(a=>kind==='word'?(' '+norm(a)+' ').includes(' '+norm(t)+' '):tokScore(a,t)>=(kind==='line'?0.6:0.75));
 }
-function listen(){
+// Listen once and compare with the target. After three tries the exercise moves on. result(passed) saves the outcome.
+function hear(target,kind,result){
  if(!SR||V.state==='listening')return;
  try{rec&&rec.abort()}catch(e){}
  rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=5;
- const it=V.items[V.i];V.state='listening';V.heard='';rerender();
- rec.onresult=e=>{const alts=[...e.results[0]].map(r=>r.transcript);V.heard=alts[0]||'';V.tries++;
-  if(speakCheck(alts,it)){V.state='done';V.ok=true;V.score++;addXP(10);grade(it.id,2);persist()}
-  else{V.state=V.tries>=3?'done':'idle';V.ok=false;if(V.state==='done'){grade(it.id,1);persist()}}
-  rerender()};
- rec.onerror=e=>{V.state='idle';V.err=e&&e.error==='not-allowed'?'เบราว์เซอร์ไม่ได้อนุญาตให้ใช้ไมค์ เปิดสิทธิ์ไมค์ให้เว็บนี้ แล้วลองอีกครั้ง':'ไม่ได้ยินเสียง ลองพูดใกล้ไมค์อีกครั้ง';rerender()};
- rec.onend=()=>{if(V.view==='speak'&&V.state==='listening'){V.state='idle';rerender()}};
+ V.state='listening';V.heard='';rerender();
+ const from=V;
+ rec.onresult=e=>{if(V!==from)return;const alts=[...e.results[0]].map(r=>r.transcript);V.heard=alts[0]||'';V.tries++;
+  V.ok=speakCheck(alts,target,kind);V.state=V.ok||V.tries>=3?'done':'idle';
+  if(V.ok){V.score++;addXP(10)}
+  if(V.state==='done'){result&&result(V.ok);persist()}
+  rerender();feedback(V.ok,V.ok?'ถูกต้อง':'ยังไม่ตรง')};
+ rec.onerror=e=>{if(V!==from||(e&&e.error==='aborted'))return;V.state='idle';V.err=e&&e.error==='not-allowed'?'เบราว์เซอร์ไม่ได้อนุญาตให้ใช้ไมค์ เปิดสิทธิ์ไมค์ให้เว็บนี้ แล้วลองอีกครั้ง':'ไม่ได้ยินเสียง ลองพูดใกล้ไมค์อีกครั้ง';rerender()};
+ rec.onend=()=>{if(V===from&&V.state==='listening'){V.state='idle';rerender()}};
  V.err='';
  try{rec.start()}catch(e){V.state='idle';rerender()}
 }
@@ -516,11 +535,12 @@ function dlist(){
 function bubble(l,hideTh){return `<div class="bub ${l[0]==='A'?'ba':'bb'}" role="group" aria-label="${l[0]==='A'?'อีกฝ่ายพูด':'คุณพูด'}"><span class="who" aria-hidden="true">${l[0]==='A'?'อีกฝ่าย':'คุณ'}</span><span lang="en">${esc(l[1])}</span> ${spk(l[1])}${hideTh?'':`<em>${esc(l[2])}</em>`}</div>`}
 function dlg(){
  const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);
- const head=`<div class="head"><button class="back" data-act="tab" data-v="dlist">กลับ</button>${V.mode==='practice'&&!V.finished?`<div class="prog bar"><b style="width:${V.i/pos.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${pos.length}</span>`:''}</div>`;
- if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(d.th)}</h2><div class="big">${V.score}/${pos.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="dlgOpen" data-d="${d.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="dlgSent" data-d="${d.id}">เรียงประโยคจากบทนี้</button><button class="cta soft" data-act="tab" data-v="dlist">บทอื่น</button></div></div></div>`;
+ const head=`<div class="head"><button class="back" data-act="tab" data-v="dlist">กลับ</button>${V.mode!=='read'&&!V.finished?`<div class="prog bar"><b style="width:${V.i/pos.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${pos.length}</span>`:''}</div>`;
+ if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(d.th)}</h2><div class="big">${V.score}/${pos.length}</div><p>${V.mode==='role'?'ประโยคที่พูดได้':`+${V.score*10} XP`}</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="${V.mode==='role'?'dlgOpen':'roleStart'}" data-d="${d.id}">${V.mode==='role'?'ทำอีกครั้ง':'ฝึกพูดบทนี้'}</button>${V.mode==='role'?'':`<button class="cta soft" data-act="dlgOpen" data-d="${d.id}">ทำอีกครั้ง</button>`}<button class="cta soft" data-act="dlgSent" data-d="${d.id}">เรียงประโยคจากบทนี้</button><button class="cta soft" data-act="tab" data-v="dlist">บทอื่น</button></div></div></div>`;
+ if(V.mode==='role')return role(d,pos,head);
  if(V.mode==='read')return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
- <div class="row" style="margin-bottom:14px"><button class="cta soft" data-act="dlgPlay">ฟังทั้งบท</button><button class="cta" data-act="dlgStart">เริ่มฝึกตอบ</button></div>
+ <div class="row" style="margin-bottom:14px"><button class="cta soft" data-act="dlgPlay">ฟังทั้งบท</button><button class="cta" data-act="dlgStart">ฝึกเลือกคำตอบ</button><button class="cta soft" data-act="roleStart">ฝึกพูดโต้ตอบ</button></div>
  <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.map(l=>bubble(l)).join('')}</div></div>`;
  const at=pos[V.i],ans=d.lines[at][1];
  return `<div class="panel">${head}
@@ -529,6 +549,21 @@ function dlg(){
  <div class="opts">${V.order.map((o,i)=>{let c='';if(V.pick){if(o===ans)c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="dlgAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>
  ${V.pick?`<div class="fb ${V.pick===ans?'ok':'no'}"><b>${V.pick===ans?'ถูกต้อง +10 XP':'ยังไม่ใช่ ประโยคที่เหมาะคือข้อที่เป็นสีเขียว'}</b></div><div class="row" style="margin-top:14px"><button class="cta" data-act="dlgNext" id="nextBtn">${V.i+1<pos.length?'ข้อต่อไป':'ดูผล'}</button></div>`:''}
  </div>`;
+}
+// Role play: the app says the other person's lines, the learner says their own from the Thai meaning.
+// Without speech recognition the learner says it aloud, checks the sentence and marks it.
+function role(d,pos,head){
+ const at=pos[V.i],[,en,th]=d.lines[at],done=V.state==='done';
+ return `<div class="panel">${head}
+ <div class="chat" role="log" aria-label="บทสนทนา">${d.lines.slice(0,at).map(l=>bubble(l)).join('')}
+ ${done?bubble(d.lines[at]):`<div class="bub bb ask"><span class="who">ถึงตาคุณพูด</span><span lang="th" style="font-family:'IBM Plex Sans Thai',sans-serif">${esc(th)}</span>${V.show?`<span lang="en" style="flex-basis:100%">${esc(en)} ${spk(en)}</span>`:''}</div>`}</div>
+ <div role="status" aria-live="polite">
+ ${V.heard?`<div class="fb ${V.ok?'ok':done?'no':''}" style="${V.ok||done?'':'background:var(--blue2)'}"><b>${V.ok?'พูดได้ดีมาก +10 XP':done?'ลองครบ 3 ครั้งแล้ว ฟังตัวอย่างแล้วไปต่อกัน':'ยังไม่ตรง ลองอีกครั้ง หรือกดดูประโยค'}</b><p>ระบบได้ยินว่า: <span lang="en">${esc(V.heard)}</span></p></div>`:''}
+ ${V.err?`<p class="note" style="font-size:15px">${esc(V.err)}</p>`:''}</div>
+ <div class="row" style="margin-top:16px">${done?`<button class="cta" data-act="roleNext" id="nextBtn">${V.i+1<pos.length?'ต่อไป':'ดูผล'}</button>`
+ :`${SR?`<button class="cta mic" data-act="roleListen" ${V.state==='listening'?'aria-busy="true"':''}>${V.state==='listening'?'กำลังฟัง...':V.tries?'พูดอีกครั้ง':'แตะแล้วพูด'}</button>`:''}
+ ${V.show?(SR?'':'<button class="cta" data-act="roleSelf" data-ok="1">พูดได้</button><button class="back" data-act="roleSelf" data-ok="0">ยังไม่คล่อง</button>'):`<button class="${SR?'back':'cta'}" data-act="roleShow">${SR?'ดูประโยค':'พูดออกเสียง แล้วกดดูประโยค'}</button>`}
+ ${SR?'<button class="back" data-act="roleSelf" data-ok="0">ข้าม</button>':''}`}</div></div>`;
 }
 function dlgOrder(d,at){
  return shuffle([d.lines[at][1],...d.wrong[bPos(d).indexOf(at)]]);
@@ -598,12 +633,13 @@ const A={
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
  learn(el){if(el.dataset.lv){S.lv=el.dataset.lv;persist()}learnTopic(el.dataset.t)},
  say(el,e){e.stopPropagation();say(el.dataset.t)},
- flip(){if(!V.shown){V.shown=true;rerender();const r=app.querySelector('.reveal');if(r)r.focus({preventScroll:true})}},
+ flip(){if(!V.shown){const quiet=!thaiFirst();V.shown=true;rerender();if(!quiet)cardVoice();const r=app.querySelector('.reveal');if(r)r.focus({preventScroll:true})}},
  grade(el,e){e.stopPropagation();const q=+el.dataset.q,id=V.list[V.i];V.rep=V.rep||{};grade(id,q);
   // A card marked "not yet" comes back once at the end of this session, so it is seen again while fresh.
   if(!V.rep[id]){V.res[q]++;addXP(5);if(q===0){V.rep[id]=true;V.list.push(id)}}
   persist();
-  if(++V.i>=V.list.length)V.finished=true;V.shown=false;render()},
+  if(++V.i>=V.list.length)V.finished=true;V.shown=false;render();cardVoice()},
+ flashOpt(el){const k=el.dataset.k;S[k]=!S[k];persist();rerender();if(k==='auto')cardVoice()},
  startReview(){startFlash(shuffle(due()).slice(0,20),'ทบทวนคำที่ถึงกำหนด')},
  quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
  quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,{listen:'ฟังแล้วเลือก',spell:'สะกดคำ',dict:'ฟังประโยคแล้วพิมพ์'}[ty]];startQuiz(...lastQuiz)},
@@ -623,7 +659,7 @@ const A={
  sentCheck(){const r=V.rounds[V.i];if(r.bank.length)return;V.checked=true;V.ok=r.ans.map(x=>x.t).join(' ')===r.tok.join(' ');if(V.ok){V.score++;addXP(10);persist()}rerender();feedback(V.ok,V.ok?'ถูกต้อง':'ยังไม่ถูก');if(V.ok)say(r.ex);const b=document.getElementById('nextBtn');if(b)b.focus()},
  sentNext(){if(++V.i>=V.rounds.length)V.finished=true;V.checked=false;render()},
  speakStart(){startSpeak(learnedPool(),'ฝึกพูด')},
- listen(){listen()},
+ listen(){const it=V.items[V.i];hear(speakTarget(it),it.kind,ok=>grade(it.id,ok?2:1))},
  speakSkip(){try{rec&&rec.abort()}catch(e){}V.state='done';V.ok=false;A.speakNext()},
  speakNext(){if(++V.i>=V.items.length)V.finished=true;V.state='idle';V.tries=0;V.heard='';V.err='';V.ok=false;render()},
  setLevel(el){S.lv=el.dataset.lv;persist();rerender()},
@@ -643,6 +679,13 @@ const A={
  stopSay(){stopSay()},
  dlgPlay(){sayAll(DIALOGUES.find(x=>x.id===V.d).lines)},
  dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.order=dlgOrder(d,bPos(d)[0]);render()},
+ roleStart(){leave();V={view:'dlg',d:V.d,mode:'role',i:-1,score:0};A.roleNext()},
+ roleNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;Object.assign(V,{state:'idle',tries:0,heard:'',err:'',ok:false,show:false});
+  if(V.i>=pos.length)V.finished=true;render();
+  if(!V.finished&&pos[V.i]>0)say(d.lines[pos[V.i]-1][1])},
+ roleListen(){const d=DIALOGUES.find(x=>x.id===V.d);hear(d.lines[bPos(d)[V.i]][1],'line')},
+ roleShow(){V.show=true;rerender()},
+ roleSelf(el){try{rec&&rec.abort()}catch(e){}V.state='done';V.heard='';V.err='';if(el.dataset.ok==='1'){V.score++;addXP(5);persist()}rerender();const b=document.getElementById('nextBtn');if(b)b.focus()},
  dlgAns(el){const d=DIALOGUES.find(x=>x.id===V.d),at=bPos(d)[V.i],ans=d.lines[at][1];V.pick=V.order[+el.dataset.i];const ok=V.pick===ans;if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ใช่');say(ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
  dlgNext(){const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);V.i++;V.pick=null;if(V.i>=pos.length){V.finished=true;S.dlg[d.id]=Math.max(S.dlg[d.id]||0,V.score);persist()}else V.order=dlgOrder(d,pos[V.i]);render()},
  readOpen(el){leave();V={view:'read',r:el.dataset.r,i:-1,score:0,open:{}};render()},
@@ -660,7 +703,7 @@ const A={
  restoreText(){const t=document.getElementById('restoreText').value.trim();let o=null;try{o=JSON.parse(t)}catch(e){try{o=JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e2){}}restoreFrom(o)},
  askReset(){V.confirmReset=true;rerender()},
  noReset(){V.confirmReset=false;rerender()},
- doReset(){const{goal,rate,big}=S;S=Object.assign(fresh(),{goal,rate},big?{big}:{});persist();V={view:'stats'};render()}
+ doReset(){const old=S;S=fresh();for(const k of ['goal','rate','big','auto','rev'])if(k in old)S[k]=old[k];persist();V={view:'stats'};render()}
 };
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;

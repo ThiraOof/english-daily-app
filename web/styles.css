@@ -212,3 +212,5 @@ main section:last-child{padding-bottom:50px}
 .again summary{cursor:pointer;font-weight:500;min-height:32px}
 .again .gth{background:var(--card)}
 .back[aria-pressed=true]{background:var(--blue);color:#fff}
+.fopts{margin-top:14px}.fopts .back{font-size:14px}
+.flash .thq{font-size:clamp(28px,6vw,40px);font-weight:600;line-height:1.3}

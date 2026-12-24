@@ -510,3 +510,72 @@ test('reading: open a story, see a meaning and the translation, answer the quest
   assert.strictEqual(load({ saved: { read: { lostphone: 3, nope: 2, trip: 9 } } }).app.S.read.trip, undefined);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('role play with the microphone: saying the line passes, another line does not', async () => {
+  const t = load({ speech: true });
+  t.click('[data-act=tab][data-v=dlist]');
+  t.click('[data-act=dlgOpen][data-d=cafe]');
+  t.click('[data-act=roleStart]');
+  const d = t.w.eval('DIALOGUES').find(x => x.id === 'cafe'), b = d.lines.filter(l => l[0] === 'B');
+  assert.ok(t.said.includes(d.lines[0][1]), 'the other person is read aloud');
+  assert.ok(!t.text().includes(b[0][1]), 'the sentence is hidden at first');
+  t.w.__heard = ['good night']; t.click('[data-act=roleListen]');
+  await until(() => /ยังไม่ตรง/.test(t.text()));
+  assert.match(t.text(), /ยังไม่ตรง/);
+  for (const l of b) {
+    t.w.__heard = [l[1]]; t.click('[data-act=roleListen]');
+    await until(() => t.app.V.state === 'done');
+    assert.ok(t.d.querySelector('.fb.ok'));
+    t.click('[data-act=roleNext]');
+  }
+  assert.match(t.text(), /3\/3/);
+  assert.strictEqual(t.app.S.xp, 30);
+  assert.deepStrictEqual(t.errors, []);
+});
+
+test('role play without a microphone: say it, look, mark it', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=dlist]');
+  t.click('[data-act=dlgOpen][data-d=taxi]');
+  t.click('[data-act=roleStart]');
+  for (let i = 0; i < 3; i++) { t.click('[data-act=roleShow]'); t.click('[data-act=roleSelf][data-ok="1"]'); t.click('[data-act=roleNext]'); }
+  assert.match(t.text(), /3\/3/);
+  assert.strictEqual(t.app.S.xp, 15);
+});
+
+test('cards can read the word aloud and can ask from Thai to English', () => {
+  const t = load({ saved: { words: { hello: { box: 1, due: 0, r: 1, x: 0 } } } });
+  t.click('.hero [data-act=startReview]');
+  assert.strictEqual(t.said.length, 0);
+  t.click('[data-act=flashOpt][data-k=auto]');
+  assert.deepStrictEqual(t.said, ['hello']);
+  t.click('[data-act=flashOpt][data-k=rev]');
+  assert.ok(!/hello/i.test(t.d.querySelector('.flash').textContent), 'the English is hidden');
+  t.click('.flash');
+  assert.deepStrictEqual(t.said, ['hello', 'hello']);
+  assert.match(t.d.querySelector('.flash').textContent, /hello/);
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=learn][data-t=food]');
+  assert.ok(t.d.querySelector('.flash .en'), 'a word never seen before still shows its English');
+});
+
+test('a wrong answer shows what was chosen or typed', () => {
+  const t = load();
+  t.click('[data-act=quizType][data-q=spell]');
+  const w = t.app.W.find(x => x.id === t.app.V.qs[0].id);
+  t.d.getElementById('spell').value = w.en.slice(0, -1);
+  t.d.querySelector('form[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.match(t.text(), /เกือบถูกแล้ว/);
+  const u = load();
+  u.click('[data-act=topic][data-t=food]');
+  for (let n = 0; n < 40; n++) {
+    u.click('[data-act=topic][data-t=food],[data-act=quizTopic],[data-act=quizAgain]');
+    const q = u.app.V.qs && u.app.V.qs[0];
+    if (!q || q.ty !== 'en2th') { u.click('#tabs [data-v=home]'); u.click('[data-act=topic][data-t=food]'); continue; }
+    const right = u.app.W.find(x => x.id === q.id).th;
+    u.click(u.d.querySelectorAll('[data-act=ans]')[q.opts.findIndex(o => o !== right)]);
+    assert.match(u.text(), /ที่คุณเลือก/);
+    return;
+  }
+  assert.fail('no such question came up');
+});
