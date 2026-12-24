@@ -7,7 +7,7 @@ const COMBOS=[
 ["dishes", "My brother ___ the dishes every night.", ["does", "makes", "has"], "พี่ชายฉันล้างจานทุกคืน", "ล้างจานใช้ do the dishes หรือ wash the dishes"],
 ["decision", "We need to ___ a decision today.", ["make", "do", "get"], "เราต้องตัดสินใจวันนี้", "ตัดสินใจใช้ make a decision"],
 ["friends", "It is easy to ___ friends here.", ["make", "do", "take"], "ที่นี่หาเพื่อนใหม่ได้ง่าย", "หาเพื่อนใหม่ใช้ make friends"],
-["break", "Let us ___ a break.", ["take", "make", "do"], "พักกันเถอะ", "พักใช้ take a break"],
+["break", "Let's ___ a break.", ["take", "make", "do"], "พักกันเถอะ", "พักใช้ take a break"],
 ["breakfast", "We ___ breakfast at seven.", ["have", "take", "do"], "เรากินอาหารเช้าตอนเจ็ดโมง", "กินมื้ออาหารใช้ have ไม่ใช้ take"],
 ["party", "They are going to ___ a party on Saturday.", ["have", "do", "open"], "พวกเขาจะจัดงานเลี้ยงวันเสาร์", "จัดงานเลี้ยงใช้ have a party ไม่ใช้ open"],
 ["medicine", "You should ___ this medicine after meals.", ["take", "eat", "make"], "คุณควรกินยานี้หลังอาหาร", "กินยาใช้ take ไม่ใช้ eat"],
@@ -35,4 +35,4 @@ const COMBOS=[
 ["risk", "Do not ___ that risk.", ["take", "make", "do"], "อย่าเสี่ยงแบบนั้น", "เสี่ยงใช้ take a risk"],
 ["notes", "She always ___ notes in meetings.", ["takes", "makes up", "does"], "เธอจดบันทึกในที่ประชุมเสมอ", "จดบันทึกใช้ take notes"],
 ["sense", "Your idea ___ sense.", ["makes", "does", "has"], "ความคิดของคุณสมเหตุสมผล", "สมเหตุสมผลใช้ make sense"],
-["touch", "Let us keep in ___.", ["touch", "contact with", "call"], "ติดต่อกันไว้นะ", "ติดต่อกันอยู่ใช้ keep in touch"]];
+["touch", "Let's keep in ___.", ["touch", "contact with", "call"], "ติดต่อกันไว้นะ", "ติดต่อกันอยู่ใช้ keep in touch"]];
