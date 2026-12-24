@@ -28,6 +28,13 @@ const DIALOGUES=[
   ['B','Yes, please. I am in a hurry.','ขึ้นค่ะ ฉันรีบอยู่'],
   ['A','We are here. That is three hundred baht.','ถึงแล้วครับ สามร้อยบาทครับ'],
   ['B','Here you are. Keep the change.','นี่ค่ะ ไม่ต้องทอนค่ะ']]},
+ {id:'plans',lv:'A1',en:'Making plans with a friend',th:'นัดเพื่อนไปเที่ยว',lines:[
+  ['A','Are you free on Saturday?','วันเสาร์ว่างไหม'],
+  ['B','Yes, I am. What do you want to do?','ว่างนะ อยากทำอะไรเหรอ'],
+  ['A','Let\'s go to the new mall.','ไปห้างใหม่กันเถอะ'],
+  ['B','Good idea. What time?','ความคิดดี กี่โมงดี'],
+  ['A','How about eleven in the morning?','สิบเอ็ดโมงเช้าดีไหม'],
+  ['B','Perfect. See you there.','ได้เลย เจอกันที่นั่นนะ']]},
  {id:'hotel',lv:'A2',en:'Checking in at a hotel',th:'เช็กอินโรงแรม',lines:[
   ['A','Good evening. How can I help you?','สวัสดีตอนเย็นค่ะ มีอะไรให้ช่วยไหมคะ'],
   ['B','Hi, I have a reservation. My name is Ken.','สวัสดีครับ ผมจองห้องไว้ ชื่อเคนครับ'],
@@ -64,6 +71,13 @@ const DIALOGUES=[
   ['B','Here it is. Do I need to deposit money today?','นี่ค่ะ วันนี้ต้องฝากเงินเลยไหมคะ'],
   ['A','Yes, at least five hundred baht.','ครับ อย่างน้อยห้าร้อยบาทครับ'],
   ['B','Okay. Can I also get a debit card?','ได้ค่ะ ขอบัตรเดบิตด้วยได้ไหมคะ']]},
+ {id:'checkin',lv:'A2',en:'Checking in at the airport',th:'เช็กอินที่สนามบิน',lines:[
+  ['A','Good morning. Where are you flying to today?','สวัสดีค่ะ วันนี้บินไปไหนคะ'],
+  ['B','To Tokyo. Here is my passport.','ไปโตเกียวครับ นี่หนังสือเดินทางครับ'],
+  ['A','Thank you. Do you have any bags to check in?','ขอบคุณค่ะ มีกระเป๋าโหลดใต้เครื่องไหมคะ'],
+  ['B','Yes, just one suitcase.','มีครับ กระเป๋าเดินทางใบเดียวครับ'],
+  ['A','Would you like a window or an aisle seat?','ต้องการที่นั่งริมหน้าต่างหรือริมทางเดินคะ'],
+  ['B','A window seat, please.','ขอริมหน้าต่างครับ']]},
  {id:'interview',lv:'B1',en:'Job interview',th:'สัมภาษณ์งาน',lines:[
   ['A','Can you tell me a little about yourself?','ช่วยเล่าเกี่ยวกับตัวคุณสั้นๆ ได้ไหมคะ'],
   ['B','Sure. I have worked in sales for three years.','ได้ครับ ผมทำงานด้านการขายมาสามปีแล้วครับ'],
