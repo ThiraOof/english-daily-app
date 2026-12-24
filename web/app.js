@@ -755,7 +755,8 @@ const SAME={eye:['i','aye'],hour:['our'],buy:['by','bye'],write:['right'],flower
 
 /* sentence builder */
 function startSent(pool,label){
- const ok=shuffle(pool.filter(w=>w.ex&&w.exth&&w.ex.split(' ').length>=3&&w.ex.split(' ').length<=9));
+ const fit=w=>w.ex&&w.exth&&w.ex.split(' ').length>=3&&w.ex.split(' ').length<=9;
+ let ok=shuffle(pool.filter(fit));if(!ok.length)ok=shuffle(W.filter(w=>w.t==='basic'&&fit(w))); // own words may have no Thai sentence
  const rounds=ok.slice(0,5).map(w=>{const tok=w.ex.split(' ');let sh=shuffle(tok.map((t,i)=>({t,i})));let g=0;while(sh.every((x,i)=>x.t===tok[i])&&g++<10)sh=shuffle(sh);return {ex:w.ex,exth:w.exth,tok,bank:sh,ans:[]}});
  V={view:'sent',rounds,i:0,score:0,label,checked:false};render();
 }
