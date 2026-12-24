@@ -21,6 +21,16 @@ const GRAMMAR=[
    ['___ works at a bank.',['He','Him','His'],'He','เป็นคนที่ทำกริยา works จึงใช้ He'],
    ['That is ___ house. They live there.',['they','them','their'],'their','บอกว่าเป็นบ้านของพวกเขา จึงใช้ their'],
    ['Ton is my friend. I see ___ every day.',['he','him','his'],'him','อยู่หลังกริยา see จึงใช้ him']]},
+ {id:'havehas',lv:'A1',en:"have / has",th:"บอกว่ามีอะไร",
+  points:[
+   ["I, you, we, they ใช้ have ส่วน he, she, it ใช้ has", "I have a cat. She has a cat."],
+   ["ประโยคปฏิเสธใช้ do not have และ does not have (กลับเป็น have)", "He does not have a car."],
+   ["have ใช้กับมื้ออาหารและกิจกรรมด้วย", "We have lunch at noon."]],
+  qs:[
+   ["My sister ___ two children.", ["has", "have", "having"], "has", "My sister คือ she จึงใช้ has"],
+   ["They ___ a big garden.", ["have", "has", "is"], "have", "They ใช้ have"],
+   ["He does not ___ a phone.", ["have", "has", "had"], "have", "หลัง does not ใช้ have ไม่ใช้ has"],
+   ["Do you ___ any questions?", ["have", "has", "are"], "have", "คำถามที่ขึ้นด้วย Do ใช้ have"]]},
  {id:'plural',lv:'A1',en:'Plural nouns',th:'คำนามมากกว่าหนึ่ง',
   points:[
    ['ของมากกว่าหนึ่งชิ้น เติม s','one book → two books'],
@@ -380,16 +390,6 @@ const GRAMMAR=[
    ["___ the traffic, we arrived on time.", ["Despite", "Although", "However"], "Despite", "ตามด้วยคำนาม the traffic จึงใช้ Despite"],
    ["The phone is expensive. ___, it works very well.", ["However", "Although", "Despite"], "However", "ขึ้นประโยคใหม่และมี , ตามหลัง จึงใช้ However"],
    ["Despite ___ hard, he did not pass the test.", ["studying", "he studied", "study"], "studying", "หลัง despite ใช้กริยาเติม -ing"]]},
- {id:'havehas',lv:'A1',en:"have / has",th:"มี และ กินอาหาร",
-  points:[
-   ["I, you, we, they ใช้ have ส่วน he, she, it ใช้ has", "I have a cat. She has a cat."],
-   ["ประโยคปฏิเสธใช้ do not have และ does not have (กลับเป็น have)", "He does not have a car."],
-   ["have ใช้กับมื้ออาหารและกิจกรรมด้วย", "We have lunch at noon."]],
-  qs:[
-   ["My sister ___ two children.", ["has", "have", "having"], "has", "My sister คือ she จึงใช้ has"],
-   ["They ___ a big garden.", ["have", "has", "is"], "have", "They ใช้ have"],
-   ["He does not ___ a phone.", ["have", "has", "had"], "have", "หลัง does not ใช้ have ไม่ใช้ has"],
-   ["Do you ___ any questions?", ["have", "has", "are"], "have", "คำถามที่ขึ้นด้วย Do ใช้ have"]]},
  {id:'phrasal',lv:'A2',en:"turn it off / turn off the light",th:"กริยาที่มีสองคำ",
   points:[
    ["กริยาบางตัวมาคู่กับคำสั้นๆ แล้วความหมายเปลี่ยน", "turn on, turn off, pick up, put on"],

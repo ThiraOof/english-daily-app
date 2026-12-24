@@ -375,7 +375,9 @@ test('answer boxes do not let the phone keyboard autocorrect English answers', (
   const s = t.d.getElementById('wsearch');
   assert.strictEqual(s.getAttribute('autocorrect'), 'off');
   const src = require('fs').readFileSync(require('path').join(__dirname, '../web/app.js'), 'utf8');
-  assert.strictEqual((src.match(/id="spell" lang="en"[^>]*autocorrect="off"/g) || []).length, 2);
+  const boxes = src.match(/<input[^>]*id="spell" lang="en"[^>]*/g);
+  assert.ok(boxes.length >= 2);
+  for (const b of boxes) for (const a of ['autocorrect="off"', 'autocapitalize="off"', 'spellcheck="false"']) assert.ok(b.includes(a), a + ' missing in ' + b);
 });
 
 test('a whole topic can be listened to, word then example', () => {
