@@ -1889,3 +1889,19 @@ test('quiet mode: nothing is read aloud and no question needs listening, until s
   assert.ok(u.d.querySelector('[data-act=quizType][data-q=listen]'));
   assert.deepStrictEqual(t.errors.concat(u.errors), []);
 });
+
+test('turning a sentence into its negative or question: three different choices, one right, remembered', () => {
+  const t = load();
+  const L = t.w.eval('TURNS');
+  assert.strictEqual(new Set([...L].map(x => x[0])).size, L.length);
+  for (const [id, said, th, o, why] of L) {
+    assert.strictEqual(new Set(o).size, 3, id);
+    for (const s of [said, ...o]) assert.match(s, id[0] === 'q' && s !== said ? /^[A-Z][^.]*\?$/ : /^[A-Z][^?]*\.$/, s);
+    assert.match(th + why, /[\u0E00-\u0E7F]/);
+  }
+  t.click('[data-act=turnStart]');
+  const q = t.app.V.items[0];
+  t.click(`[data-act=drillAns][data-i="${q.opts.indexOf(q.ans)}"]`);
+  assert.strictEqual(t.app.S.turn[q.id], 1);
+  assert.deepStrictEqual(t.errors, []);
+});

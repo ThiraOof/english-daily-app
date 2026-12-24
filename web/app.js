@@ -68,7 +68,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
- for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['fam',FAMILIES],['stress',STRESS],['ends',ENDS],['opp',OPPS],['phr',PHRASES.flatMap(g=>g.lines)]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
+ for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['fam',FAMILIES],['stress',STRESS],['ends',ENDS],['opp',OPPS],['turn',TURNS],['phr',PHRASES.flatMap(g=>g.lines)]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('fav' in f)f.fav=Array.isArray(f.fav)?[...new Set(f.fav)].filter(en=>typeof en==='string'&&sentences().has(en)).slice(0,FAV_MAX):[];
  if('pat' in f){const m={};if(f.pat&&typeof f.pat==='object')for(const p of PATTERNS)if(+f.pat[p.id]>=0)m[p.id]=Math.min(p.lines.length,+f.pat[p.id]);f.pat=m}
@@ -343,7 +343,7 @@ const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
 // Over ten days the third step is three stories, two conversations, two sentence patterns and three of the short drills, so they are not forgotten.
 function shortDrill(){
  if(slips().length>=8)return{t:'แก้ข้อที่เคยตอบผิด',s:'10 ข้อ',b:'data-act="slipStart"'};
- const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'},{t:'เลือกรูปของคำ',s:'8 ข้อ',b:'data-act="famStart"'},{t:'คำตรงข้าม',s:'10 ข้อ',b:'data-act="oppStart"'},{t:'เขียนวันละนิด',s:'2 ถึง 3 ประโยค',b:'data-act="diaryOpen"'}];
+ const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'},{t:'คำที่ใช้คู่กัน',s:'8 ข้อ',b:'data-act="comboStart"'},{t:'คำที่มักสับสน',s:'8 ข้อ',b:'data-act="mixupStart"'},{t:'เลือกรูปของคำ',s:'8 ข้อ',b:'data-act="famStart"'},{t:'คำตรงข้าม',s:'10 ข้อ',b:'data-act="oppStart"'},{t:'เปลี่ยนเป็นปฏิเสธและคำถาม',s:'8 ข้อ',b:'data-act="turnStart"'},{t:'เขียนวันละนิด',s:'2 ถึง 3 ประโยค',b:'data-act="diaryOpen"'}];
  if(canSpeak())list.push({t:'ฟังจับใจความ',s:'1 บทสนทนา 2 ข้อ',b:'data-act="hearNext"'},{t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'},{t:'เน้นเสียงพยางค์ไหน',s:'8 ข้อ',b:'data-act="stressStart"'},{t:'ฟังแล้วจดตามที่สะกด',s:'10 ข้อ',b:'data-act="abcStart"'},{t:'ฟังตัวเลข',s:'10 ข้อ',b:'data-act="numsStart"'},{t:'เสียงท้าย -ed และ -s',s:'10 ข้อ',b:'data-act="endsStart"'});
  const w=today()/5|0; // which turn this is, counting both kinds of drill day
  return list[(w+(w/2|0)+(today()%5===3?1:0))%list.length];
@@ -413,6 +413,7 @@ function homeModes(){
   ['อ่านและไวยากรณ์',true,'Gr','ไวยากรณ์',`${GRAMMAR.length} บทสั้นๆ อธิบายเป็นภาษาไทย`,go('glist')],
   ['อ่านและไวยากรณ์',true,'I\'d','โครงประโยคใช้บ่อย',`${PATTERNS.length} แบบ เช่น I would like to แล้วเปลี่ยนคำได้เอง`,go('pats')],
   ['อ่านและไวยากรณ์',true,'ผิด?','จุดที่คนไทยมักผิด',`${MISTAKES.length} ประโยค เลือกแบบที่ถูก แล้วดูเหตุผล`,'data-act="mistStart"'],
+  ['อ่านและไวยากรณ์',true,'ไม่ ?','เปลี่ยนเป็นปฏิเสธและคำถาม',`${TURNS.length} ข้อ เช่น She likes เป็น Does she like`,'data-act="turnStart"'],
   ['อ่านและไวยากรณ์',true,'V1-3','กริยา 3 ช่อง',`${VERBS.length} คำที่ต้องจำ เช่น go went gone`,go('vlist')],
   ['อ่านและไวยากรณ์',true,'คู่','คำที่ใช้คู่กัน',`${COMBOS.length} ประโยค เช่น ทำการบ้านใช้ do หรือ make`,'data-act="comboStart"'],
   ['อ่านและไวยากรณ์',true,'?','คำที่มักสับสน',`${MIXUPS.length} ประโยค เช่น borrow กับ lend, fun กับ funny`,'data-act="mixupStart"'],
@@ -720,7 +721,8 @@ const oppQ=([id,a,b,f])=>{
  const p=byId[b].pos[0],also=OPPS.filter(x=>x[1]===a).map(x=>x[2]),pool=OPPS.filter(x=>x[3]!==f&&!also.includes(x[1])&&!alike(byId[x[1]],byId[b])&&!alike(byId[x[1]],byId[a])),wrong=[];
  for(const x of shuffle(pool.filter(x=>byId[x[1]].pos[0]===p)).concat(shuffle(pool)))if(wrong.length<3&&!wrong.includes(x[1]))wrong.push(x[1]);
  return {id,label:'คำไหนตรงข้ามกับคำนี้',en:a,prompt:byId[a].th,opts:shuffle([b,...wrong]),ans:b,full:a+', '+b,why:`${b} แปลว่า ${byId[b].th}`}};
-const AGAIN={opp:()=>[OPPS,oppQ],mist:()=>[MISTAKES,mistQ],verb:()=>[VERBS,verbQ],vsent:()=>[VERB_SENTS,verbSentQ],combo:()=>[COMBOS,gapQ('คำไหนใช้คู่กัน')],mixup:()=>[MIXUPS,gapQ('คำไหนถูก')],fam:()=>[FAMILIES,gapQ('เลือกรูปที่ถูกของคำ')],gq:()=>[GRAMMAR.flatMap(allQs),gramQ]};
+const turnQ=([id,s,th,o,why])=>({id,sent:1,label:id[0]==='n'?'ทำเป็นประโยคปฏิเสธ':'ทำเป็นประโยคคำถาม',en:s,prompt:th,opts:shuffle(o),ans:o[0],full:o[0],why});
+const AGAIN={turn:()=>[TURNS,turnQ],opp:()=>[OPPS,oppQ],mist:()=>[MISTAKES,mistQ],verb:()=>[VERBS,verbQ],vsent:()=>[VERB_SENTS,verbSentQ],combo:()=>[COMBOS,gapQ('คำไหนใช้คู่กัน')],mixup:()=>[MIXUPS,gapQ('คำไหนถูก')],fam:()=>[FAMILIES,gapQ('เลือกรูปที่ถูกของคำ')],gq:()=>[GRAMMAR.flatMap(allQs),gramQ]};
 // Keeps a missed question until it is answered right; the oldest go first when there are too many.
 function slip(st,id,ok){
  if(!AGAIN[st])return;const k=st+'|'+id,m=S.slip=S.slip||{};delete m[k];
@@ -1320,6 +1322,7 @@ const A={
   startDrill('ends',ENDS,([w,at,th])=>({id:w,hear:1,label:'ท้ายคำนี้ออกเสียงแบบไหน',prompt:th,en:w,opts:ed.includes(at)?ed:s,ans:at,full:w,
    why:{'/t/':'-ed ตามหลังเสียงไม่ก้อง จึงเป็น /t/','/d/':'-ed ตามหลังสระหรือเสียงก้อง จึงเป็น /d/','/ɪd/':'-ed ตามหลัง t หรือ d จึงเพิ่มเป็นอีกพยางค์ /ɪd/','/s/':'-s ตามหลังเสียงไม่ก้อง จึงเป็น /s/','/z/':'-s ตามหลังสระหรือเสียงก้อง จึงเป็น /z/','/ɪz/':'ตามหลังเสียง s z sh ch หรือ j จึงเพิ่มเป็นอีกพยางค์ /ɪz/'}[at]}),10,ENDS.length,'endsStart');say(V.items[0].en)},
  comboStart(){startDrill('combo',COMBOS,gapQ('คำไหนใช้คู่กัน'),8,COMBOS.length,'comboStart')},
+ turnStart(){startDrill('turn',TURNS,turnQ,8,TURNS.length,'turnStart')},
  oppStart(){startDrill('opp',OPPS,oppQ,10,OPPS.length,'oppStart')},
  famStart(){startDrill('fam',FAMILIES,gapQ('เลือกรูปที่ถูกของคำ'),8,FAMILIES.length,'famStart')},
  mixupStart(){startDrill('mixup',MIXUPS,gapQ('คำไหนถูก'),8,MIXUPS.length,'mixupStart')},
