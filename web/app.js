@@ -1018,11 +1018,21 @@ function rlist(){
 }
 // Is this word already in the course or among the learner's own words?
 const hasWord=en=>{const k=en.toLowerCase();return W.some(w=>w.en.toLowerCase()===k)};
+// What one word of a story means: a word of the course in any of its forms, or one of the small words.
+let formMap=null;
+function meaning(t){
+ if(!formMap){formMap=new Map();for(const w of CORE){const k=w.en.toLowerCase();if(k.includes(' '))continue;const v=/^v/.test(w.pos)&&VERBS.find(x=>x[0]===k);
+  for(const f of wordForms(k,w.pos,v?v.slice(1,3).join('/').split('/'):[]))if(f===k||!formMap.has(f))formMap.set(f,w)}}
+ const k=t.toLowerCase().replace(/\u2019/g,"'"),b=k.replace(/'s$/,'');
+ for(const x of[k,b]){const w=formMap.get(x);if(w&&w.en.toLowerCase()===x)return{en:w.en,th:w.th};if(LITTLE.hasOwnProperty(x))return{en:x==='i'||x.startsWith("i'")?x[0].toUpperCase()+x.slice(1):x,th:LITTLE[x]};if(w)return{en:w.en,th:w.th}}
+ return /^[A-Z]/.test(t)?{en:t,th:'ชื่อคนหรือสถานที่'}:null;
+}
+const tapWords=en=>en.split(/([A-Za-z\u00c0-\u00ff][A-Za-z\u00c0-\u00ff'\u2019-]*)/).map((x,i)=>i%2?`<span class="tw" data-act="peek" data-w="${esc(x)}">${esc(x)}</span>`:esc(x)).join('');
 // The story text. Phrases from the word list become buttons that show their meaning.
 function story(r){
  const list=Object.keys(r.words);
  const line=en=>{
-  const w=list.find(k=>en.includes(k));if(!w)return esc(en);
+  const w=list.find(k=>en.includes(k));if(!w)return V.peek?tapWords(en):esc(en);
   const i=en.indexOf(w),open=V.open&&V.open[w];
   return line(en.slice(0,i))+`<button class="gw" data-act="gloss" data-w="${esc(w)}" aria-expanded="${!!open}">${esc(w)}</button>${open?`<span class="gth" lang="th">${esc(r.words[w])}${hasWord(w)?'':` <button class="keepw" data-act="glossKeep" data-w="${esc(w)}">+ เก็บไว้ฝึก</button>`}</span>`:''}`+line(en.slice(i+w.length));
  };
@@ -1035,8 +1045,9 @@ function read(){
   return `<div class="panel">${head}<div class="q done"><h2>${esc(r.th)}</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px">${nx?`<button class="cta" data-act="readOpen" data-r="${nx.id}">เรื่องต่อไป: ${esc(nx.th)}</button>`:''}<button class="cta soft" data-act="readOpen" data-r="${r.id}">อ่านอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="rlist">เรื่องอื่น</button>${planBtn()}</div></div></div>`}
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(r.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(r.th)} · ระดับ ${esc(r.lv)}</p>
- <div class="row" style="margin-bottom:14px">${V.hide?'':`<button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button>`}<button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="back spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button><button class="back spkonly" data-act="shadow">พูดตามทีละประโยค</button></div>
+ <div class="row" style="margin-bottom:14px">${V.hide?'':`<button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button>`}${V.hide?'':`<button class="back" data-act="peekOn" aria-pressed="${!!V.peek}">แตะแปลทีละคำ</button>`}<button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="back spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button><button class="back spkonly" data-act="shadow">พูดตามทีละประโยค</button></div>
  <div class="q">${V.hide?'<p style="font-size:17px;margin:0">ซ่อนเรื่องไว้แล้ว ฟังให้จบสักหนึ่งหรือสองรอบ แล้วลองตอบคำถามโดยไม่เปิดเรื่องดู</p>':story(r)}</div>
+ ${V.peek&&!V.hide?'<div id="peek" class="peek" role="status"><span class="note">แตะคำไหนก็ได้ในเรื่อง เพื่อดูความหมาย</span></div>':''}
  <div class="row" style="margin-top:16px"><button class="cta" data-act="readStart">ตอบคำถาม</button></div></div>`;
  const [q,,ans,why]=r.qs[V.i];
  return `<div class="panel">${head}
@@ -1244,10 +1255,15 @@ const A={
  shadowNext(){if(++V.i>=V.lines.length){V.finished=true;addXP(10);mark('t');persist();stopSay();render()}else{render();A.shadowSay()}},
  shadowAgain(){V.i=0;V.finished=false;render();A.shadowSay()},
  shadowBack(){stopSay();V=V.from;render()},
+ peekOn(){V.peek=!V.peek;rerender()},
+ peek(el){
+  const t=el.dataset.w,m=meaning(t),box=document.getElementById('peek');if(!box)return;
+  for(const x of app.querySelectorAll('.tw.on'))x.classList.remove('on');el.classList.add('on');
+  box.innerHTML=`${spk(t)}<span><b lang="en">${esc(t)}</b>${m&&m.en.toLowerCase()!==t.toLowerCase()?` <span class="note">มาจาก <span lang="en">${esc(m.en)}</span></span>`:''}<br>${m?esc(m.th):'ยังไม่มีคำนี้ในแอป ลองดูคำแปลทั้งประโยค'}</span>`;say(t)},
  readTh(){V.th=!V.th;rerender()},
  readHide(){V.hide=!V.hide;stopSay();render();if(V.hide)A.readPlay()},
  readPlay(){sayAll(curR().lines.map(l=>['B',l[0]]))},
- readStart(){leave();V.i=0;V.pick=null;V.th=false;V.order=shuffle(curR().qs[0][1]);render()},
+ readStart(){leave();V.i=0;V.pick=null;V.th=false;V.peek=false;V.order=shuffle(curR().qs[0][1]);render()},
  readAns(el){const q=curR().qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},
  readNext(){const r=curR();V.i++;V.pick=null;if(V.i>=r.qs.length){V.finished=true;S.read[r.id]=Math.max(S.read[r.id]||0,V.score);mark('t');persist()}else V.order=shuffle(r.qs[V.i][1]);render()},
  setCards(el){S.set=+el.dataset.n;persist();rerender()},

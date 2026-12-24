@@ -1448,3 +1448,24 @@ test('home: four exercises of a group show, the rest open on a tap and stay open
   const names = [...t.d.querySelectorAll('.mode b')].map(b => b.textContent);
   assert.strictEqual(new Set(names).size, names.length);
 });
+
+test('stories: any word can be tapped for its meaning, and nearly all are known', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=rlist]');
+  t.click('[data-act=readOpen]');
+  assert.strictEqual(t.d.querySelector('.tw'), null);
+  t.click('[data-act=peekOn]');
+  let known = 0, all = 0;
+  for (const r of t.w.eval('READINGS')) {
+    t.app.V.r = r.id;
+    t.app.A.peekOn(); t.app.A.peekOn();
+    for (const b of t.d.querySelectorAll('.tw')) {
+      t.app.A.peek(b);
+      all++;
+      if (!/ยังไม่มีคำนี้/.test(t.d.getElementById('peek').textContent)) known++;
+    }
+  }
+  assert.ok(all > 1500, String(all));
+  assert.ok(known / all > 0.98, known + ' of ' + all);
+  assert.deepStrictEqual(t.errors, []);
+});
