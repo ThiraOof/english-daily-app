@@ -6,7 +6,7 @@ const WEB = path.join(__dirname, '..', 'web');
 
 function load({ saved, speech } = {}) {
   let html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
-  html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, f) =>
+  html = html.replace(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g, (m, f) =>
     '<script>' + fs.readFileSync(path.join(WEB, f), 'utf8') + '</script>');
   const errors = [];
   const said = [];

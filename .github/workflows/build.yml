@@ -35,6 +35,9 @@ jobs:
             echo "UPLOAD_KEYSTORE_PATH=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"
           fi
 
+      - name: Use plain file names inside the Android app
+        run: sed -i 's/?v=__BUILD__//g' web/index.html
+
       - name: Build APK
         env:
           UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
