@@ -449,6 +449,18 @@ function award(){
  const quiet=!S.got&&now.length>1;S.got=S.got||{};for(const n of now)S.got[n]=1;
  if(!quiet)setTimeout(()=>toast('ได้เหรียญใหม่: '+now.join(', ')),0);
 }
+// How far along each level is: the four parts count the same, so 170 words do not drown out ten conversations.
+function levelParts(lv){
+ const ids=TOPICS.filter(t=>t.lv===lv).map(t=>t.id),w=CORE.filter(x=>ids.includes(x.t)),of=(list,done)=>{const a=list.filter(x=>x.lv===lv);return[a.filter(x=>done[x.id]!==undefined).length,a.length]};
+ const parts=[['คำ',w.filter(x=>seen(x.id)).length,w.length],['ไวยากรณ์',...of(GRAMMAR,S.gram)],['บทสนทนา',...of(DIALOGUES,S.dlg)],['เรื่องอ่าน',...of(READINGS,S.read)]].filter(p=>p[2]);
+ return{parts,pct:Math.floor(parts.reduce((s,p)=>s+p[1]/p[2],0)/parts.length*100)};
+}
+function levelBox(){
+ const at=Math.max(0,LEVELS.findIndex(l=>l.id===(S.lv||'A1'))),next=LEVELS[at+1];
+ return `<div class="box"><b>เส้นทางตามระดับ</b> <span class="note">ตอนนี้เรียนระดับ ${LEVELS[at].id}</span>
+ <ul class="tprog lvprog">${LEVELS.map(l=>{const p=levelParts(l.id);return `<li><span><span class="lvb">${l.id}</span> ${esc(l.th)}</span><span class="bar"><b style="width:${p.pct}%"></b></span><span class="note">${p.pct}%</span><small>${p.parts.map(x=>`${x[0]} ${x[1]}/${x[2]}`).join(' · ')}</small></li>`}).join('')}</ul>
+ ${next&&levelParts(LEVELS[at].id).pct>=80?`<div class="row" style="margin-top:12px"><button class="cta" data-act="setLevel" data-lv="${next.id}">ไประดับ ${next.id} ${esc(next.th)}</button></div>`:''}</div>`;
+}
 function progressExtras(){
  const t=today(),cells=[];for(let i=29;i>=0;i--){const n=t-i,xp=S.days[dayKey(n)]||0;cells.push({n,xp,c:xp===0?0:xp<S.goal/2?1:xp<S.goal?2:3})}
  let r=0,x=0;for(const v of Object.values(S.words)){r+=v.r;x+=v.x}
@@ -456,6 +468,7 @@ function progressExtras(){
  return `<div class="box"><b>ฝึกใน 30 วันล่าสุด</b> <span class="note">ต่อเนื่องนานสุด ${bestStreak()} วัน${acc===null?'':` · ตอบถูก ${acc}%`} · ขาดได้ 1 วันใน 7 วัน วันต่อเนื่องไม่หาย</span>
  <div class="heat" role="img" aria-label="ฝึก ${cells.filter(c=>c.xp).length} วัน จาก 30 วัน">${cells.map(c=>`<i class="h${c.c}${c.n===t?' now':''}" title="${dayKey(c.n)}: ${c.xp} XP"></i>`).join('')}</div>
  <div class="legend"><span style="--c:var(--line)">ไม่ได้ฝึก</span><span style="--c:#9fb0ff">ฝึกบ้าง</span><span style="--c:var(--blue)">เกือบถึงเป้า</span><span style="--c:var(--acc)">ถึงเป้า</span></div></div>
+ ${levelBox()}
  <details class="box"><summary><b>รายหมวด</b> <span class="note">เรียนครบ ${TOPICS.filter(tp=>W.every(w=>w.t!==tp.id||seen(w.id))).length}/${TOPICS.length} หมวด</span></summary><ul class="tprog">${TOPICS.map(tp=>{const all=W.filter(w=>w.t===tp.id),n=all.filter(w=>seen(w.id)).length,m=all.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;return `<li><span>${esc(tp.th)}</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span><span class="note">${n}/${all.length}${m?` · แม่น ${m}`:''}</span></li>`}).join('')}</ul></details>
  <div class="box"><b>ไวยากรณ์ บทสนทนา และเรื่องอ่าน</b> <span class="note">ทำแล้ว ${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).length}/${GRAMMAR.length} บท · ${DIALOGUES.filter(d=>S.dlg[d.id]!==undefined).length}/${DIALOGUES.length} บทสนทนา · อ่าน ${READINGS.filter(r=>S.read[r.id]!==undefined).length}/${READINGS.length} เรื่อง</span>
  <ul class="tprog">${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).map(g=>`<li><span>${esc(g.th)}</span><span class="bar"><b style="width:${S.gram[g.id]/g.qs.length*100}%"></b></span><span class="note">${S.gram[g.id]}/${g.qs.length}</span></li>`).join('')||'<li class="note">ยังไม่ได้ทำบทไวยากรณ์</li>'}</ul></div>

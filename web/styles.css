@@ -19,6 +19,8 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#0f1330;--ink:#eef0ff;--mute:#a9aed6;--blue2:#1b2257;--line:#2a3270;--ok:#4fd38c;--bad:#ff8189;--card:#161b42;--link:#9fb0ff;--bad-bg:#4a1820;--warn-bg:#4a3510;--warn:#ffc65c;--ok-bg:#11402a;--gap:#ffa25c;--warm:#4a2a10;}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
+/* Whatever gets the focus, such as the next button, must not end up behind the bars. */
+html{scroll-padding:76px 0 24px;scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.en{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.15;margin:0}
 h2{font-size:24px;margin:0 0 14px}
@@ -155,6 +157,7 @@ main:focus{outline:none}
 @media(max-width:760px){
  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--blue);padding:6px 8px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;box-shadow:0 -4px 16px rgba(0,0,30,.18)}
  .tabs button{flex:1;min-height:48px;font-size:15px}
+ html{scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom))}
  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
  .brand span{display:inline}
  .brand{font-size:16px}
@@ -267,3 +270,4 @@ mark.miss{background:none;color:var(--bad);font-weight:600;text-decoration:under
 .lvl .more>summary{padding:4px 0;font-weight:600;min-height:44px;justify-content:center;margin-bottom:8px}
 .lvl .more{margin-top:-6px}
 .keepw{min-height:32px;padding:2px 10px;margin-left:4px;border-radius:99px;background:var(--acc);color:var(--acc-ink);font-size:14px;font-weight:600}
+.lvprog li small{grid-column:1/-1;font-size:14px;color:var(--mute)}
