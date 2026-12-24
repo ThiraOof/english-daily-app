@@ -1520,3 +1520,17 @@ test('reading aloud: play turns into stop, and back when it ends or is stopped',
   assert.ok(!root.classList.contains('is-reading'));
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('a course word tapped in a story can be added to the words to review', () => {
+  const t = load();
+  t.app.A.readOpen({ dataset: { r: 'morning' } });
+  t.click('[data-act=peekOn]');
+  t.click([...t.d.querySelectorAll('.tw')].find(b => b.textContent === 'breakfast'));
+  t.click('[data-act=peekKeep]');
+  assert.strictEqual(t.app.S.words.breakfast.box, 0);
+  assert.strictEqual(t.app.S.words.breakfast.due, t.app.today());
+  t.click([...t.d.querySelectorAll('.tw')].find(b => b.textContent === 'breakfast'));
+  assert.strictEqual(t.d.querySelector('[data-act=peekKeep]'), null);
+  assert.match(t.d.getElementById('peek').textContent, /เรียนแล้ว/);
+  assert.deepStrictEqual(t.errors, []);
+});

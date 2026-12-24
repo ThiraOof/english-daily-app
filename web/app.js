@@ -1064,7 +1064,7 @@ function meaning(t){
  if(!formMap){formMap=new Map();for(const w of CORE){const k=w.en.toLowerCase();if(k.includes(' '))continue;const v=/^v/.test(w.pos)&&VERBS.find(x=>x[0]===k);
   for(const f of wordForms(k,w.pos,v?v.slice(1,3).join('/').split('/'):[]))if(f===k||!formMap.has(f))formMap.set(f,w)}}
  const k=t.toLowerCase().replace(/\u2019/g,"'"),b=k.replace(/'s$/,'');
- for(const x of[k,b]){const w=formMap.get(x);if(w&&w.en.toLowerCase()===x)return{en:w.en,th:w.th};if(LITTLE.hasOwnProperty(x))return{en:x==='i'||x.startsWith("i'")?x[0].toUpperCase()+x.slice(1):x,th:LITTLE[x]};if(w)return{en:w.en,th:w.th}}
+ for(const x of[k,b]){const w=formMap.get(x);if(w&&w.en.toLowerCase()===x)return{en:w.en,th:w.th,id:w.id};if(LITTLE.hasOwnProperty(x))return{en:x==='i'||x.startsWith("i'")?x[0].toUpperCase()+x.slice(1):x,th:LITTLE[x]};if(w)return{en:w.en,th:w.th,id:w.id}}
  return /^[A-Z]/.test(t)?{en:t,th:'ชื่อคนหรือสถานที่'}:null;
 }
 const peekBox=()=>V.peek?'<div id="peek" class="peek" role="status"><span class="note">แตะคำภาษาอังกฤษคำไหนก็ได้ เพื่อดูความหมาย</span></div>':'';
@@ -1307,7 +1307,9 @@ const A={
  peek(el){
   const t=el.dataset.w,m=meaning(t),box=document.getElementById('peek');if(!box)return;
   for(const x of app.querySelectorAll('.tw.on'))x.classList.remove('on');el.classList.add('on');
-  box.innerHTML=`${spk(t)}<span><b lang="en">${esc(t)}</b>${m&&m.en.toLowerCase()!==t.toLowerCase()?` <span class="note">มาจาก <span lang="en">${esc(m.en)}</span></span>`:''}<br>${m?esc(m.th):'ยังไม่มีคำนี้ในแอป ลองดูคำแปลทั้งประโยค'}</span>`;say(t)},
+  box.innerHTML=`${spk(t)}<span><b lang="en">${esc(t)}</b>${m&&m.en.toLowerCase()!==t.toLowerCase()?` <span class="note">มาจาก <span lang="en">${esc(m.en)}</span></span>`:''}<br>${m?esc(m.th):'ยังไม่มีคำนี้ในแอป ลองดูคำแปลทั้งประโยค'}</span>${m&&m.id?seen(m.id)?'<span class="lv">เรียนแล้ว</span>':`<button class="back" data-act="peekKeep" data-id="${esc(m.id)}">+ เรียนคำนี้</button>`:''}`;say(t)},
+ // An unknown word met while reading joins the words to review today.
+ peekKeep(el){const id=el.dataset.id;if(!seen(id)&&byId[id]){S.words[id]={box:0,due:today(),r:0,x:0};persist();setTabs()}el.outerHTML='<span class="lv" role="status">เพิ่มแล้ว</span>';toast('คำนี้จะอยู่ในการทบทวนวันนี้')},
  readTh(){V.th=!V.th;rerender()},
  readHide(){V.hide=!V.hide;stopSay();render();if(V.hide)A.readPlay()},
  readPlay(){sayAll(curR().lines.map(l=>['B',l[0]]))},
