@@ -14,6 +14,13 @@ const DIALOGUES=[
   ['B','Is it far from here?','ไกลจากที่นี่ไหมครับ'],
   ['A','No, it is about five minutes on foot.','ไม่ไกลค่ะ เดินประมาณห้านาที'],
   ['B','Great, thank you very much.','ดีเลย ขอบคุณมากครับ']]},
+ {id:'restaurant',lv:'A1',en:'At a restaurant',th:'ที่ร้านอาหาร',lines:[
+  ['A','Good evening. A table for two?','สวัสดีตอนเย็นค่ะ สองที่ใช่ไหมคะ'],
+  ['B','Yes, please. Can we sit by the window?','ใช่ครับ ขอนั่งริมหน้าต่างได้ไหมครับ'],
+  ['A','Of course. Here is the menu.','ได้เลยค่ะ นี่เมนูค่ะ'],
+  ['B','Thank you. Is this dish spicy?','ขอบคุณครับ จานนี้เผ็ดไหมครับ'],
+  ['A','Yes, a little. We can make it mild.','เผ็ดนิดหน่อยค่ะ ทำแบบไม่เผ็ดให้ได้ค่ะ'],
+  ['B','Great. We will have two of those, please.','ดีครับ ขอจานนี้สองที่ครับ']]},
  {id:'hotel',lv:'A2',en:'Checking in at a hotel',th:'เช็กอินโรงแรม',lines:[
   ['A','Good evening. How can I help you?','สวัสดีตอนเย็นค่ะ มีอะไรให้ช่วยไหมคะ'],
   ['B','Hi, I have a reservation. My name is Ken.','สวัสดีครับ ผมจองห้องไว้ ชื่อเคนครับ'],
@@ -29,6 +36,13 @@ const DIALOGUES=[
   ['B','Since yesterday morning.','ตั้งแต่เมื่อวานตอนเช้าครับ'],
   ['A','You should rest and drink a lot of water.','คุณควรพักผ่อนและดื่มน้ำเยอะๆ นะคะ'],
   ['B','Okay. Thank you, doctor.','ครับ ขอบคุณครับคุณหมอ']]},
+ {id:'return',lv:'A2',en:'Returning an item',th:'ขอคืนสินค้า',lines:[
+  ['A','Hi, how can I help you today?','สวัสดีค่ะ วันนี้มีอะไรให้ช่วยคะ'],
+  ['B','I bought this shirt yesterday, but it is too small.','ผมซื้อเสื้อตัวนี้เมื่อวาน แต่มันเล็กเกินไปครับ'],
+  ['A','I see. Do you have the receipt?','เข้าใจแล้วค่ะ มีใบเสร็จไหมคะ'],
+  ['B','Yes, here it is.','มีครับ นี่ครับ'],
+  ['A','Would you like a bigger size or a refund?','ต้องการเปลี่ยนไซซ์ใหญ่ขึ้นหรือขอคืนเงินคะ'],
+  ['B','A bigger size, please.','ขอเปลี่ยนเป็นไซซ์ใหญ่ขึ้นครับ']]},
  {id:'interview',lv:'B1',en:'Job interview',th:'สัมภาษณ์งาน',lines:[
   ['A','Can you tell me a little about yourself?','ช่วยเล่าเกี่ยวกับตัวคุณสั้นๆ ได้ไหมคะ'],
   ['B','Sure. I have worked in sales for three years.','ได้ครับ ผมทำงานด้านการขายมาสามปีแล้วครับ'],

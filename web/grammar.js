@@ -109,4 +109,24 @@ const GRAMMAR=[
    ['I ___ to Japan twice.',['have been','was been','am'],'have been','บอกประสบการณ์ใช้ have + กริยาช่องที่ 3 (been)'],
    ['She ___ already finished her homework.',['have','has','is'],'has','ประธานคือ she จึงใช้ has'],
    ['Have you ever ___ sushi?',['eat','ate','eaten'],'eaten','หลัง have ใช้กริยาช่องที่ 3 ของ eat คือ eaten'],
-   ['We ___ seen that movie yet.',['haven\'t','didn\'t','don\'t'],'haven\'t','yet ในประโยคปฏิเสธใช้คู่กับ haven\'t + กริยาช่องที่ 3']]}];
+   ['We ___ seen that movie yet.',['haven\'t','didn\'t','don\'t'],'haven\'t','yet ในประโยคปฏิเสธใช้คู่กับ haven\'t + กริยาช่องที่ 3']]},
+ {id:'cond',lv:'B1',en:'If ... will',th:'ถ้า... ก็จะ...',
+  points:[
+   ['ใช้พูดถึงสิ่งที่น่าจะเกิดขึ้นจริงในอนาคต ถ้ามีเงื่อนไขนั้น','If it rains, I will stay home.'],
+   ['ส่วนที่มี if ใช้ present simple ไม่ใช้ will','If you study, you will pass. (ไม่ใช่ If you will study)'],
+   ['ส่วนผลใช้ will ตามด้วยกริยาช่องที่ 1','If she calls, I will tell you.']],
+  qs:[
+   ['If it ___ tomorrow, we will stay home.',['rains','will rain','rained'],'rains','ส่วนที่มี if ใช้ present simple และประธานคือ it จึงเติม s'],
+   ['If you hurry, you ___ the bus.',['catch','will catch','caught'],'will catch','ส่วนผลใช้ will ตามด้วยกริยาช่องที่ 1'],
+   ['If I ___ time, I will call you.',['have','will have','had'],'have','ส่วนที่มี if ใช้ present simple ไม่ใช้ will'],
+   ['She will be happy if you ___ her.',['visit','will visit','visits'],'visit','ส่วนที่มี if อยู่ท้ายประโยคก็ยังใช้ present simple และประธานคือ you จึงไม่เติม s']]},
+ {id:'usedto',lv:'B1',en:'Used to',th:'เคย... (แต่ตอนนี้ไม่แล้ว)',
+  points:[
+   ['used to + กริยาช่องที่ 1 ใช้บอกสิ่งที่เคยทำเป็นประจำในอดีต แต่ตอนนี้ไม่ทำแล้ว','I used to play football. (ตอนนี้ไม่เล่นแล้ว)'],
+   ['ประโยคปฏิเสธและคำถามใช้ did และ use to (ไม่มี d)','I didn\'t use to like coffee. Did you use to live here?'],
+   ['ถ้ายังทำอยู่ตอนนี้ ให้ใช้ present simple แทน','I play football every week.']],
+  qs:[
+   ['I ___ live in Chiang Mai, but now I live in Bangkok.',['used to','use to','am used to'],'used to','เคยอยู่ในอดีตแต่ตอนนี้ไม่ได้อยู่แล้ว จึงใช้ used to'],
+   ['He used to ___ a lot of soda.',['drink','drinks','drinking'],'drink','หลัง used to ใช้กริยาช่องที่ 1'],
+   ['Did you ___ play the guitar?',['used to','use to','using to'],'use to','คำถามที่มี Did ใช้ use to ไม่มี d'],
+   ['We ___ have a car, but we sold it.',['used to','use to','were'],'used to','เคยมีรถแต่ขายไปแล้ว จึงใช้ used to']]}];
