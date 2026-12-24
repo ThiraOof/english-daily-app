@@ -51,6 +51,7 @@ const VERBS=[
 ["speak", "spoke", "spoken", "พูด"],
 ["spend", "spent", "spent", "ใช้ (เงิน เวลา)"],
 ["stand", "stood", "stood", "ยืน"],
+["steal", "stole", "stolen", "ขโมย"],
 ["swim", "swam", "swum", "ว่ายน้ำ"],
 ["take", "took", "taken", "เอาไป, ใช้เวลา"],
 ["teach", "taught", "taught", "สอน"],
@@ -63,3 +64,29 @@ const VERBS=[
 ["write", "wrote", "written", "เขียน"]];
 // The form a learner would expect if the verb were regular: the usual wrong guess.
 const guessEd=v=>/e$/.test(v)?v+'d':/[^aeiou]y$/.test(v)?v.slice(0,-1)+'ied':/^[^aeiou]*[aeiou][^aeiouwy]$/.test(v)?v+v.slice(-1)+'ed':v+'ed';
+// The same verbs in sentences: [base, sentence with a gap, right form, Thai, why in Thai]
+const VERB_SENTS=[
+["go", "We ___ to the beach last weekend.", "went", "สุดสัปดาห์ที่แล้วเราไปทะเล", "last weekend เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["eat", "Have you ___ lunch yet?", "eaten", "คุณกินข้าวกลางวันหรือยัง", "Have you ... yet ใช้ช่องที่ 3"],
+["see", "I ___ your sister at the market yesterday.", "saw", "เมื่อวานฉันเห็นน้องสาวคุณที่ตลาด", "yesterday เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["break", "Someone has ___ the window.", "broken", "มีคนทำหน้าต่างแตก", "หลัง has ใช้ช่องที่ 3"],
+["buy", "She ___ a new phone last month.", "bought", "เดือนที่แล้วเธอซื้อมือถือใหม่", "last month เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["write", "This book was ___ by a Thai author.", "written", "หนังสือเล่มนี้เขียนโดยนักเขียนไทย", "ประโยคถูกกระทำ was + ช่องที่ 3"],
+["give", "He ___ me his old camera last year.", "gave", "ปีที่แล้วเขาให้กล้องเก่ากับฉัน", "last year เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["take", "Who has ___ my umbrella?", "taken", "ใครเอาร่มฉันไป", "หลัง has ใช้ช่องที่ 3"],
+["drink", "I ___ too much coffee last night, so I could not sleep.", "drank", "เมื่อคืนฉันดื่มกาแฟมากไป เลยนอนไม่หลับ", "last night เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["speak", "Have you ever ___ to him?", "spoken", "คุณเคยคุยกับเขาไหม", "Have you ever ใช้ช่องที่ 3"],
+["drive", "My father ___ us to school when we were young.", "drove", "ตอนเด็กๆ พ่อขับรถไปส่งเราที่โรงเรียน", "when we were young เป็นอดีต ใช้ช่องที่ 2"],
+["forget", "Sorry, I have ___ your name.", "forgotten", "ขอโทษนะ ฉันลืมชื่อคุณแล้ว", "หลัง have ใช้ช่องที่ 3"],
+["begin", "The movie ___ ten minutes ago.", "began", "หนังเริ่มไปเมื่อสิบนาทีที่แล้ว", "ago เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["choose", "She was ___ to lead the team.", "chosen", "เธอถูกเลือกให้นำทีม", "ประโยคถูกกระทำ was + ช่องที่ 3"],
+["know", "I have ___ him for ten years.", "known", "ฉันรู้จักเขามาสิบปีแล้ว", "have ... for ใช้ช่องที่ 3"],
+["fall", "He ___ off his bike and hurt his knee.", "fell", "เขาตกจักรยานและเจ็บเข่า", "เล่าเรื่องที่จบไปแล้ว ใช้ช่องที่ 2"],
+["fly", "We ___ to Phuket last Friday.", "flew", "วันศุกร์ที่แล้วเราบินไปภูเก็ต", "last Friday เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["do", "Have you ___ your homework?", "done", "คุณทำการบ้านเสร็จหรือยัง", "Have you ใช้ช่องที่ 3"],
+["be", "I have never ___ to Laos.", "been", "ฉันไม่เคยไปลาว", "have never ใช้ช่องที่ 3 ของ be คือ been"],
+["swim", "They ___ across the river yesterday.", "swam", "เมื่อวานพวกเขาว่ายน้ำข้ามแม่น้ำ", "yesterday เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["wear", "She ___ a red dress to the party last night.", "wore", "เมื่อคืนเธอใส่ชุดสีแดงไปงานปาร์ตี้", "last night เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["steal", "His bicycle was ___ last week.", "stolen", "จักรยานเขาถูกขโมยเมื่อสัปดาห์ที่แล้ว", "ประโยคถูกกระทำ was + ช่องที่ 3"],
+["sing", "We ___ songs all evening yesterday.", "sang", "เมื่อวานเราร้องเพลงกันทั้งเย็น", "yesterday เป็นเรื่องที่จบแล้ว ใช้ช่องที่ 2"],
+["grow", "These vegetables are ___ in Chiang Mai.", "grown", "ผักพวกนี้ปลูกที่เชียงใหม่", "ประโยคถูกกระทำ are + ช่องที่ 3"]];

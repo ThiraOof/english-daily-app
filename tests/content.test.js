@@ -195,3 +195,15 @@ test('no two functions of the app share a name', () => {
   const acts = src.slice(src.indexOf('const A={')), names = new Set();
   for (const [, n] of acts.slice(0, acts.indexOf('\n};')).matchAll(/^ (?:async )?(\w+)\([\w,]*\)\{/gm)) { assert.ok(!names.has(n), 'action ' + n + ' is defined twice'); names.add(n); }
 });
+
+test('verbs in sentences: one gap, and the right form belongs to that verb', () => {
+  const { w } = load();
+  const V = w.eval('VERBS');
+  for (const [b, s, ans, th, why] of w.eval('VERB_SENTS')) {
+    const v = V.find(x => x[0] === b);
+    assert.ok(v, b);
+    assert.strictEqual(s.split('___').length, 2, s);
+    assert.ok([...v[1].split('/'), v[2]].includes(ans), b + ': ' + ans);
+    assert.match(th, THAI); assert.match(why, THAI);
+  }
+});

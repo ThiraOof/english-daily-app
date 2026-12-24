@@ -54,7 +54,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
- for(const[k,list]of[['mist',MISTAKES],['verb',VERBS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
+ for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
@@ -563,7 +563,7 @@ function drill(){
  const q=V.items[V.i],ok=V.pick===q.ans;
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/n*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${n}</span></div>
- <div class="q"><div class="label">${esc(q.label)}</div>${q.en?`<div class="en">${esc(q.en)}</div>`:''}<div class="${q.en?'note':'thq'}"${q.en?' style="font-size:16px"':''}>${esc(q.prompt)}</div>
+ <div class="q"><div class="label">${esc(q.label)}</div>${q.en?`<div class="${q.sent?'thq':'en'}" lang="en">${esc(q.en)}</div>`:''}<div class="${q.en?'note':'thq'}"${q.en?' style="font-size:16px"':''}>${esc(q.prompt)}</div>
  <div class="opts">${q.opts.map((o,i)=>`<button class="opt ${V.pick?(o===q.ans?'right':o===V.pick?'wrong':''):''}" data-act="drillAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>
  ${V.pick?`<div class="fb ${ok?'ok':'no'}"><b>${ok?'ถูกต้อง +10 XP':'ยังไม่ถูก'}</b><p><span lang="en">${esc(q.full)}</span> ${spk(q.full)}</p>${q.why?`<p>${esc(q.why)}</p>`:''}</div><div class="row" style="margin-top:14px"><button class="cta" data-act="drillNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div></div>`;
 }
@@ -573,11 +573,16 @@ function verbQ(v){
  const pool=[guessEd(b),v[3-k].split('/')[0],b,b+'en',b+'t'].filter((x,i,a)=>x!==ans&&a.indexOf(x)===i&&!(/get$/.test(b)&&/got$/.test(x)&&k===2)); // British English also says "have got"
  return{id:b,label:`กริยาช่องที่ ${k+1} ของคำนี้คือ`,en:b,prompt:th,opts:shuffle([ans,pool[0],pool[1]]),ans,full:`${b}, ${p2.replace('/',' or ')}, ${p3}`,why:b==='read'?'เขียนเหมือนกันทั้งสามช่อง แต่ช่องที่ 2 และ 3 ออกเสียงว่า เรด':''};
 }
+// The verb in a sentence, against its other forms.
+function verbSentQ([b,s,ans,th,why]){
+ const v=VERBS.find(x=>x[0]===b),wrong=[b,...v[1].split('/'),v[2],guessEd(b)].filter((x,i,a)=>x!==ans&&a.indexOf(x)===i).slice(0,2);
+ return{id:b,sent:1,label:'เติมกริยาให้ถูกช่อง',prompt:th,en:s.replace('___','_____')+` (${b})`,opts:shuffle([ans,...wrong]),ans,full:s.replace('___',ans),why};
+}
 function vlist(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">กริยา 3 ช่อง</h1><p class="note" style="font-size:15px;margin:4px 0 14px">กริยาที่เปลี่ยนรูปและต้องจำ ${VERBS.length} คำ ช่องที่ 2 ใช้เล่าเรื่องที่ผ่านไปแล้ว ช่องที่ 3 ใช้หลัง have และในประโยคถูกกระทำ</p>
- <div class="row" style="margin-bottom:14px"><button class="cta" data-act="verbStart">ฝึก 10 ข้อ</button><span class="note" style="font-size:14px">ผ่านแล้ว ${Object.keys(S.verb||{}).length}/${VERBS.length}</span></div>
+ <div class="row" style="margin-bottom:14px"><button class="cta" data-act="verbStart">ฝึก 10 ข้อ</button><button class="cta soft" data-act="vsentStart">ฝึกในประโยค 8 ข้อ</button><span class="note" style="font-size:14px">ผ่านแล้ว ${Object.keys(S.verb||{}).length}/${VERBS.length}</span></div>
  <ul class="wlist verbs">${VERBS.map(([b,p,q,th])=>`<li>${spk(b==='read'?'read, red, red':`${b}, ${p.replace('/',' or ')}, ${q}`)}<span class="w"><b lang="en">${b} · ${p.replace('/',' / ')} · ${q}</b><span>${esc(th)}</span></span>${passed('verb',b)?'<span class="lv l2">ผ่านแล้ว</span>':''}</li>`).join('')}</ul></div>`;
 }
 /* sounds that are easy to mix up */
@@ -978,6 +983,7 @@ const A={
  topic(el){V={view:'topic',topic:el.dataset.t};render()},
  mistStart(){startDrill('mist',MISTAKES,m=>({id:m[0],label:'ประโยคไหนถูก',prompt:m[1],opts:shuffle(m.slice(2,4)),ans:m[2],full:m[2],why:m[4]}),8,MISTAKES.length,'mistStart')},
  verbStart(){startDrill('verb',VERBS,verbQ,10,VERBS.length,'verbStart')},
+ vsentStart(){startDrill('vsent',VERB_SENTS,verbSentQ,8,VERB_SENTS.length,'vsentStart')},
  drillAns(el){
   const q=V.items[V.i],ok=q.opts[+el.dataset.i]===q.ans,m=S[V.store]=S[V.store]||{};V.pick=q.opts[+el.dataset.i];
   if(ok){V.score++;addXP(10);m[q.id]=1}else delete m[q.id];

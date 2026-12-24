@@ -1124,3 +1124,18 @@ test('home shows a few topics of a level first, the ones in progress on top', ()
   assert.strictEqual(shown[0].dataset.t, 'clothes');
   assert.ok(lvl.querySelectorAll('.more [data-act=topic]').length > 5);
 });
+
+test('verbs can be practised in sentences', () => {
+  const t = load({ query: '?go=vlist' });
+  t.click('[data-act=vsentStart]');
+  for (let i = 0; i < 8; i++) {
+    const q = t.app.V.items[i], opts = [...t.d.querySelectorAll('[data-act=drillAns]')];
+    assert.strictEqual(opts.length, 3);
+    t.click(opts[q.opts.indexOf(q.ans)]);
+    assert.ok(t.text().includes(q.full));
+    t.click('#nextBtn');
+  }
+  assert.match(t.text(), /8\/8/);
+  assert.strictEqual(Object.keys(JSON.parse(t.w.localStorage.getItem('eng-app-v1')).vsent).length, 8);
+  assert.deepStrictEqual(t.errors, []);
+});
