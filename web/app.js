@@ -449,6 +449,12 @@ function installHelp(){
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
  return `<div class="box"><b>ติดตั้งไว้ที่หน้าจอมือถือ</b><p class="note" style="font-size:14px;margin:6px 0 0">${ios?'เปิดหน้านี้ใน Safari แตะปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"':'แตะปุ่ม "ติดตั้งแอป" ด้านบน ถ้าไม่เห็นปุ่ม ให้เปิดเมนูของเบราว์เซอร์ แล้วเลือกติดตั้งแอปหรือเพิ่มไปที่หน้าจอหลัก'} จะเปิดได้เหมือนแอปทั่วไปและใช้ได้ตอนไม่มีเน็ต${ios?' Safari อาจลบความคืบหน้าของเว็บที่ไม่ได้เปิดนานเกิน 7 วัน การเพิ่มไว้ที่หน้าจอโฮมช่วยลดความเสี่ยงนี้':''}</p></div>`;
 }
+// The last seven days against the seven before them, in one line.
+function weekNote(t){
+ const sum=from=>{let xp=0,days=0;for(let i=0;i<7;i++){const v=S.days[dayKey(from-i)]||0;xp+=v;if(v)days++}return{xp,days}};
+ const a=sum(t),b=sum(t-7),d=a.xp-b.xp;
+ return `ฝึก ${a.days} จาก 7 วัน ได้ ${a.xp} XP`+(b.xp?d>0?` มากกว่า 7 วันก่อนหน้า ${d} XP`:d<0?` 7 วันก่อนหน้าได้ ${b.xp} XP`:' เท่ากับ 7 วันก่อนหน้า':'');
+}
 function stats(){
  const t=today(),week=[];
  const dn=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
@@ -458,7 +464,8 @@ function stats(){
  return `<div class="panel">
  <div class="row" style="justify-content:space-between;margin-bottom:14px"><h1 style="font-size:34px">ความคืบหน้า</h1><button class="back" data-act="tab" data-v="settings">ตั้งค่า</button></div>
  <div class="box"><b>XP 7 วันล่าสุด</b> <span class="note">รวมทั้งหมด ${S.xp} XP</span>
- <div class="days">${week.map(x=>`<div class="${x.n===t?'today':''}"><span>${x.xp||''}</span><i style="height:${x.xp/max*100}%"></i><span>${x.lab}</span></div>`).join('')}</div></div>
+ <div class="days">${week.map(x=>`<div class="${x.n===t?'today':''}"><span>${x.xp||''}</span><i style="height:${x.xp/max*100}%"></i><span>${x.lab}</span></div>`).join('')}</div>
+ <p class="note" style="font-size:14px;margin:10px 0 0">${weekNote(t)}</p></div>
  <div class="box"><b>คำศัพท์ ${W.length} คำ</b>
  <div class="split"><b style="width:${ms/W.length*100}%;background:var(--ok)"></b><b style="width:${lr/W.length*100}%;background:var(--acc)"></b></div>
  <div class="legend"><span style="--c:var(--ok)">จำแม่นแล้ว ${ms}</span><span style="--c:var(--acc)">กำลังจำ ${lr}</span><span style="--c:var(--line)">ยังไม่เรียน ${nw}</span></div></div>
@@ -823,14 +830,15 @@ function read(){
   return `<div class="panel">${head}<div class="q done"><h2>${esc(r.th)}</h2><div class="big">${V.score}/${n}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px">${nx?`<button class="cta" data-act="readOpen" data-r="${nx.id}">เรื่องต่อไป: ${esc(nx.th)}</button>`:''}<button class="cta soft" data-act="readOpen" data-r="${r.id}">อ่านอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="rlist">เรื่องอื่น</button>${planBtn()}</div></div></div>`}
  if(V.i<0)return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(r.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(r.th)} · ระดับ ${esc(r.lv)}</p>
- <div class="row" style="margin-bottom:14px"><button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button><button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button></div>
- <div class="q">${story(r)}</div>
+ <div class="row" style="margin-bottom:14px"><button class="back" data-act="readTh" aria-pressed="${!!V.th}">${V.th?'ซ่อนคำแปล':'แสดงคำแปล'}</button><button class="back spkonly" data-act="readPlay">ฟังทั้งเรื่อง</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button><button class="back spkonly" data-act="readHide" aria-pressed="${!!V.hide}">${V.hide?'แสดงเรื่อง':'ฝึกฟัง: ซ่อนเรื่อง'}</button></div>
+ <div class="q">${V.hide?'<p style="font-size:17px;margin:0">ซ่อนเรื่องไว้แล้ว ฟังให้จบสักหนึ่งหรือสองรอบ แล้วลองตอบคำถามโดยไม่เปิดเรื่องดู</p>':story(r)}</div>
  <div class="row" style="margin-top:16px"><button class="cta" data-act="readStart">ตอบคำถาม</button></div></div>`;
  const [q,,ans,why]=r.qs[V.i];
  return `<div class="panel">${head}
  <div class="q"><div class="label">ตอบคำถามจากเรื่อง</div><div class="thq" lang="en" style="font-family:Prompt,sans-serif;font-size:24px">${esc(q)}</div>
  <div class="opts">${V.order.map((o,i)=>{let c='';if(V.pick){if(o===ans)c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="readAns" data-i="${i}" ${V.pick?'disabled':''} lang="en"><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>
  ${V.pick?`<div class="fb ${V.pick===ans?'ok':'no'}"><b>${V.pick===ans?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ '+esc(ans)}</b><p>${esc(why)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="readNext" id="nextBtn">${V.i+1<n?'ข้อต่อไป':'ดูผล'}</button></div>`:''}</div>
+ ${V.hide?'<div class="row spkonly" style="margin-top:14px"><button class="back" data-act="readPlay">ฟังเรื่องอีกครั้ง</button><button class="back" data-act="stopSay">หยุดเสียง</button></div>':''}
  <details class="again"><summary>เปิดเรื่องดูอีกครั้ง</summary>${story(r)}</details></div>`;
 }
 
@@ -962,6 +970,7 @@ const A={
  line(el){if(canSpeak()){say(el.dataset.t);followLine(+el.dataset.line)}},
  gloss(el){const w=el.dataset.w,d=el.closest('details');V.open[w]=!V.open[w];rerender();if(d)app.querySelector('details.again').open=true;if(V.open[w])say(w)},
  readTh(){V.th=!V.th;rerender()},
+ readHide(){V.hide=!V.hide;stopSay();render();if(V.hide)A.readPlay()},
  readPlay(){sayAll(curR().lines.map(l=>['B',l[0]]))},
  readStart(){leave();V.i=0;V.pick=null;V.th=false;V.order=shuffle(curR().qs[0][1]);render()},
  readAns(el){const q=curR().qs[V.i];V.pick=V.order[+el.dataset.i];const ok=V.pick===q[2];if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ถูก คำตอบคือ '+q[2]);const b=document.getElementById('nextBtn');if(b)b.focus()},

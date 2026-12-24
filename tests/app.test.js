@@ -875,3 +875,27 @@ test('the sentence being read aloud is marked, and tapping a sentence reads it',
   us[3].onstart();
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('a story can be hidden to practise listening', () => {
+  const t = load();
+  const us = [];
+  t.w.speechSynthesis.speak = u => us.push(u);
+  t.click('[data-act=tab][data-v=rlist]');
+  t.click('[data-act=readOpen][data-r=trip]');
+  t.click('[data-act=readHide]');
+  assert.strictEqual(t.d.querySelector('.story'), null);
+  assert.strictEqual(us.length, 7, 'starts reading at once');
+  us[0].onstart();
+  t.click('[data-act=readStart]');
+  assert.strictEqual(t.d.querySelector('.again').open, false);
+  t.click('[data-act=readPlay]');
+  assert.strictEqual(us.length, 14);
+  assert.deepStrictEqual(t.errors, []);
+});
+
+test('the progress page compares this week with the one before', () => {
+  const day = n => new Date(Date.now() - n * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const t = load({ saved: { xp: 100, days: { [day(0)]: 40, [day(1)]: 30, [day(8)]: 30 }, words: {}, updated: 1 } });
+  t.click('#tabs [data-v=stats]');
+  assert.match(t.text(), /ฝึก 2 จาก 7 วัน ได้ 70 XP มากกว่า 7 วันก่อนหน้า 40 XP/);
+});

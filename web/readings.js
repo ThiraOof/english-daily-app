@@ -42,7 +42,7 @@ const READINGS=[
    ['When does the rain stop?',['In the afternoon','In the morning','At night'],'In the afternoon','เรื่องบอกว่า In the afternoon, the rain stops']]},
  {id:"newschool",lv:"A1",en:"A new classmate",th:"เพื่อนใหม่ในห้องเรียน",
   lines:[
-   ["Today a new student is in our class.", "วันนี้มีนักเรียนใหม่ในห้องของเรา"],
+   ["There is a new student in our class today.", "วันนี้มีนักเรียนใหม่ในห้องของเรา"],
    ["Her name is Yuki, and she is from Japan.", "เธอชื่อยูกิ มาจากประเทศญี่ปุ่น"],
    ["She does not speak Thai, but she speaks English.", "เธอพูดภาษาไทยไม่ได้ แต่พูดภาษาอังกฤษได้"],
    ["I sit next to her and say hello.", "ฉันนั่งข้างเธอและทักทาย"],

@@ -314,7 +314,7 @@ const RAW=[
 ['society','law','n.','กฎหมาย','The new law starts next month.','กฎหมายใหม่เริ่มใช้เดือนหน้า'],
 ['society','economy','n.','เศรษฐกิจ','The economy is growing slowly.','เศรษฐกิจกำลังเติบโตอย่างช้าๆ'],
 ['society','environment','n.','สิ่งแวดล้อม','Plastic is bad for the environment.','พลาสติกไม่ดีต่อสิ่งแวดล้อม'],
-['society','pollution','n.','มลพิษ','Air pollution is worse in winter.','มลพิษทางอากาศแย่ลงในฤดูหนาว'],
+['society','pollution','n.','มลพิษ','Air pollution is worse in winter.','ฤดูหนาวมลพิษทางอากาศจะแย่กว่าช่วงอื่น'],
 ['society','population','n.','ประชากร','The population of the city is growing.','ประชากรของเมืองกำลังเพิ่มขึ้น'],
 ['society','education','n.','การศึกษา','Good education changes lives.','การศึกษาที่ดีเปลี่ยนชีวิตคนได้'],
 ['society','culture','n.','วัฒนธรรม','I want to learn about Japanese culture.','ฉันอยากเรียนรู้เกี่ยวกับวัฒนธรรมญี่ปุ่น'],
