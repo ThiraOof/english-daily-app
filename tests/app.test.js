@@ -1009,7 +1009,7 @@ test('telling similar sounds apart: the word played is the right answer', () => 
 test('lesson lists are grouped by level with the number done', () => {
   const t = load({ saved: { xp: 1, days: {}, words: {}, gram: { be: 4 }, updated: 1 } });
   t.click('[data-act=tab][data-v=glist]');
-  const heads = [...t.d.querySelectorAll('.lvh')].map(h => h.textContent.replace(/\s+/g, ' '));
+  const heads = [...t.d.querySelectorAll('.lesh')].map(h => h.textContent.replace(/\s+/g, ' '));
   assert.strictEqual(heads.length, 3);
   assert.match(heads[0], /^A1 .*ทำแล้ว 1\/\d+/);
   assert.strictEqual(t.d.querySelectorAll('.wlist li').length, t.w.eval('GRAMMAR').length);
@@ -1022,4 +1022,19 @@ test('a page that did not load completely offers to try again', async () => {
   delete t.w.__app;
   await until(() => t.d.getElementById('reloadBtn'));
   assert.match(t.text(), /โหลดบทเรียนไม่ครบ/);
+});
+
+test('the plan changes from day to day and every version of it works', () => {
+  const day = 864e5, base = Date.now(), seen = new Set();
+  for (let n = 0; n < 20; n++) {
+    const t = load({ saved: { xp: 5, days: {}, words: { hello: { box: 1, due: 99999, r: 1, x: 0 } }, gram: { be: 4, pron: 4, plural: 4, this: 4 }, updated: 1 }, now: base + n * day });
+    const rows = [...t.d.querySelectorAll('.plan li')];
+    assert.strictEqual(rows.length, 3);
+    seen.add(rows[1].textContent.includes('ทบทวนรวม') ? 'mixed' : 'lesson');
+    seen.add(rows[2].querySelector('b').textContent);
+    t.click(rows[2].querySelector('button'));
+    assert.notStrictEqual(t.app.V.view, 'home');
+    assert.deepStrictEqual(t.errors, []);
+  }
+  for (const x of ['mixed', 'lesson', 'อ่านเรื่องสั้น', 'บทสนทนา', 'จุดที่คนไทยมักผิด', 'กริยา 3 ช่อง', 'แยกเสียงที่คล้ายกัน']) assert.ok(seen.has(x), x + ' never came up');
 });

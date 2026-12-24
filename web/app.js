@@ -283,13 +283,21 @@ function home(){
 /* Today's plan: words, one grammar lesson, one story or conversation. S.plan keeps what is done today. */
 function mark(kind){const k=dayKey(today());if(!S.plan||S.plan.k!==k)S.plan={k};S.plan[kind]=1}
 const planDone=kind=>!!(S.plan&&S.plan.k===dayKey(today())&&S.plan[kind]);
+// Once every five days the third step is one of the short drills, so they are not forgotten.
+function shortDrill(){
+ const list=[{t:'จุดที่คนไทยมักผิด',s:'8 ข้อ',b:'data-act="mistStart"'},{t:'กริยา 3 ช่อง',s:'10 ข้อ',b:'data-act="verbStart"'}];
+ if(canSpeak())list.push({t:'แยกเสียงที่คล้ายกัน',s:'10 ข้อ',b:'data-act="pairStart" data-p="all"'});
+ return list[(today()/5|0)%list.length];
+}
 function plan(){
  const n=due().length,g=nextGrammar(),r=fromLevel(READINGS).find(x=>S.read[x.id]===undefined),c=fromLevel(DIALOGUES).find(x=>S.dlg[x.id]===undefined);
- const story=r&&(today()%2===0||!c);
+ const day=today()%5,story=r&&(day%3===0||!c),drill=day===2&&shortDrill();
+ const mixed=!g||today()%4===3&&Object.keys(S.gram).length>=4; // every fourth day goes back over old grammar
  return [
   {k:'w',t:'คำศัพท์',s:n?`ทบทวน ${n} คำที่ถึงกำหนดและคำใหม่`:'เรียนคำใหม่และทบทวน',b:'data-act="daily"'},
-  {k:'g',t:'ไวยากรณ์',s:g?g.th:'ทบทวนรวม 8 ข้อ',b:g?`data-act="gramOpen" data-g="${g.id}"`:'data-act="gramMix"'},
-  story?{k:'t',t:'อ่านเรื่องสั้น',s:r.th,b:`data-act="readOpen" data-r="${r.id}"`}
+  {k:'g',t:'ไวยากรณ์',s:mixed?'ทบทวนรวม 8 ข้อ':g.th,b:mixed?'data-act="gramMix"':`data-act="gramOpen" data-g="${g.id}"`},
+  drill?{k:'t',...drill}
+   :story?{k:'t',t:'อ่านเรื่องสั้น',s:r.th,b:`data-act="readOpen" data-r="${r.id}"`}
    :c?{k:'t',t:'บทสนทนา',s:c.th,b:`data-act="dlgOpen" data-d="${c.id}"`}
    :{k:'t',t:'ฝึกพูดโต้ตอบ',s:'เลือกบทที่ชอบ',b:'data-act="tab" data-v="dlist"'}];
 }
@@ -776,7 +784,7 @@ function speak(){
 }
 
 // A list of lessons under a heading for each level, with how many are done.
-const byLevel=(list,row,done)=>LEVELS.map(l=>{const a=list.filter(x=>x.lv===l.id);return a.length?`<h2 class="lvh">${l.id} ${esc(l.th)} <span class="note">ทำแล้ว ${a.filter(done).length}/${a.length}</span></h2><ul class="wlist">${a.map(row).join('')}</ul>`:''}).join('');
+const byLevel=(list,row,done)=>LEVELS.map(l=>{const a=list.filter(x=>x.lv===l.id);return a.length?`<h2 class="lesh">${l.id} ${esc(l.th)} <span class="note">ทำแล้ว ${a.filter(done).length}/${a.length}</span></h2><ul class="wlist">${a.map(row).join('')}</ul>`:''}).join('');
 /* grammar lessons */
 // The lesson on screen: a real lesson, or a mixed review built from several.
 const curG=()=>V.mix||GRAMMAR.find(x=>x.id===V.g);
@@ -923,7 +931,7 @@ const A={
   const q=V.items[V.i],ok=q.opts[+el.dataset.i]===q.ans,m=S[V.store]=S[V.store]||{};V.pick=q.opts[+el.dataset.i];
   if(ok){V.score++;addXP(10);m[q.id]=1}else delete m[q.id];
   persist();rerender();feedback(ok,(ok?'ถูกต้อง ':'ยังไม่ถูก คำตอบคือ ')+q.ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
- drillNext(){V.i++;V.pick=null;if(V.i>=V.items.length)V.finished=true;render()},
+ drillNext(){V.i++;V.pick=null;if(V.i>=V.items.length){V.finished=true;mark('t');persist()}render()},
  pairStart(el){
   const p=el.dataset.p,all=PAIRS.filter(g=>p==='all'||g.id===p).flatMap(g=>g.pairs.map(x=>[g,x]));
   let picks=shuffle(all);while(picks.length<10)picks=picks.concat(shuffle(all));
@@ -932,7 +940,7 @@ const A={
  numsStart(){V={view:'nums',items:NUMS.round(),i:0,score:0};render();say(V.items[0].say)},
  numsAns(el){V.pick=V.items[V.i].opts[+el.dataset.i];numCheck(V.pick===V.items[V.i].ans)},
  numsSkip(){V.typed='';numCheck(false)},
- numsNext(){V.i++;V.answered=false;V.typed='';V.pick=null;if(V.i>=V.items.length)V.finished=true;render();if(!V.finished)say(V.items[V.i].say)},
+ numsNext(){V.i++;V.answered=false;V.typed='';V.pick=null;if(V.i>=V.items.length){V.finished=true;mark('t');persist()}render();if(!V.finished)say(V.items[V.i].say)},
  placeStart(){V={view:'place',st:0,i:0,ok:0,qs:placeSet(LEVELS[0].id)};render()},
  placeAns(el){
   if(V.qs[V.i].opts[+el.dataset.i]===V.qs[V.i].ans)V.ok++;

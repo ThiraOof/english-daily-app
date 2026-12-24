@@ -4,7 +4,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const WEB = path.join(__dirname, '..', 'web');
 
-function load({ saved, speech, query = '' } = {}) {
+function load({ saved, speech, query = '', now } = {}) {
   let html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
   html = html.replace(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g, (m, f) =>
     '<script>' + fs.readFileSync(path.join(WEB, f), 'utf8') + '</script>');
@@ -16,6 +16,7 @@ function load({ saved, speech, query = '' } = {}) {
     pretendToBeVisual: true,
     beforeParse(w) {
       w.scrollTo = () => {};
+      if (now) { const D = w.Date; w.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }; }
       w.addEventListener('error', e => errors.push(e.message));
       w.speechSynthesis = { cancel() {}, speak(u) { said.push(u.text); }, getVoices() { return []; } };
       w.SpeechSynthesisUtterance = function (t) { this.text = t; };
