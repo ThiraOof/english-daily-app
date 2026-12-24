@@ -324,7 +324,7 @@ mark.miss{background:none;color:var(--bad);font-weight:600;text-decoration:under
 .pic{font-size:44px;line-height:1.2}
 
 /* letter names */
-.abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}
 .abc>*{background:var(--blue2);color:var(--ink);border:0;border-radius:14px;padding:10px 6px;min-height:64px;text-align:center;font:inherit;line-height:1.3}
 .abc b{display:block;font-size:26px}.abc small{font-size:14px;color:var(--mute)}
 /* In a list where most words are new, only the ones already met carry a label; the text gets the room. */
