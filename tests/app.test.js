@@ -1612,3 +1612,16 @@ test('listening to learned words reads the Thai meaning when the phone has a Tha
   for (const u of th) assert.match(u.text, /[\u0E00-\u0E7F]/);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('fill-in questions: nearly every word has one, also when the sentence uses another form', () => {
+  const t = load();
+  const D = t.app.W.filter(w => w.ex);
+  let none = 0;
+  for (const w of D) {
+    const g = t.app.gapOf(w);
+    if (!g) { none++; continue; }
+    assert.strictEqual(g[0] + g[2] + g[1], w.ex);
+  }
+  assert.ok(none < D.length / 50, none + ' without');
+  assert.strictEqual(t.app.gapOf(t.app.W.find(w => w.en === 'foot'))[2], 'feet');
+});

@@ -449,7 +449,7 @@ function moreEx(w){
   corpus=READINGS.flatMap(r=>r.lines).concat(DIALOGUES.flatMap(d=>d.lines.map(l=>[l[1],l[2]])),CORE.map(x=>[x.ex,x.exth]),PHRASES.flatMap(g=>g.lines)).filter(([en])=>!seenEn.has(en)&&seenEn.add(en)).sort((a,b)=>a[0].length-b[0].length);
   corpus.forEach(([en],i)=>{for(const x of new Set(en.toLowerCase().match(/[a-z\u00e0-\u00ff'-]+/g)||[])){const l=byWord.get(x);l?l.push(i):byWord.set(x,[i])}});
  }
- const first=w.en.toLowerCase().split(' ')[0],v=/^v/.test(w.pos)&&VERBS.find(x=>x[0]===first),irr=v?v.slice(1,3).join('/').split('/'):[],rx=wordRx(w.en,w.pos,irr);
+ const first=w.en.toLowerCase().split(' ')[0],irr=irregOf(w),rx=wordRx(w.en,w.pos,irr);
  return[...new Set(wordForms(first,w.pos,irr).flatMap(f=>byWord.get(f)||[]))].sort((a,b)=>a-b).map(i=>corpus[i]).filter(([en])=>en!==w.ex&&rx.test(en)).slice(0,3);
 }
 const moreExHtml=w=>`<div class="moreex" tabindex="-1"><b>ประโยคอื่นที่มีคำนี้</b>${moreEx(w).map(([en,th])=>`<p><span lang="en">${esc(en)}</span> ${spk(en)}<em>${esc(th)}</em></p>`).join('')}</div>`;
@@ -790,10 +790,12 @@ function pickOpts(w,key){
  const d=[];for(const x of same.concat(other)){if(d.length===3)break;if(!alike(x,w)&&!d.some(y=>alike(x,y)))d.push(x)}
  return shuffle(d.concat(w)).map(x=>x[key]);
 }
-// The example sentence with the word taken out, as [before, after]; null when the sentence uses another form of it.
+// The example sentence with the word taken out, as [before, after, the word as it stands there]. The word may be in another form, such as "tools".
+const PLURALS={foot:'feet',tooth:'teeth',child:'children',man:'men',woman:'women',person:'people',mouse:'mice',knife:'knives',wife:'wives',leaf:'leaves',shelf:'shelves',life:'lives'};
+const irregOf=w=>{const p=/^n/.test(w.pos)&&PLURALS[w.en.toLowerCase()];if(p)return[p];const v=/^v/.test(w.pos)&&VERBS.find(x=>x[0]===w.en.toLowerCase().split(' ')[0]);return v?v.slice(1,3).join('/').split('/'):[]};
 function gapOf(w){
- const m=w.ex&&new RegExp('(^|[^A-Za-z])'+w.en.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','i').exec(w.ex);if(!m)return null;
- return[w.ex.slice(0,m.index+m[1].length),w.ex.slice(m.index+m[0].length)];
+ const cut=rx=>{const m=w.ex&&rx.exec(w.ex);return m&&[w.ex.slice(0,m.index+m[1].length),w.ex.slice(m.index+m[0].length),m[0].slice(m[1].length)]};
+ return cut(new RegExp('(^|[^A-Za-z])'+w.en.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','i'))||cut(wordRx(w.en,w.pos,irregOf(w)))||null;
 }
 function startQuiz(pool,type,label){
  const fits=w=>type==='dict'?w.ex:type==='write'?w.ex&&w.exth:type==='gap'?gapOf(w):true;
@@ -815,7 +817,7 @@ function quiz(){
  let body='';
  if(q.ty==='en2th')body=`<div class="label">คำนี้แปลว่าอะไร</div><div class="row" style="justify-content:space-between"><div class="en">${esc(w.en)}</div>${spk(w.en)}</div>`;
  if(q.ty==='th2en')body=`<div class="label">คำภาษาอังกฤษของคำนี้คือ</div><div class="thq">${esc(w.th)}</div>`;
- if(q.ty==='gap'){const[a,b]=gapOf(w);body=`<div class="label">เติมคำที่หายไป</div><div class="thq" lang="en" style="font-family:Prompt,sans-serif;font-size:24px">${esc(a)}<span class="blank">${V.answered?esc(w.en):'_____'}</span>${esc(b)}</div><div class="note" style="font-size:15px;margin-top:6px">${esc(w.exth||w.th)}</div>`}
+ if(q.ty==='gap'){const[a,b,form]=gapOf(w);body=`<div class="label">เติมคำที่หายไป${form.toLowerCase()===w.en.toLowerCase()?'':' (ในประโยค คำนี้เปลี่ยนรูป)'}</div><div class="thq" lang="en" style="font-family:Prompt,sans-serif;font-size:24px">${esc(a)}<span class="blank">${V.answered?esc(form):'_____'}</span>${esc(b)}</div><div class="note" style="font-size:15px;margin-top:6px">${esc(w.exth||w.th)}</div>`}
  if(q.ty==='listen')body=`<div class="label">ฟังแล้วเลือกคำที่ได้ยิน</div><div class="listen">${spkQ(w.en)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>`;
  if(q.ty==='dict')body=`<div class="label">ฟังประโยคแล้วพิมพ์ให้ครบ</div><div class="listen">${spkQ(w.ex)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>
   <form data-form="spell"><input class="inp" id="spell" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="พิมพ์ประโยคที่ได้ยิน" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
@@ -1093,8 +1095,8 @@ const hasWord=en=>{const k=en.toLowerCase();return W.some(w=>w.en.toLowerCase()=
 // What one word of a story means: a word of the course in any of its forms, or one of the small words.
 let formMap=null;
 function meaning(t){
- if(!formMap){formMap=new Map();for(const w of CORE){const k=w.en.toLowerCase();if(k.includes(' '))continue;const v=/^v/.test(w.pos)&&VERBS.find(x=>x[0]===k);
-  for(const f of wordForms(k,w.pos,v?v.slice(1,3).join('/').split('/'):[]))if(f===k||!formMap.has(f))formMap.set(f,w)}}
+ if(!formMap){formMap=new Map();for(const w of CORE){const k=w.en.toLowerCase();if(k.includes(' '))continue;
+  for(const f of wordForms(k,w.pos,irregOf(w)))if(f===k||!formMap.has(f))formMap.set(f,w)}}
  const k=t.toLowerCase().replace(/\u2019/g,"'"),b=k.replace(/'s$/,'');
  for(const x of[k,b]){const w=formMap.get(x);if(w&&w.en.toLowerCase()===x)return{en:w.en,th:w.th,id:w.id};if(LITTLE.hasOwnProperty(x))return{en:x==='i'||x.startsWith("i'")?x[0].toUpperCase()+x.slice(1):x,th:LITTLE[x]};if(w)return{en:w.en,th:w.th,id:w.id}}
  return /^[A-Z]/.test(t)?{en:t,th:'ชื่อคนหรือสถานที่'}:null;
@@ -1464,5 +1466,5 @@ function start(d){
 if(hot&&hot.snapshot)hot.snapshot(()=>({view:busy()?'home':V.view==='flash'||V.view==='quiz'||V.view==='sent'?'home':V.view,topic:V.topic||null}));
 hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
 initDb();initTts().then(()=>{if(V.view==='home')rerender()});
-window.__app={get S(){return S},get V(){return V},A,W,TOPICS,grade,clean,restoreFrom,today};
+window.__app={get S(){return S},get V(){return V},A,W,TOPICS,grade,clean,restoreFrom,today,gapOf};
 }

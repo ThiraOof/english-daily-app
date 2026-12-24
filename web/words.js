@@ -222,7 +222,7 @@ const RAW=[
 ['body','arm','n.','แขน','He broke his arm.','เขาแขนหัก'],
 ['body','leg','n.','ขา','My legs are tired.','ฉันเมื่อยขา'],
 ['body','foot','n.','เท้า (พหูพจน์ feet)','My feet hurt in these shoes.','ใส่รองเท้าคู่นี้แล้วเจ็บเท้า'],
-['body','stomach','n.','ท้อง, กระเพาะ','I have a stomachache.','ฉันปวดท้อง'],
+['body','stomach','n.','ท้อง, กระเพาะ','My stomach hurts after lunch.','ฉันปวดท้องหลังกินข้าวเที่ยง'],
 ['travel','airport','n.','สนามบิน','How do I get to the airport?','ไปสนามบินยังไง'],
 ['travel','ticket','n.','ตั๋ว','I need two tickets.','ฉันต้องการตั๋วสองใบ'],
 ['travel','passport','n.','หนังสือเดินทาง','Please show me your passport.','ขอดูหนังสือเดินทางด้วย'],
