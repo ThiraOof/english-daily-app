@@ -357,3 +357,12 @@ test('answer boxes do not let the phone keyboard autocorrect English answers', (
   const src = require('fs').readFileSync(require('path').join(__dirname, '../web/app.js'), 'utf8');
   assert.strictEqual((src.match(/id="spell" lang="en"[^>]*autocorrect="off"/g) || []).length, 2);
 });
+
+test('a whole topic can be listened to, word then example', () => {
+  const t = load();
+  t.click('[data-act=topic][data-t=basic]');
+  t.click('[data-act=topicPlay]');
+  const said = t.said;
+  assert.strictEqual(said.length, 24);
+  assert.deepStrictEqual([said[0], said[1]], ['hello.', 'Hello, my name is Ken.']);
+});

@@ -84,6 +84,12 @@ function sayAll(lines){
  if(tts){try{tts.speak(lines.map(l=>({text:l[1],voice:l[0]==='A'?'airy':'rounded',language:'en'})))}catch(e){}return}
  if(hasSS){try{speechSynthesis.cancel();for(const l of lines){const u=new SpeechSynthesisUtterance(l[1]);u.lang='en-US';u.rate=S.rate;u.pitch=l[0]==='A'?1.15:0.9;speechSynthesis.speak(u)}}catch(e){}}
 }
+// Stop whatever is being read aloud.
+function stopSay(){
+ if(AND){try{AND.speak(' ',S.rate)}catch(e){}return}
+ if(tts){try{if(tts.stop)tts.stop();else if(tts.cancel)tts.cancel()}catch(e){}return}
+ if(hasSS){try{speechSynthesis.cancel()}catch(e){}}
+}
 const spk=(text,cls='spk')=>`<button class="${cls}" data-act="say" data-t="${esc(text)}" aria-label="ฟังเสียง ${esc(text)}">${SPK}</button>`;
 
 /* ---------- progress logic ---------- */
@@ -187,7 +193,7 @@ function topic(){
  return `<div class="panel">
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">${esc(t.th)}</h1><p class="note" style="font-size:15px;margin:4px 0 16px">${esc(t.en)} · ระดับ${esc((LEVELS.find(l=>l.id===t.lv)||{th:''}).th)} (${esc(t.lv)}) · ${list.length} คำ</p>
- <div class="row"><button class="cta" data-act="learn" data-t="${t.id}">เรียนด้วยบัตรคำ</button><button class="cta soft" data-act="quizTopic" data-t="${t.id}">แบบทดสอบหมวดนี้</button><button class="cta soft" data-act="sentence" data-t="${t.id}">เรียงประโยค</button></div>
+ <div class="row"><button class="cta" data-act="learn" data-t="${t.id}">เรียนด้วยบัตรคำ</button><button class="cta soft" data-act="quizTopic" data-t="${t.id}">แบบทดสอบหมวดนี้</button><button class="cta soft" data-act="sentence" data-t="${t.id}">เรียงประโยค</button><button class="cta soft spkonly" data-act="topicPlay" data-t="${t.id}">ฟังทั้งหมวด</button><button class="back spkonly" data-act="stopSay">หยุดเสียง</button></div>
  <ul class="wlist">${list.map(w=>{const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${esc(w.pos)}</small><span>${esc(w.th)}</span></span><span class="lv ${c}">${l}</span></li>`}).join('')}</ul>
  </div>`;
 }
@@ -547,6 +553,8 @@ const A={
  gramNext(){const g=curG();V.i++;V.pick=null;if(V.i>=g.qs.length){V.finished=true;if(!V.mix)S.gram[g.id]=Math.max(S.gram[g.id]||0,V.score);persist()}else V.order=shuffle(g.qs[V.i][1]);render()},
  daily(){startFlash(dailyList(),'บทเรียนวันนี้: ทบทวนและคำใหม่');V.daily=true},
  dlgOpen(el){V={view:'dlg',d:el.dataset.d,mode:'read',i:0,score:0};render()},
+ topicPlay(el){sayAll(W.filter(w=>w.t===el.dataset.t).flatMap(w=>[['A',w.en+'.'],['B',w.ex]]))},
+ stopSay(){stopSay()},
  dlgPlay(){sayAll(DIALOGUES.find(x=>x.id===V.d).lines)},
  dlgStart(){const d=DIALOGUES.find(x=>x.id===V.d);V.mode='practice';V.i=0;V.pick=null;V.order=dlgOrder(d,bPos(d)[0]);render()},
  dlgAns(el){const d=DIALOGUES.find(x=>x.id===V.d),at=bPos(d)[V.i],ans=d.lines[at][1];V.pick=V.order[+el.dataset.i];const ok=V.pick===ans;if(ok){V.score++;addXP(10);persist()}rerender();feedback(ok,ok?'ถูกต้อง':'ยังไม่ใช่');say(ans);const b=document.getElementById('nextBtn');if(b)b.focus()},
