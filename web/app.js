@@ -354,12 +354,12 @@ const norm=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
 /* sentence builder */
 function startSent(pool,label){
  const ok=shuffle(pool.filter(w=>w.ex.split(' ').length<=9));
- const rounds=ok.slice(0,5).map(w=>{const tok=w.ex.split(' ');let sh=shuffle(tok.map((t,i)=>({t,i})));let g=0;while(sh.every((x,i)=>x.t===tok[i])&&g++<10)sh=shuffle(sh);return {id:w.id,tok,bank:sh,ans:[]}});
+ const rounds=ok.slice(0,5).map(w=>{const tok=w.ex.split(' ');let sh=shuffle(tok.map((t,i)=>({t,i})));let g=0;while(sh.every((x,i)=>x.t===tok[i])&&g++<10)sh=shuffle(sh);return {ex:w.ex,exth:w.exth,tok,bank:sh,ans:[]}});
  V={view:'sent',rounds,i:0,score:0,label,checked:false};render();
 }
 function sent(){
  if(V.finished)return finish(`<h2>เรียงประโยคถูก</h2><div class="big">${V.score}/${V.rounds.length}</div><p>+${V.score*10} XP</p>`,[`<button class="cta" data-act="sentAgain">เล่นอีกรอบ</button>`]);
- const r=V.rounds[V.i],w=byId[r.id];
+ const r=V.rounds[V.i],w=r;
  const fb=V.checked?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก ประโยคที่ถูกคือ'}</b><p class="en" style="font-size:20px"><span lang="en">${esc(w.ex)}</span> ${spk(w.ex)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="sentNext" id="nextBtn">${V.i+1<V.rounds.length?'ข้อต่อไป':'ดูผล'}</button></div>`:
  `<div class="row"><button class="cta" data-act="sentCheck" ${r.bank.length?'disabled style="opacity:.5"':''}>ตรวจคำตอบ</button><button class="back" data-act="sentClear">เริ่มข้อนี้ใหม่</button></div>`;
  return `<div class="panel">
@@ -455,7 +455,7 @@ function bubble(l,hideTh){return `<div class="bub ${l[0]==='A'?'ba':'bb'}"><span
 function dlg(){
  const d=DIALOGUES.find(x=>x.id===V.d),pos=bPos(d);
  const head=`<div class="head"><button class="back" data-act="tab" data-v="dlist">กลับ</button>${V.mode==='practice'&&!V.finished?`<div class="prog bar"><b style="width:${V.i/pos.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${pos.length}</span>`:''}</div>`;
- if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(d.th)}</h2><div class="big">${V.score}/${pos.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="dlgOpen" data-d="${d.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="tab" data-v="dlist">บทอื่น</button></div></div></div>`;
+ if(V.finished)return `<div class="panel">${head}<div class="q done"><h2>${esc(d.th)}</h2><div class="big">${V.score}/${pos.length}</div><p>+${V.score*10} XP</p><div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="dlgOpen" data-d="${d.id}">ทำอีกครั้ง</button><button class="cta soft" data-act="dlgSent" data-d="${d.id}">เรียงประโยคจากบทนี้</button><button class="cta soft" data-act="tab" data-v="dlist">บทอื่น</button></div></div></div>`;
  if(V.mode==='read')return `<div class="panel">${head}
  <h1 style="font-size:30px" lang="en">${esc(d.en)}</h1><p class="note" style="font-size:15px;margin:4px 0 14px">${esc(d.th)} · ระดับ ${esc(d.lv)}</p>
  <div class="row" style="margin-bottom:14px"><button class="cta soft" data-act="dlgPlay">ฟังทั้งบท</button><button class="cta" data-act="dlgStart">เริ่มฝึกตอบ</button></div>
@@ -515,10 +515,11 @@ const A={
  next(){if(++V.i>=V.qs.length)V.finished=true;V.answered=false;V.typed='';V.pick=null;render();const q=V.qs[V.i];if(!V.finished)playQ(q)},
  sentence(el){const t=el.dataset.t;lastSent=[t?W.filter(w=>w.t===t):learnedPool(),t?'เรียงประโยค · '+TOPICS.find(x=>x.id===t).th:'เรียงประโยค'];startSent(...lastSent)},
  sentAgain(){startSent(...lastSent)},
+ dlgSent(el){const d=DIALOGUES.find(x=>x.id===el.dataset.d);if(!d)return;lastSent=[d.lines.map(l=>({ex:l[1],exth:l[2]})),'เรียงประโยค · '+d.th];startSent(...lastSent)},
  pickTile(el){const r=V.rounds[V.i];r.ans.push(r.bank.splice(+el.dataset.i,1)[0]);rerender()},
  unpick(el){const r=V.rounds[V.i];r.bank.push(r.ans.splice(+el.dataset.i,1)[0]);rerender()},
  sentClear(){const r=V.rounds[V.i];r.bank=r.bank.concat(r.ans);r.ans=[];rerender()},
- sentCheck(){const r=V.rounds[V.i];if(r.bank.length)return;V.checked=true;V.ok=r.ans.map(x=>x.t).join(' ')===r.tok.join(' ');if(V.ok){V.score++;addXP(10);persist()}rerender();feedback(V.ok,V.ok?'ถูกต้อง':'ยังไม่ถูก');if(V.ok)say(byId[r.id].ex);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ sentCheck(){const r=V.rounds[V.i];if(r.bank.length)return;V.checked=true;V.ok=r.ans.map(x=>x.t).join(' ')===r.tok.join(' ');if(V.ok){V.score++;addXP(10);persist()}rerender();feedback(V.ok,V.ok?'ถูกต้อง':'ยังไม่ถูก');if(V.ok)say(r.ex);const b=document.getElementById('nextBtn');if(b)b.focus()},
  sentNext(){if(++V.i>=V.rounds.length)V.finished=true;V.checked=false;render()},
  speakStart(){startSpeak(learnedPool(),'ฝึกพูด')},
  listen(){listen()},

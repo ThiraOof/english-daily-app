@@ -277,3 +277,26 @@ test("after today's lesson the next grammar lesson is offered", () => {
   t.click(b);
   assert.strictEqual(t.app.V.view, 'gram');
 });
+
+test('after a conversation, its lines can be built word by word', () => {
+  const t = load();
+  t.click('[data-act=tab][data-v=dlist]');
+  t.click('[data-act=dlgOpen][data-d=cafe]');
+  t.click('[data-act=dlgStart]');
+  const d = t.w.eval('DIALOGUES').find(x => x.id === 'cafe');
+  const bLines = d.lines.filter(l => l[0] === 'B').map(l => l[1]);
+  for (const line of bLines) {
+    t.click([...t.d.querySelectorAll('[data-act=dlgAns]')].find(b => b.textContent.endsWith(line)));
+    t.click('[data-act=dlgNext]');
+  }
+  t.click('[data-act=dlgSent]');
+  assert.strictEqual(t.app.V.view, 'sent');
+  const r = t.app.V.rounds[0];
+  assert.ok(d.lines.some(l => l[1] === r.ex && l[2] === r.exth));
+  for (const tok of r.tok) {
+    const i = r.bank.findIndex(x => x.t === tok);
+    t.click(t.d.querySelectorAll('[data-act=pickTile]')[i]);
+  }
+  t.click('[data-act=sentCheck]');
+  assert.ok(t.d.querySelector('.fb.ok'));
+});
