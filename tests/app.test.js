@@ -1044,7 +1044,7 @@ test('a page that did not load completely offers to try again', async () => {
 
 test('the plan changes from day to day and every version of it works', () => {
   const day = 864e5, base = Date.now(), seen = new Set();
-  for (let n = 0; n < 50; n++) {
+  for (let n = 0; n < 60; n++) {
     const t = load({ saved: { xp: 5, days: {}, words: { hello: { box: 1, due: 99999, r: 1, x: 0 } }, gram: { be: 4, pron: 4, plural: 4, this: 4 }, updated: 1 }, now: base + n * day });
     const rows = [...t.d.querySelectorAll('.plan li')];
     assert.strictEqual(rows.length, 3);
@@ -1183,7 +1183,7 @@ test('a focused button is kept clear of the bars at the top and bottom', () => {
 
 test('words that go together are practised in sentences and remembered', () => {
   const t = load();
-  const L = [...t.w.eval('COMBOS'), ...t.w.eval('MIXUPS')];
+  const L = [...t.w.eval('COMBOS'), ...t.w.eval('MIXUPS'), ...t.w.eval('FAMILIES')];
   for (const [id, s, o, th, why] of L) {
     assert.strictEqual(s.split('___').length, 2, id);
     assert.strictEqual(new Set(o).size, 3, id);
@@ -1197,6 +1197,9 @@ test('words that go together are practised in sentences and remembered', () => {
   assert.strictEqual(Object.keys(load({ saved: { combo: { homework: 1, nope: 1 } } }).app.S.combo).join(), 'homework');
   t.click('#tabs [data-v=home]');
   t.click('[data-act=mixupStart]');
+  assert.strictEqual(t.app.V.items.length, 8);
+  t.click('#tabs [data-v=home]');
+  t.click('[data-act=famStart]');
   assert.strictEqual(t.app.V.items.length, 8);
   assert.deepStrictEqual(t.errors, []);
 });
