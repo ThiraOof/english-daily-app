@@ -56,7 +56,7 @@ function clean(o){
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
  for(const[k,list]of[['mist',MISTAKES],['verb',VERBS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
- if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(Object.hasOwn(HEAR,k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
+ if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
  if('bak' in f)f.bak=f.bak|0;
  if('lv' in f&&!LEVELS.some(l=>l.id===f.lv))delete f.lv;

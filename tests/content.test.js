@@ -165,3 +165,13 @@ test('listening questions: two for every conversation, three different Thai answ
     for (const [q, o] of H[id]) { assert.match(q, THAI, id); assert.strictEqual(new Set(o).size, 3, id); }
   }
 });
+
+test('colors work on older phones: no light-dark(), and the two dark lists are the same', () => {
+  const css = fs.readFileSync(path.join(WEB, 'styles.css'), 'utf8');
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /light-dark\(/);
+  const media = css.match(/prefers-color-scheme:dark\)\{:root:not\(\[data-theme=light\]\)\{([^}]*)\}/)[1];
+  const forced = css.match(/:root\[data-theme=dark\]\{([^}]*)\}/)[1];
+  assert.strictEqual(media, forced);
+  for (const [, name] of forced.matchAll(/(--[\w-]+):/g)) assert.ok(css.slice(css.indexOf(':root{'), css.indexOf('/* Dark colors')).includes(name + ':'), name + ' has no light color');
+  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (name !== '--c') assert.ok(css.includes(name + ':'), name + ' is not defined');
+});
