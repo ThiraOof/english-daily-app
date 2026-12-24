@@ -1312,3 +1312,14 @@ test('endings: -ed and -s are practised by sound', () => {
   assert.strictEqual(t.app.S.ends[q.id], 1);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('a first visit shows no empty numbers, and the word of the day fits the level', () => {
+  const t = load();
+  assert.strictEqual(t.d.querySelector('.stats'), null);
+  const word = t.d.querySelector('.wod .en').textContent, lv = w => t.app.TOPICS.find(x => x.id === t.app.W.find(y => y.en === w).t).lv;
+  assert.strictEqual(lv(word), 'A1');
+  const b = load({ saved: { lv: 'B1', xp: 20 } });
+  assert.ok(b.d.querySelector('.stats'));
+  assert.strictEqual(lv(b.d.querySelector('.wod .en').textContent), 'B1');
+  assert.deepStrictEqual(t.errors.concat(b.errors), []);
+});

@@ -250,7 +250,7 @@ function rerender(){const at=focusSpot();setTabs();app.innerHTML=screen();markLa
 
 // Word of the day
 function wodBox(){
- const wod=CORE[(today()*7)%CORE.length];
+ const lv=S.lv||'A1',list=CORE.filter(w=>topicOf(w.t).lv===lv),wod=list[(today()*7)%list.length]; // from the learner's own level
  return `<div class="wod">
   <small>คำประจำวัน · ${esc(wod.pos)}</small>
   ${spk(wod.en)}
@@ -273,13 +273,13 @@ function home(){
  <div>
   <h1>${esc(title)}</h1><p>${esc(sub)}</p>
   <div class="row">${cta}</div>
-  <div style="margin-top:22px"><div class="goal-l">เป้าหมายวันนี้ ${xpToday} / ${S.goal} XP</div>
+  ${!ln&&!S.xp?'':`<div style="margin-top:22px"><div class="goal-l">เป้าหมายวันนี้ ${xpToday} / ${S.goal} XP</div>
   <div class="goal"><b style="width:${Math.min(100,xpToday/S.goal*100)}%"></b></div></div>
   <div class="stats">
    <div><b>${streak()}</b><span>วันต่อเนื่อง</span></div>
    <div><b>${ln}<small style="font-size:15px">/${W.length}</small></b><span>คำที่เรียนแล้ว</span></div>
    <div><b>${mastered()}</b><span>คำที่จำแม่นแล้ว</span></div>
-  </div>
+  </div>`}
  </div>
  ${ln?planBox():wodBox()}
  </div></div>
@@ -342,7 +342,7 @@ function homeModes(){
   ['ฟังและพูด',snd,'ใจ','ฟังจับใจความ',`ฟังบทสนทนาโดยไม่เห็นข้อความ แล้วตอบคำถาม ทำแล้ว ${Object.keys(S.hear||{}).length}/${DIALOGUES.length}`,'data-act="hearNext"'],
   ['ฟังและพูด',snd,'123','ฟังตัวเลข','ราคา เวลา วันที่ ปี เบอร์โทร และคู่ที่สับสน เช่น 13 กับ 30','data-act="numsStart"'],
   ['ฟังและพูด',snd,'r l','แยกเสียงที่คล้ายกัน',`${PAIRS.length} คู่เสียงที่คนไทยมักสับสน เช่น right กับ light`,go('plist')],
-  ['ฟังและพูด',snd,'ˈ','เน้นเสียงพยางค์ไหน','ฟังคำ แล้วบอกว่าเสียงหนักอยู่ตรงไหน เช่น hoTEL','data-act="stressStart"'],
+  ['ฟังและพูด',snd,'เน้น','เน้นเสียงพยางค์ไหน','ฟังคำ แล้วบอกว่าเสียงหนักอยู่ตรงไหน เช่น hoTEL','data-act="stressStart"'],
   ['ฟังและพูด',snd,'พิมพ์','ฟังแล้วพิมพ์','ฟังประโยค แล้วพิมพ์ตามที่ได้ยิน',quiz('dict')],
   ['ฟังและพูด',!!SR,'พูด','ฝึกพูด','พูดใส่ไมค์ แล้วดูว่าออกเสียงถูกไหม','data-act="speakStart"'],
   ['ฟังและพูด',true,'คุย','บทสนทนา',`${DIALOGUES.length} สถานการณ์จริง ฟัง เลือกคำตอบ และฝึกพูดโต้ตอบ`,go('dlist')],
