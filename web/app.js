@@ -714,7 +714,18 @@ function answer(ok){
  if(ok)say(byId[q.id].en);
  const b=document.getElementById('nextBtn');if(b)b.focus();
 }
-const norm=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+// Puts typed and spoken answers in one plain form, so "I'm", "Im" and "I am" or "2" and "two" count as the same.
+const SHORT=[[/\b(can)(not|'?t| not)\b/g,'cannot'],[/\bwon'?t\b/g,'will not'],[/\blet's\b/g,'let us'],[/\b(do|does|did|is|are|was|were|have|has|had|would|should|could|must|need)n'?t\b/g,'$1 not'],
+ [/\b(i)'?m\b/g,'$1 am'],[/\b(you|we|they)'re\b/g,'$1 are'],[/\b(i|you|we|they)'ve\b/g,'$1 have'],[/\b(i|you|he|she|it|we|they)'ll\b/g,'$1 will'],[/\b(i|you|he|she|we|they)'d\b/g,'$1 would'],
+ [/\b(it|he|she|that|there|here|what|where|who|how)'s\b/g,'$1 is'],[/\b(\d+):00\b/g,"$1 o'clock"],[/\b1st\b/g,'first'],[/\b2nd\b/g,'second'],[/\b3rd\b/g,'third'],[/(\d),(\d{3})/g,'$1$2'],[/%/g,' percent'],
+ // British spellings
+ [/\bcolour/g,'color'],[/\bgrey\b/g,'gray'],[/\bneighbour/g,'neighbor'],[/\bfavourite/g,'favorite'],[/\b(apolog|organ|real)is(e|ed|ing)\b/g,'$1iz$2'],[/\bcentre\b/g,'center'],[/\btravell/g,'travel'],[/\bpractise/g,'practice']];
+function norm(s){
+ s=s.toLowerCase().replace(/[\u2018\u2019\u02BC]/g,"'");for(const[a,b]of SHORT)s=s.replace(a,b);
+ return s.replace(/\d{1,5}/g,n=>' '+NUMS.words(+n)+' ').replace(/-/g,' ').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+}
+// Words that sound the same as ours: speech recognition may write either one.
+const SAME={eye:['i','aye'],hour:['our'],buy:['by','bye'],write:['right'],flower:['flour'],week:['weak'],red:['read'],blue:['blew'],know:['no'],see:['sea','c'],tea:['tee','t'],bread:['bred'],plane:['plain'],road:['rode'],bored:['board'],new:['knew'],nose:['knows'],read:['reed'],loan:['lone'],wear:['where'],tax:['tacks']};
 
 /* sentence builder */
 function startSent(pool,label){
@@ -745,7 +756,7 @@ function startSpeak(pool,label){
 }
 function speakTarget(it){const w=byId[it.id];return it.kind==='word'?w.en:w.ex}
 function speakCheck(alts,t,kind){
- return alts.some(a=>kind==='word'?(' '+norm(a)+' ').includes(' '+norm(t)+' '):tokScore(a,t)>=(kind==='line'?0.6:0.75));
+ return alts.some(a=>kind==='word'?[t].concat(SAME[t]||[]).some(x=>(' '+norm(a)+' ').includes(' '+norm(x)+' ')):tokScore(a,t)>=(kind==='line'?0.6:0.75));
 }
 // Listen once and compare with the target. After three tries the exercise moves on. result(passed) saves the outcome.
 function hear(target,kind,result){

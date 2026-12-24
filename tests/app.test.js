@@ -1038,3 +1038,23 @@ test('the plan changes from day to day and every version of it works', () => {
   }
   for (const x of ['mixed', 'lesson', 'อ่านเรื่องสั้น', 'บทสนทนา', 'จุดที่คนไทยมักผิด', 'กริยา 3 ช่อง', 'แยกเสียงที่คล้ายกัน']) assert.ok(seen.has(x), x + ' never came up');
 });
+
+test('typed and spoken answers: short forms, digits and British spelling count as right', () => {
+  const t = load();
+  const cases = [["I'm so happy it's Friday", 'Friday'], ['I learn 5 new words a day', 'learn'], ['What colour is your car', 'color'], ['I cant afford a new car', 'afford'], ['I can not afford a new car', 'afford']];
+  for (const [typed, id] of cases) {
+    const w = t.app.W.find(x => x.id === id);
+    t.app.A.quizType({ dataset: { q: 'dict' } });
+    t.app.V.qs[0] = { id, ty: 'dict', opts: null };
+    t.app.V.answered = false;
+    t.d.getElementById('spell').value = typed;
+    t.d.querySelector('form[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+    assert.match(t.text(), /ถูกต้อง \+10 XP/, typed + ' for ' + w.ex);
+    assert.doesNotMatch(t.text(), /ตรง [1-9]?[0-9]%/, typed + ' should match in full');
+  }
+  t.app.A.quizType({ dataset: { q: 'spell' } });
+  t.app.V.qs[0] = { id: 'gray', ty: 'spell', opts: null };
+  t.d.getElementById('spell').value = 'grey';
+  t.d.querySelector('form[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.match(t.text(), /ถูกต้อง \+10 XP/);
+});
