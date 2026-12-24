@@ -677,16 +677,16 @@ test('finding the level: all right leads to B1, unsure from the start leads to A
   while (!t.app.V.finished) {
     const q = t.app.V.qs[t.app.V.i];
     t.click(t.d.querySelectorAll('.opt')[q.opts.indexOf(q.ans)]);
-    assert.ok(++n <= 12);
+    assert.ok(++n <= 18);
   }
-  assert.strictEqual(n, 12);
+  assert.strictEqual(n, 18);
   assert.strictEqual(t.app.S.lv, 'B1');
   assert.strictEqual(t.app.S.xp, 0);
   t.click('[data-act=learnNext]');
   assert.strictEqual(t.app.TOPICS.find(x => x.id === t.app.V.topic).lv, 'B1');
   const u = load();
   u.click('[data-act=placeStart]');
-  for (let i = 0; i < 4; i++) u.click('[data-act=placeAns][data-i="-1"]');
+  for (let i = 0; i < 2; i++) u.click('[data-act=placeAns][data-i="-1"]');
   assert.ok(u.app.V.finished);
   assert.strictEqual(u.app.S.lv, 'A1');
 });

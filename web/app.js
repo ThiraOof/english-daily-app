@@ -672,20 +672,22 @@ function numCheck(ok){
  const b=document.getElementById('nextBtn');if(b)b.focus();
 }
 /* Finding the right level: four questions for each level, going up while three or more are right. */
+// Six questions a level. Five right moves up; the second miss settles it, so nobody sits through questions far above them.
+const PLACE_N=6;
 function placeSet(lv){
  const inLv=w=>topicOf(w.t).lv===lv;
- const words=shuffle(W.filter(inLv)).slice(0,2).map(w=>({w,opts:pickOpts(w,'th'),ans:w.th}));
- const gram=shuffle(GRAMMAR.filter(g=>g.lv===lv)).slice(0,2).map(g=>{const a=allQs(g),q=a[Math.random()*a.length|0];return {q:q[0],opts:shuffle(q[1]),ans:q[2]}});
+ const words=shuffle(CORE.filter(inLv)).slice(0,PLACE_N/2).map(w=>({w,opts:pickOpts(w,'th'),ans:w.th}));
+ const gram=shuffle(GRAMMAR.filter(g=>g.lv===lv)).slice(0,PLACE_N/2).map(g=>{const a=allQs(g),q=a[Math.random()*a.length|0];return {q:q[0],opts:shuffle(q[1]),ans:q[2]}});
  return shuffle([...words,...gram]);
 }
 function place(){
  if(V.finished){const l=LEVELS.find(x=>x.id===S.lv);
   return `<div class="panel"><div class="q done"><h2>ระดับที่เหมาะกับคุณ</h2><div class="big">${l.id}</div><p><b>${esc(l.th)}</b><br>${esc(l.note)}</p><p class="note" style="font-size:15px">เปลี่ยนระดับได้ทุกเมื่อในหน้าตั้งค่า</p>
   <div class="row" style="justify-content:center;margin-top:18px"><button class="cta" data-act="learnNext">เริ่มเรียนคำแรก</button><button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`}
- const q=V.qs[V.i],n=V.st*4+V.i;
+ const q=V.qs[V.i],n=V.st*PLACE_N+V.i;
  return `<div class="panel">
- <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${n/12*100}%"></b></div><span class="count">ข้อ ${n+1}</span></div>
- <p class="note" style="margin:0 0 8px">วัดระดับ · ไม่เกิน 12 ข้อ ไม่รู้ก็กดไม่แน่ใจได้เลย</p>
+ <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${n/(PLACE_N*LEVELS.length)*100}%"></b></div><span class="count">ข้อ ${n+1}</span></div>
+ <p class="note" style="margin:0 0 8px">วัดระดับ ${LEVELS[V.st].id} · ไม่เกิน ${PLACE_N*LEVELS.length} ข้อ ไม่รู้ก็กดไม่แน่ใจได้เลย</p>
  <div class="q"><div class="label">${q.w?'คำนี้แปลว่าอะไร':'เลือกคำที่เติมในช่องว่างได้ถูกต้อง'}</div>
  ${q.w?`<div class="en">${esc(q.w.en)}</div>`:`<div class="thq" lang="en" style="font-family:Prompt,sans-serif">${esc(q.q).replace('___','<span class="blank">_____</span>')}</div>`}
  <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-act="placeAns" data-i="${i}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>
@@ -1106,8 +1108,8 @@ const A={
  placeStart(){V={view:'place',st:0,i:0,ok:0,qs:placeSet(LEVELS[0].id)};render()},
  placeAns(el){
   if(V.qs[V.i].opts[+el.dataset.i]===V.qs[V.i].ans)V.ok++;
-  if(++V.i===V.qs.length){
-   const up=V.ok>=3;
+  if(++V.i===V.qs.length||V.i-V.ok>1){
+   const up=V.ok>=PLACE_N-1;
    if(up&&V.st<LEVELS.length-1){V.st++;V.i=0;V.ok=0;V.qs=placeSet(LEVELS[V.st].id)}
    else{V.finished=true;S.lv=LEVELS[V.st].id;persist()}
   }
