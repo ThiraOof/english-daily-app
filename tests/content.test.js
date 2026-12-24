@@ -1,0 +1,33 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { load, WEB } = require('./helpers');
+
+const { app } = load();
+const THAI = /[\u0E00-\u0E7F]/;
+
+test('every word is complete and unique', () => {
+  const seen = new Set();
+  for (const w of app.W) {
+    assert.ok(!seen.has(w.id), 'duplicate word ' + w.id);
+    seen.add(w.id);
+    assert.ok(app.TOPICS.some(t => t.id === w.t), 'unknown topic for ' + w.id);
+    for (const k of ['en', 'pos', 'th', 'ex', 'exth']) assert.ok(w[k] && w[k].trim() === w[k], `${w.id}: ${k} empty or padded`);
+    assert.match(w.th, THAI, w.id + ': meaning is not Thai');
+    assert.match(w.exth, THAI, w.id + ': example translation is not Thai');
+    assert.match(w.ex, /^[A-Z].*[.?!]$/, w.id + ': example must start with a capital and end with . ? or !');
+    assert.ok(!/\s{2}/.test(w.ex), w.id + ': double space in example');
+  }
+});
+
+test('every topic has at least 8 words', () => {
+  for (const t of app.TOPICS) assert.ok(app.W.filter(w => w.t === t.id).length >= 8, t.id);
+});
+
+test('every file the offline cache needs exists', () => {
+  const sw = fs.readFileSync(path.join(WEB, 'sw.js'), 'utf8');
+  const files = JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1]);
+  for (const f of files) if (f !== './') assert.ok(fs.existsSync(path.join(WEB, f)), 'missing ' + f);
+  for (const f of fs.readdirSync(path.join(WEB, 'fonts'))) assert.ok(files.includes('./fonts/' + f), 'font not cached: ' + f);
+});

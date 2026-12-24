@@ -1,0 +1,96 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { load } = require('./helpers');
+
+test('home page loads without script errors', () => {
+  const t = load();
+  assert.match(t.text(), /เริ่มเรียนคำศัพท์ชุดแรกกัน/);
+  assert.deepStrictEqual(t.errors, []);
+});
+
+test('flashcards: a full set saves 10 words and 50 XP', () => {
+  const t = load();
+  t.click('[data-act=learn][data-t=basic]');
+  for (let i = 0; i < 10; i++) { t.click('.flash'); t.click(`[data-act=grade][data-q="${i % 3}"]`); }
+  assert.match(t.text(), /เรียนครบ 10 คำแล้ว/);
+  const saved = JSON.parse(t.w.localStorage.getItem('eng-app-v1'));
+  assert.strictEqual(Object.keys(saved.words).length, 10);
+  assert.strictEqual(saved.xp, 50);
+});
+
+
+test('quiz: answering everything right scores 10 of 10 (topic quiz)', () => {
+  const t = load();
+  t.click('[data-act=topic][data-t=food]');
+  t.click('[data-act=quizTopic]');
+  for (let i = 0; i < 10; i++) {
+    const q = t.app.V.qs[t.app.V.i];
+    const w = t.app.W.find(x => x.id === q.id);
+    if (q.ty === 'spell') {
+      t.d.getElementById('spell').value = w.en;
+      t.d.querySelector('form[data-form=spell]').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+    } else {
+      const want = q.ty === 'en2th' ? w.th : w.en;
+      t.click([...t.d.querySelectorAll('[data-act=ans]')].find(b => b.textContent.endsWith(want)));
+    }
+    t.click('[data-act=next]');
+  }
+  assert.match(t.text(), /10\/10/);
+  assert.deepStrictEqual(t.errors, []);
+});
+
+test('sentence builder: putting words in order is marked right', () => {
+  const t = load();
+  t.click('[data-act=topic][data-t=travel]');
+  t.click('[data-act=sentence][data-t=travel]');
+  const rounds = t.app.V.rounds.length;
+  for (let r = 0; r < rounds; r++) {
+    const want = t.app.V.rounds[t.app.V.i].tok;
+    for (const tok of want) t.click([...t.d.querySelectorAll('[data-act=pickTile]')].find(b => b.textContent === tok));
+    t.click('[data-act=sentCheck]');
+    assert.ok(t.d.querySelector('.fb.ok'), 'round ' + r);
+    t.click('[data-act=sentNext]');
+  }
+  assert.match(t.text(), new RegExp(`${rounds}/${rounds}`));
+});
+
+test('progress saved by an earlier version still loads', () => {
+  const old = { xp: 120, goal: 50, days: { '2026-12-20': 120 }, words: { hello: { box: 2, due: 1, r: 3, x: 1 } }, updated: 1 };
+  const t = load({ saved: old });
+  assert.strictEqual(t.app.S.xp, 120);
+  assert.strictEqual(t.app.S.words.hello.box, 2);
+  assert.match(t.text(), /ทบทวน/);
+});
+
+test('broken saved data does not stop the app', () => {
+  const t = load({ saved: '{not json' });
+  assert.strictEqual(t.app.S.xp, 0);
+  assert.deepStrictEqual(t.errors, []);
+  const t2 = load({ saved: { xp: 'x', words: { nope: 1, hello: { box: 99 } }, days: { bad: 5 } } });
+  assert.strictEqual(t2.app.S.words.hello.box, 5);
+  assert.ok(!('nope' in t2.app.S.words));
+  assert.strictEqual(Object.keys(t2.app.S.days).length, 0);
+});
+
+test('backup code restores the same progress', () => {
+  const t = load();
+  t.click('[data-act=learn][data-t=basic]');
+  for (let i = 0; i < 10; i++) { t.click('.flash'); t.click('[data-act=grade][data-q="2"]'); }
+  const code = Buffer.from(JSON.stringify(t.app.S)).toString('base64');
+  const fresh = load();
+  fresh.click('#tabs [data-v=stats]');
+  fresh.click('[data-act=restoreOpen]');
+  fresh.d.getElementById('restoreText').value = code;
+  fresh.click('[data-act=restoreText]');
+  assert.strictEqual(Object.keys(fresh.app.S.words).length, 10);
+  assert.match(fresh.text(), /กู้คืนแล้ว/);
+});
+
+test('a wrong backup code is refused with a message', () => {
+  const t = load();
+  t.click('#tabs [data-v=stats]');
+  t.click('[data-act=restoreOpen]');
+  t.d.getElementById('restoreText').value = 'hello world';
+  t.click('[data-act=restoreText]');
+  assert.match(t.text(), /อ่านข้อมูลสำรองไม่ได้/);
+});

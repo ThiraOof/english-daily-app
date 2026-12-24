@@ -3,7 +3,8 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'tests/**', 'package.json', 'package-lock.json', '.github/workflows/pages.yml']
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -16,15 +17,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
   deploy:
-    # GitHub Pages is free only for public repositories.
-    if: ${{ !github.event.repository.private }}
+    needs: test
+    if: ${{ github.event_name != 'pull_request' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Stamp this version so phones pick up the update
+        run: sed -i "s/__BUILD__/${GITHUB_SHA::8}/" web/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

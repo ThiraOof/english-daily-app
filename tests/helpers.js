@@ -1,0 +1,34 @@
+// Loads web/index.html in jsdom with its own scripts inlined, so tests run the real app.
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+const WEB = path.join(__dirname, '..', 'web');
+
+function load({ saved } = {}) {
+  let html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
+  html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, f) =>
+    '<script>' + fs.readFileSync(path.join(WEB, f), 'utf8') + '</script>');
+  const errors = [];
+  const said = [];
+  const dom = new JSDOM(html, {
+    url: 'https://example.org/english-daily-app/',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    beforeParse(w) {
+      w.scrollTo = () => {};
+      w.addEventListener('error', e => errors.push(e.message));
+      w.speechSynthesis = { cancel() {}, speak(u) { said.push(u.text); }, getVoices() { return []; } };
+      w.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      if (saved !== undefined) w.localStorage.setItem('eng-app-v1', typeof saved === 'string' ? saved : JSON.stringify(saved));
+    },
+  });
+  const w = dom.window, d = w.document;
+  const click = sel => {
+    const el = typeof sel === 'string' ? d.querySelector(sel) : sel;
+    if (!el) throw new Error('not found: ' + sel);
+    el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  };
+  const text = () => d.getElementById('app').textContent.replace(/\s+/g, ' ');
+  return { w, d, click, text, errors, said, app: w.__app, WEB };
+}
+module.exports = { load, WEB };

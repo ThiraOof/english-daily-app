@@ -34,6 +34,11 @@ android {
         }
     }
 
+    sourceSets {
+        // The app shows the same page as the website: web/ is the one copy of it.
+        main.assets.srcDirs = ['../web']
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

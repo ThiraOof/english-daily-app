@@ -1,0 +1,371 @@
+{
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+// [topic, english, part of speech, thai, example, example in thai]
+
+const W=RAW.map(([t,en,pos,th,ex,exth])=>({id:en,t,en,pos,th,ex,exth}));
+const byId=Object.fromEntries(W.map(w=>[w.id,w]));
+const INT=[0,1,2,4,7,15];
+const KEY='eng-app-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const dayNum=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
+const dayKey=n=>{const d=new Date(n*864e5);return d.toISOString().slice(0,10)};
+const today=()=>dayNum();
+const fresh=()=>({xp:0,goal:50,days:{},words:{},updated:0});
+
+let S=fresh();
+// Accept saved progress only in the shape this app writes, so a bad file or old copy can't break it.
+function clean(o){
+ const f=fresh();if(!o||typeof o!=='object')return null;
+ f.xp=Math.max(0,+o.xp||0);f.goal=[30,50,100,150].includes(+o.goal)?+o.goal:50;f.updated=+o.updated||0;
+ if(o.days&&typeof o.days==='object')for(const[k,v]of Object.entries(o.days))if(/^\d{4}-\d\d-\d\d$/.test(k)&&+v>0)f.days[k]=+v;
+ if(o.words&&typeof o.words==='object')for(const[k,v]of Object.entries(o.words))if(byId[k]&&v&&typeof v==='object')f.words[k]={box:Math.min(5,Math.max(0,v.box|0)),due:v.due|0,r:v.r|0,x:v.x|0};
+ for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
+ return f;
+}
+try{const l=clean(JSON.parse(localStorage.getItem(KEY)||'null'));if(l)S=l}catch(e){}
+
+/* ---------- saving ---------- */
+let docRef=null,dbReady=false,writing=false,again=false;
+function persist(){
+ S.updated=Date.now();
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ push();
+}
+function push(){
+ if(!docRef||!dbReady)return;
+ if(writing){again=true;return}
+ writing=true;
+ Promise.resolve(docRef.set(JSON.parse(JSON.stringify(S)))).catch(()=>{}).finally(()=>{writing=false;if(again){again=false;push()}});
+}
+async function initDb(){
+ const use=window.claude&&window.claude.use;if(!use)return;
+ try{
+  const [db,user]=await Promise.all([use('db'),use('user')]);
+  if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  docRef=db.doc('data/users/'+id+'/progress');
+  docRef.onSnapshot(snap=>{
+   if(snap.metadata&&snap.metadata.fromCache)return;
+   const d=snap.exists?snap.data():null;
+   if(d&&(d.updated||0)>(S.updated||0)){
+    S=Object.assign(fresh(),JSON.parse(JSON.stringify(d)));
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    if(!busy())render();
+   }
+   const first=!dbReady;dbReady=true;
+   if(first&&(!d||(S.updated||0)>(d.updated||0))&&S.updated)push();
+  },()=>{});
+ }catch(e){}
+}
+
+/* ---------- speech ---------- */
+let tts=null;const AND=window.AndroidTTS;const hasSS=!AND&&'speechSynthesis' in window;
+if(AND)document.documentElement.classList.add('can-speak');
+if(hasSS)document.documentElement.classList.add('can-speak');
+async function initTts(){
+ try{const use=window.claude&&window.claude.use;if(!use)return;tts=await use('tts');if(tts)document.documentElement.classList.add('can-speak')}catch(e){}
+}
+const canSpeak=()=>!!AND||!!tts||hasSS;
+async function say(text){
+ if(AND){try{AND.speak(String(text))}catch(e){}return}
+ if(tts){try{await tts.speak(text,{language:'en',rate:.9});return}catch(e){if(e&&e.code==='not_granted')tts=null;if(e&&e.code==='rate_limited')return}}
+ if(hasSS){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/^en(-|_)US/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+}
+const spk=(text,cls='spk')=>`<button class="${cls}" data-act="say" data-t="${esc(text)}" aria-label="ฟังเสียง ${esc(text)}">${SPK}</button>`;
+
+/* ---------- progress logic ---------- */
+const ws=id=>S.words[id];
+const seen=id=>!!S.words[id];
+const due=()=>W.filter(w=>seen(w.id)&&S.words[w.id].due<=today());
+const learnedCount=()=>W.filter(w=>seen(w.id)).length;
+const mastered=()=>W.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;
+function grade(id,q){
+ const s=S.words[id]||{box:0,due:today(),r:0,x:0};
+ if(q===0){s.box=0;s.due=today();s.x++}
+ else if(q===1){s.box=Math.max(1,s.box);s.due=today()+1;s.r++}
+ else{s.box=Math.min(5,s.box+1);s.due=today()+INT[s.box];s.r++}
+ S.words[id]=s;
+}
+function addXP(n){S.xp+=n;const k=dayKey(today());S.days[k]=(S.days[k]||0)+n}
+function streak(){
+ let n=today(),c=0;if(!S.days[dayKey(n)])n--;
+ while(S.days[dayKey(n)]){c++;n--}
+ return c;
+}
+const level=id=>{const s=ws(id);if(!s)return['ยังไม่เรียน','l0'];if(s.box>=3)return['จำแม่นแล้ว','l2'];return['กำลังจำ','l1']};
+
+/* ---------- views ---------- */
+const app=document.getElementById('app');
+let V={view:'home'};
+const busy=()=>['flash','quiz','sent'].includes(V.view)&&!V.finished;
+
+function setTabs(){
+ const map={home:'home',topic:'home',review:'review',stats:'stats'};
+ for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-current',String(map[V.view]===b.dataset.v));
+ document.getElementById('xpPill').textContent=`${S.xp} XP · ต่อเนื่อง ${streak()} วัน`;
+}
+function render(){
+ setTabs();
+ const f={home,topic,review,stats,flash,quiz,sent}[V.view]||home;
+ app.innerHTML=f();
+ window.scrollTo(0,0);
+ const inp=document.getElementById('spell');if(inp)inp.focus();
+}
+function rerender(){setTabs();const f={home,topic,review,stats,flash,quiz,sent}[V.view];app.innerHTML=f();const inp=document.getElementById('spell');if(inp&&!V.answered)inp.focus()}
+
+function home(){
+ const d=due().length,ln=learnedCount(),k=dayKey(today()),xpToday=S.days[k]||0;
+ const nextT=TOPICS.find(t=>W.some(w=>w.t===t.id&&!seen(w.id)));
+ const wod=W[(today()*7)%W.length];
+ let title,sub,cta;
+ if(d){title=`วันนี้มีคำให้ทบทวน ${d} คำ`;sub='ทบทวนตอนนี้ช่วยให้จำได้นานขึ้น ใช้เวลาไม่กี่นาที';cta=`<button class="cta" data-act="startReview">ทบทวน ${d} คำ</button>`}
+ else if(!ln){title='เริ่มเรียนคำศัพท์ชุดแรกกัน';sub='เรียนทีละ 10 คำด้วยบัตรคำ แล้วทำแบบทดสอบสั้นๆ ระบบจะเตือนให้ทบทวนตามเวลาที่เหมาะ';cta=`<button class="cta" data-act="learn" data-t="basic">เริ่มหมวดแรก</button>`}
+ else{title='ทบทวนครบแล้ว เก่งมาก';sub='เรียนคำใหม่ต่อ หรือลองแบบฝึกด้านล่าง';cta=nextT?`<button class="cta" data-act="learn" data-t="${nextT.id}">เรียนคำใหม่: ${esc(nextT.th)}</button>`:`<button class="cta" data-act="quizAll">ทำแบบทดสอบรวม</button>`}
+ return `<div class="hero"><div class="wrap">
+ <div>
+  <h1>${esc(title)}</h1><p>${esc(sub)}</p>
+  <div class="row">${cta}${d||!ln?'':''}</div>
+  <div style="margin-top:22px"><div class="goal-l">เป้าหมายวันนี้ ${xpToday} / ${S.goal} XP</div>
+  <div class="goal"><b style="width:${Math.min(100,xpToday/S.goal*100)}%"></b></div></div>
+  <div class="stats">
+   <div><b>${streak()}</b><span>วันต่อเนื่อง</span></div>
+   <div><b>${ln}<small style="font-size:15px">/${W.length}</small></b><span>คำที่เรียนแล้ว</span></div>
+   <div><b>${mastered()}</b><span>คำที่จำแม่นแล้ว</span></div>
+  </div>
+ </div>
+ <div class="wod">
+  <small>คำประจำวัน · ${esc(wod.pos)}</small>
+  ${spk(wod.en)}
+  <div class="en">${esc(wod.en)}</div>
+  <div class="th">${esc(wod.th)}</div>
+  <div class="ex">${esc(wod.ex)} ${spk(wod.ex,'spk sm')}<em>${esc(wod.exth)}</em></div>
+ </div>
+ </div></div>
+ <section><div class="wrap"><h2>หมวดคำศัพท์</h2><div class="topics">
+ ${TOPICS.map(t=>{const all=W.filter(w=>w.t===t.id),n=all.filter(w=>seen(w.id)).length;return `<button class="topic" data-act="topic" data-t="${t.id}"><span class="en">${esc(t.en)}</span><span class="th">${esc(t.th)}</span><span class="meta">เรียนแล้ว ${n}/${all.length} คำ</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span></button>`}).join('')}
+ </div></div></section>
+ <section style="padding-bottom:50px"><div class="wrap"><h2>แบบฝึก</h2><div class="modes">
+  <button class="mode" data-act="quizAll"><span class="ic">10</span><span><b>แบบทดสอบรวม</b><span>10 ข้อ ผสมทุกแบบ จากคำที่เรียนแล้ว</span></span></button>
+  ${canSpeak()?`<button class="mode" data-act="quizType" data-q="listen"><span class="ic">ฟัง</span><span><b>ฟังแล้วเลือก</b><span>ฟังเสียงคำศัพท์ แล้วเลือกคำที่ได้ยิน</span></span></button>`:''}
+  <button class="mode" data-act="quizType" data-q="spell"><span class="ic">ABC</span><span><b>สะกดคำ</b><span>ดูความหมายภาษาไทย แล้วพิมพ์คำอังกฤษ</span></span></button>
+  <button class="mode" data-act="sentence"><span class="ic">ประโยค</span><span><b>เรียงประโยค</b><span>เรียงคำให้เป็นประโยคที่ถูกต้อง</span></span></button>
+ </div></div></section>`;
+}
+
+function topic(){
+ const t=TOPICS.find(x=>x.id===V.topic),list=W.filter(w=>w.t===t.id);
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
+ <h1 style="font-size:34px">${esc(t.th)}</h1><p class="note" style="font-size:15px;margin:4px 0 16px">${esc(t.en)} · ${list.length} คำ</p>
+ <div class="row"><button class="cta" data-act="learn" data-t="${t.id}">เรียนด้วยบัตรคำ</button><button class="cta soft" data-act="quizTopic" data-t="${t.id}">แบบทดสอบหมวดนี้</button><button class="cta soft" data-act="sentence" data-t="${t.id}">เรียงประโยค</button></div>
+ <ul class="wlist">${list.map(w=>{const[l,c]=level(w.id);return `<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b> <small class="pos">${esc(w.pos)}</small><span>${esc(w.th)}</span></span><span class="lv ${c}">${l}</span></li>`}).join('')}</ul>
+ </div>`;
+}
+
+function review(){
+ const d=due();
+ return `<div class="panel">
+ <h1 style="font-size:34px">ทบทวนคำศัพท์</h1>
+ <p class="note" style="font-size:15px">คำที่ตอบถูกบ่อยจะเว้นระยะทบทวนนานขึ้น (1, 2, 4, 7 และ 15 วัน) คำที่ลืมจะกลับมาให้ทบทวนเร็วขึ้น</p>
+ ${d.length?`<div class="row" style="margin:14px 0"><button class="cta" data-act="startReview">ทบทวนด้วยบัตรคำ (${d.length})</button><button class="cta soft" data-act="quizReview">ทำแบบทดสอบจากคำเหล่านี้</button></div>
+ <ul class="wlist">${d.map(w=>`<li>${spk(w.en)}<span class="w"><b>${esc(w.en)}</b><span>${esc(w.th)}</span></span></li>`).join('')}</ul>`
+ :`<div class="box" style="margin-top:14px"><b>วันนี้ไม่มีคำที่ต้องทบทวน</b><p class="note" style="font-size:15px;margin:6px 0 12px">${learnedCount()?'คำถัดไปที่ถึงกำหนด: '+nextDueText():'เริ่มเรียนคำใหม่ก่อน แล้วคำเหล่านั้นจะมาอยู่ที่นี่'}</p><button class="cta" data-act="tab" data-v="home">ไปเรียนคำใหม่</button></div>`}
+ </div>`;
+}
+function nextDueText(){
+ const ds=W.filter(w=>seen(w.id)).map(w=>S.words[w.id].due).sort((a,b)=>a-b);
+ if(!ds.length)return '';const n=ds[0]-today();const c=ds.filter(x=>x===ds[0]).length;
+ return `${n===1?'พรุ่งนี้':'อีก '+n+' วัน'} (${c} คำ)`;
+}
+
+function stats(){
+ const t=today(),week=[];
+ const dn=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+ for(let i=6;i>=0;i--){const n=t-i,k=dayKey(n);week.push({n,xp:S.days[k]||0,lab:dn[new Date(n*864e5).getUTCDay()]})}
+ const max=Math.max(S.goal,...week.map(x=>x.xp));
+ const ln=learnedCount(),ms=mastered(),lr=ln-ms,nw=W.length-ln;
+ return `<div class="panel">
+ <h1 style="font-size:34px;margin-bottom:14px">ความคืบหน้า</h1>
+ <div class="box"><b>XP 7 วันล่าสุด</b> <span class="note">รวมทั้งหมด ${S.xp} XP</span>
+ <div class="days">${week.map(x=>`<div class="${x.n===t?'today':''}"><span>${x.xp||''}</span><i style="height:${x.xp/max*100}%"></i><span>${x.lab}</span></div>`).join('')}</div></div>
+ <div class="box"><b>คำศัพท์ ${W.length} คำ</b>
+ <div class="split"><b style="width:${ms/W.length*100}%;background:var(--ok)"></b><b style="width:${lr/W.length*100}%;background:var(--acc)"></b></div>
+ <div class="legend"><span style="--c:var(--ok)">จำแม่นแล้ว ${ms}</span><span style="--c:var(--acc)">กำลังจำ ${lr}</span><span style="--c:var(--line)">ยังไม่เรียน ${nw}</span></div></div>
+ <div class="box"><b>เป้าหมาย XP ต่อวัน</b><div class="seg">${[30,50,100,150].map(g=>`<button data-act="goal" data-g="${g}" aria-pressed="${S.goal===g}">${g} XP</button>`).join('')}</div>
+ <p class="note">ตอบถูกข้อละ 10 XP · เรียนบัตรคำใบละ 5 XP</p></div>
+ <div class="box"><b>การบันทึก</b><p class="note" style="font-size:14px;margin:6px 0 0">${docRef?'ความคืบหน้าบันทึกไว้กับบัญชี Claude ของคุณ เปิดจากคอมหรือมือถือก็ต่อจากเดิมได้':'ความคืบหน้าบันทึกไว้ในเครื่องนี้ ถ้าจะย้ายเครื่องหรือล้างเบราว์เซอร์ ให้สำรองไว้ก่อน'}</p>
+ <div class="row" style="margin-top:12px"><button class="back" data-act="backup">บันทึกไฟล์สำรอง</button><button class="back" data-act="copyBackup">คัดลอกรหัสสำรอง</button><button class="back" data-act="restoreOpen">กู้คืนจากไฟล์หรือรหัส</button></div>
+ ${V.restore?`<div class="box" style="margin-top:10px;box-shadow:none;background:var(--blue2)"><label for="restoreText"><b>วางรหัสสำรอง</b></label><textarea id="restoreText" class="inp" rows="3" style="font:14px monospace" placeholder="วางรหัสที่คัดลอกไว้"></textarea><div class="row" style="margin-top:8px"><button class="cta" data-act="restoreText">กู้คืน</button><label class="back" style="display:inline-flex;align-items:center;cursor:pointer">เลือกไฟล์สำรอง<input type="file" id="restoreFile" accept=".json,application/json" hidden></label><button class="back" data-act="restoreClose">ยกเลิก</button></div></div>`:''}
+ ${V.msg?`<p class="note" role="status" style="font-size:14px">${esc(V.msg)}</p>`:''}
+ ${V.confirmReset?`<div class="confirm"><b>ล้างความคืบหน้าทั้งหมด?</b><p class="note" style="margin:4px 0 10px">XP วันต่อเนื่อง และสถานะคำศัพท์จะหายทั้งหมด กู้คืนไม่ได้</p><div class="row"><button class="danger" data-act="doReset">ล้างเลย</button><button class="back" data-act="noReset">ยกเลิก</button></div></div>`
+ :`<button class="back" style="margin-top:12px" data-act="askReset">ล้างความคืบหน้า</button>`}</div>
+ </div>`;
+}
+
+/* flashcards */
+function startFlash(list,label){
+ V={view:'flash',list:list.map(w=>w.id),i:0,shown:false,label,res:[0,0,0]};render();
+}
+function flash(){
+ if(V.finished)return finish(`<h2>เรียนครบ ${V.list.length} คำแล้ว</h2><p>จำได้ ${V.res[2]} · พอจำได้ ${V.res[1]} · ยังไม่รู้ ${V.res[0]}</p>`,[V.topic?`<button class="cta" data-act="quizTopic" data-t="${V.topic}">ทำแบบทดสอบต่อ</button>`:`<button class="cta" data-act="quizList">ทำแบบทดสอบจากคำชุดนี้</button>`]);
+ const w=byId[V.list[V.i]];
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.list.length*100}%"></b></div><span class="count">${V.i+1}/${V.list.length}</span></div>
+ <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
+ <div class="flash" data-act="flip">
+  ${spk(w.en)}
+  <div class="en">${esc(w.en)}</div><div class="pos">${esc(w.pos)}</div>
+  ${V.shown?`<div class="reveal"><div class="th">${esc(w.th)}</div><p>${esc(w.ex)} ${spk(w.ex,'spk')}<em>${esc(w.exth)}</em></p></div>`:`<div class="hint">ลองนึกความหมายก่อน แล้วแตะการ์ดเพื่อดูคำแปล</div>`}
+ </div>
+ ${V.shown?`<div class="grades"><button class="g0" data-act="grade" data-q="0">ยังไม่รู้</button><button class="g1" data-act="grade" data-q="1">พอจำได้</button><button class="g2" data-act="grade" data-q="2">จำได้แล้ว</button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="cta" data-act="flip">ดูคำแปล</button></div>`}
+ </div>`;
+}
+
+/* quiz */
+function pickOpts(w,key){
+ const same=shuffle(W.filter(x=>x.t===w.t&&x.id!==w.id)),other=shuffle(W.filter(x=>x.t!==w.t));
+ const d=[];for(const x of same.concat(other)){if(d.length===3)break;if(x[key]!==w[key]&&!d.some(y=>y[key]===x[key]))d.push(x)}
+ return shuffle(d.concat(w)).map(x=>x[key]);
+}
+function startQuiz(pool,type,label){
+ if(!pool.length)pool=W.filter(w=>w.t==='basic');
+ let picks=shuffle(pool);while(picks.length<10&&pool.length)picks=picks.concat(shuffle(pool));picks=picks.slice(0,10);
+ const types=['en2th','th2en','spell'].concat(canSpeak()?['listen']:[]);
+ const qs=picks.map(w=>{const ty=type||types[Math.random()*types.length|0];
+  return {id:w.id,ty,opts:ty==='spell'?null:pickOpts(w,ty==='en2th'?'th':'en')}});
+ V={view:'quiz',qs,i:0,score:0,answered:false,label,miss:[]};render();
+ const q=qs[0];if(q.ty==='listen')say(byId[q.id].en);
+}
+function quiz(){
+ if(V.finished){const m=[...new Set(V.miss)];return finish(`<h2>ได้คะแนน</h2><div class="big">${V.score}/${V.qs.length}</div><p>+${V.score*10} XP</p>${m.length?`<p><b>คำที่ควรทบทวน</b></p><ul>${m.map(id=>`<li>${esc(byId[id].en)} = ${esc(byId[id].th)}</li>`).join('')}</ul>`:'<p>ถูกทุกข้อ ยอดเยี่ยมมาก</p>'}`,[`<button class="cta" data-act="quizAgain">ทำอีกรอบ</button>`])}
+ const q=V.qs[V.i],w=byId[q.id];
+ let body='';
+ if(q.ty==='en2th')body=`<div class="label">คำนี้แปลว่าอะไร</div><div class="row" style="justify-content:space-between"><div class="en">${esc(w.en)}</div>${spk(w.en)}</div>`;
+ if(q.ty==='th2en')body=`<div class="label">คำภาษาอังกฤษของคำนี้คือ</div><div class="thq">${esc(w.th)}</div>`;
+ if(q.ty==='listen')body=`<div class="label">ฟังแล้วเลือกคำที่ได้ยิน</div><div class="listen">${spk(w.en)}<span class="note" style="font-size:15px">แตะเพื่อฟังอีกครั้ง</span></div>`;
+ if(q.ty==='spell')body=`<div class="label">พิมพ์คำภาษาอังกฤษ</div><div class="thq">${esc(w.th)}</div><div class="note" style="font-size:15px">ขึ้นต้นด้วย "${esc(w.en[0])}" · ${w.en.replace(/[^ ]/g,'_ ').trim()}</div>
+  <form data-form="spell"><input class="inp" id="spell" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำตอบ" ${V.answered?'disabled':''} value="${esc(V.typed||'')}"><div class="row" style="margin-top:10px">${V.answered?'':'<button class="cta" type="submit">ตรวจคำตอบ</button><button class="back" type="button" data-act="skip">ไม่รู้</button>'}</div></form>`;
+ const opts=q.opts?`<div class="opts">${q.opts.map((o,i)=>{let c='';if(V.answered){if(o===(q.ty==='en2th'?w.th:w.en))c='right';else if(o===V.pick)c='wrong'}return `<button class="opt ${c}" data-act="ans" data-i="${i}" ${V.answered?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`}).join('')}</div>`:'';
+ const fb=V.answered?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก คำตอบคือ'}</b>${V.ok?'':`<span class="en" style="font-size:22px">${esc(w.en)}</span> = ${esc(w.th)}`}<p>${esc(w.ex)} ${spk(w.ex)}<em>${esc(w.exth)}</em></p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="next" id="nextBtn">${V.i+1<V.qs.length?'ข้อต่อไป':'ดูผล'}</button></div>`:'';
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.qs.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.qs.length}</span></div>
+ <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
+ <div class="q">${body}${opts}${fb}</div></div>`;
+}
+function answer(ok){
+ const q=V.qs[V.i];V.answered=true;V.ok=ok;
+ if(ok){V.score++;addXP(10);grade(q.id,2)}else{V.miss.push(q.id);grade(q.id,0)}
+ persist();rerender();
+ if(ok)say(byId[q.id].en);
+ const b=document.getElementById('nextBtn');if(b)b.focus();
+}
+const norm=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+
+/* sentence builder */
+function startSent(pool,label){
+ const ok=shuffle(pool.filter(w=>w.ex.split(' ').length<=9));
+ const rounds=ok.slice(0,5).map(w=>{const tok=w.ex.split(' ');let sh=shuffle(tok.map((t,i)=>({t,i})));let g=0;while(sh.every((x,i)=>x.t===tok[i])&&g++<10)sh=shuffle(sh);return {id:w.id,tok,bank:sh,ans:[]}});
+ V={view:'sent',rounds,i:0,score:0,label,checked:false};render();
+}
+function sent(){
+ if(V.finished)return finish(`<h2>เรียงประโยคถูก</h2><div class="big">${V.score}/${V.rounds.length}</div><p>+${V.score*10} XP</p>`,[`<button class="cta" data-act="sentAgain">เล่นอีกรอบ</button>`]);
+ const r=V.rounds[V.i],w=byId[r.id];
+ const fb=V.checked?`<div class="fb ${V.ok?'ok':'no'}"><b>${V.ok?'ถูกต้อง +10 XP':'ยังไม่ถูก ประโยคที่ถูกคือ'}</b><p class="en" style="font-size:20px">${esc(w.ex)} ${spk(w.ex)}</p></div><div class="row" style="margin-top:14px"><button class="cta" data-act="sentNext" id="nextBtn">${V.i+1<V.rounds.length?'ข้อต่อไป':'ดูผล'}</button></div>`:
+ `<div class="row"><button class="cta" data-act="sentCheck" ${r.bank.length?'disabled style="opacity:.5"':''}>ตรวจคำตอบ</button><button class="back" data-act="sentClear">เริ่มข้อนี้ใหม่</button></div>`;
+ return `<div class="panel">
+ <div class="head"><button class="back" data-act="tab" data-v="home">ออก</button><div class="prog bar"><b style="width:${V.i/V.rounds.length*100}%"></b></div><span class="count">ข้อ ${V.i+1}/${V.rounds.length}</span></div>
+ <p class="note" style="margin:0 0 8px">${esc(V.label)}</p>
+ <div class="q"><div class="label">เรียงคำให้ได้ความหมายนี้</div><div class="thq" style="font-size:24px">${esc(w.exth)}</div>
+ <div class="tiles ans" aria-label="คำตอบของคุณ">${r.ans.map((x,i)=>`<button class="tile" data-act="unpick" data-i="${i}" ${V.checked?'disabled':''}>${esc(x.t)}</button>`).join('')||'<span class="note" style="align-self:center">แตะคำด้านล่างตามลำดับ</span>'}</div>
+ <div class="tiles">${r.bank.map((x,i)=>`<button class="tile" data-act="pickTile" data-i="${i}">${esc(x.t)}</button>`).join('')}</div>
+ ${fb}</div></div>`;
+}
+
+function finish(inner,btns){
+ return `<div class="panel"><div class="q done">${inner}<div class="row" style="justify-content:center;margin-top:18px">${btns.join('')}<button class="cta soft" data-act="tab" data-v="home">กลับหน้าแรก</button></div></div></div>`;
+}
+
+/* ---------- actions ---------- */
+function learnTopic(t){
+ const all=W.filter(w=>w.t===t);
+ const list=all.filter(w=>!seen(w.id)).concat(all.filter(w=>seen(w.id)&&S.words[w.id].due<=today()),shuffle(all.filter(w=>seen(w.id)&&S.words[w.id].due>today()))).slice(0,10);
+ const tp=TOPICS.find(x=>x.id===t);
+ startFlash(list,'บัตรคำ · '+tp.th);V.topic=t;
+}
+function learnedPool(){const p=W.filter(w=>seen(w.id));return p.length>=4?p:W.filter(w=>w.t==='basic')}
+let lastQuiz=null,lastSent=null;
+const A={
+ tab(el){V={view:el.dataset.v};render()},
+ topic(el){V={view:'topic',topic:el.dataset.t};render()},
+ learn(el){learnTopic(el.dataset.t)},
+ say(el,e){e.stopPropagation();say(el.dataset.t)},
+ flip(){if(!V.shown){V.shown=true;rerender()}},
+ grade(el,e){e.stopPropagation();const q=+el.dataset.q;grade(V.list[V.i],q);V.res[q]++;addXP(5);persist();
+  if(++V.i>=V.list.length)V.finished=true;V.shown=false;render()},
+ startReview(){startFlash(shuffle(due()).slice(0,20),'ทบทวนคำที่ถึงกำหนด')},
+ quizAll(){lastQuiz=[learnedPool(),null,'แบบทดสอบรวม'];startQuiz(...lastQuiz)},
+ quizType(el){const ty=el.dataset.q;lastQuiz=[learnedPool(),ty,ty==='listen'?'ฟังแล้วเลือก':'สะกดคำ'];startQuiz(...lastQuiz)},
+ quizTopic(el){const t=el.dataset.t;lastQuiz=[W.filter(w=>w.t===t),null,'แบบทดสอบ · '+TOPICS.find(x=>x.id===t).th];startQuiz(...lastQuiz)},
+ quizReview(){lastQuiz=[due(),null,'แบบทดสอบจากคำที่ถึงกำหนด'];startQuiz(...lastQuiz)},
+ quizList(){lastQuiz=[V.list.map(id=>byId[id]),null,'แบบทดสอบจากคำชุดนี้'];startQuiz(...lastQuiz)},
+ quizAgain(){lastQuiz?startQuiz(...lastQuiz):A.quizAll()},
+ ans(el){const q=V.qs[V.i],w=byId[q.id];V.pick=q.opts[+el.dataset.i];answer(V.pick===(q.ty==='en2th'?w.th:w.en))},
+ skip(){V.typed='';answer(false)},
+ next(){if(++V.i>=V.qs.length)V.finished=true;V.answered=false;V.typed='';V.pick=null;render();const q=V.qs[V.i];if(!V.finished&&q.ty==='listen')say(byId[q.id].en)},
+ sentence(el){const t=el.dataset.t;lastSent=[t?W.filter(w=>w.t===t):learnedPool(),t?'เรียงประโยค · '+TOPICS.find(x=>x.id===t).th:'เรียงประโยค'];startSent(...lastSent)},
+ sentAgain(){startSent(...lastSent)},
+ pickTile(el){const r=V.rounds[V.i];r.ans.push(r.bank.splice(+el.dataset.i,1)[0]);rerender()},
+ unpick(el){const r=V.rounds[V.i];r.bank.push(r.ans.splice(+el.dataset.i,1)[0]);rerender()},
+ sentClear(){const r=V.rounds[V.i];r.bank=r.bank.concat(r.ans);r.ans=[];rerender()},
+ sentCheck(){const r=V.rounds[V.i];if(r.bank.length)return;V.checked=true;V.ok=r.ans.map(x=>x.t).join(' ')===r.tok.join(' ');if(V.ok){V.score++;addXP(10);persist()}rerender();if(V.ok)say(byId[r.id].ex);const b=document.getElementById('nextBtn');if(b)b.focus()},
+ sentNext(){if(++V.i>=V.rounds.length)V.finished=true;V.checked=false;render()},
+ goal(el){S.goal=+el.dataset.g;persist();rerender()},
+ backup(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='english-daily-backup-'+dayKey(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);V.msg='บันทึกไฟล์สำรองแล้ว';rerender()},
+ async copyBackup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);V.msg='คัดลอกรหัสสำรองแล้ว เก็บไว้ในโน้ตหรือแชตของตัวเองได้'}catch(e){V.restore=false;V.msg='คัดลอกไม่ได้ ลองใช้ปุ่มบันทึกไฟล์สำรองแทน'}rerender()},
+ restoreOpen(){V.restore=true;V.msg='';rerender()},
+ restoreClose(){V.restore=false;rerender()},
+ restoreText(){const t=document.getElementById('restoreText').value.trim();let o=null;try{o=JSON.parse(t)}catch(e){try{o=JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e2){}}restoreFrom(o)},
+ askReset(){V.confirmReset=true;rerender()},
+ noReset(){V.confirmReset=false;rerender()},
+ doReset(){S=fresh();persist();V={view:'stats'};render()}
+};
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
+ const f=A[el.dataset.act];if(f)f(el,e);
+});
+function restoreFrom(o){
+ const c=clean(o);
+ if(!c||(!Object.keys(c.words).length&&!c.xp)){V.msg='อ่านข้อมูลสำรองไม่ได้ ลองตรวจว่าคัดลอกมาครบ';rerender();return}
+ S=c;persist();V={view:'stats',msg:`กู้คืนแล้ว: ${learnedCount()} คำ ${S.xp} XP`};render();
+}
+document.addEventListener('change',e=>{
+ if(e.target.id!=='restoreFile'||!e.target.files[0])return;
+ const r=new FileReader();r.onload=()=>{let o=null;try{o=JSON.parse(r.result)}catch(x){}restoreFrom(o)};r.readAsText(e.target.files[0]);
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();
+ if(e.target.dataset.form==='spell'&&!V.answered){const v=document.getElementById('spell').value;if(!v.trim())return;V.typed=v;answer(norm(v)===norm(byId[V.qs[V.i].id].en))}
+});
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT')return;
+ if(V.view==='flash'&&!V.finished){
+  if(e.key===' '||e.key==='Enter'){if(!V.shown){e.preventDefault();A.flip()}}
+  else if(V.shown&&['1','2','3'].includes(e.key)){const b=app.querySelector(`[data-act=grade][data-q="${+e.key-1}"]`);if(b)b.click()}
+ }
+ if(V.view==='quiz'&&!V.finished&&!V.answered&&/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('[data-act=ans]')[+e.key-1];if(b)b.click()}
+});
+
+window.__back=()=>{if(V.view==='home')return false;V={view:'home'};render();return true};
+/* keep place across a new version */
+const hot=window.claude&&window.claude.hot;
+function start(d){
+ if(d&&d.view&&['home','topic','review','stats'].includes(d.view))V={view:d.view,topic:d.topic};
+ if(V.view==='topic'&&!TOPICS.some(t=>t.id===V.topic))V={view:'home'};
+ render();
+}
+if(hot&&hot.snapshot)hot.snapshot(()=>({view:busy()?'home':V.view==='flash'||V.view==='quiz'||V.view==='sent'?'home':V.view,topic:V.topic||null}));
+hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
+initDb();initTts().then(()=>{if(V.view==='home')rerender()});
+window.__app={get S(){return S},get V(){return V},A,W,TOPICS,grade,clean,restoreFrom,today};
+}
