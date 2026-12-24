@@ -58,7 +58,7 @@ function clean(o){
  if(o.dlg&&typeof o.dlg==='object')for(const[k,v]of Object.entries(o.dlg)){const d=DIALOGUES.find(x=>x.id===k);if(d&&+v>=0&&+v<=d.lines.length)f.dlg[k]=+v}
  if(o.read&&typeof o.read==='object')for(const[k,v]of Object.entries(o.read)){const r=READINGS.find(x=>x.id===k);if(r&&+v>=0&&+v<=r.qs.length)f.read[k]=+v}
  for(const k of Object.keys(o))if(!(k in f))f[k]=o[k];
- for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['stress',STRESS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
+ for(const[k,list]of[['mist',MISTAKES],['verb',VERBS],['vsent',VERB_SENTS],['combo',COMBOS],['mixup',MIXUPS],['stress',STRESS],['ends',ENDS]])if(k in f){const m={};if(f[k]&&typeof f[k]==='object')for(const x of list)if(f[k][x[0]])m[x[0]]=1;f[k]=m}
  if('plan' in f&&(!f.plan||typeof f.plan!=='object'))delete f.plan;
  if('hear' in f){const m={};if(f.hear&&typeof f.hear==='object')for(const k in f.hear)if(HEAR.hasOwnProperty(k)&&+f.hear[k]>=0)m[k]=Math.min(HEAR[k].length,+f.hear[k]);f.hear=m}
  if('got' in f&&(!f.got||typeof f.got!=='object'))delete f.got;
@@ -620,6 +620,10 @@ function plist(){
  <div class="head"><button class="back" data-act="tab" data-v="home">กลับ</button></div>
  <h1 style="font-size:34px">แยกเสียงที่คล้ายกัน</h1><p class="note" style="font-size:15px;margin:4px 0 14px">แตะฟังทีละคู่ก่อน แล้วฝึกฟังว่าได้ยินคำไหน ตอบถูกข้อละ 10 XP</p>
  <div class="row" style="margin-bottom:14px"><button class="cta" data-act="pairStart" data-p="all">ฝึกรวมทุกเสียง 10 ข้อ</button></div>
+ <details class="box"><summary><b>เสียงท้าย -ed และ -s</b> <span class="note">walked, played, wanted</span></summary>
+ <p style="margin:8px 0 6px">-ed และ -s ออกเสียงได้สามแบบ ขึ้นกับเสียงสุดท้ายของคำ</p>
+ <ul style="margin:0 0 12px;padding-left:20px;display:grid;gap:6px"><li>หลังเสียงไม่ก้อง เช่น k p sh ใช้ /t/ หรือ /s/: walked, books</li><li>หลังสระและเสียงก้อง เช่น n l g ใช้ /d/ หรือ /z/: played, dogs</li><li>หลัง t d ใช้ /ɪd/: wanted และหลัง s sh ch x ใช้ /ɪz/: buses เพิ่มมาอีกหนึ่งพยางค์</li></ul>
+ <button class="cta" data-act="endsStart">ฝึกเสียงท้าย 10 ข้อ</button></details>
  ${PAIRS.map(g=>`<details class="box"><summary><b lang="en">${esc(g.en)}</b> <span class="note">${esc(g.th)}</span></summary><p style="margin:8px 0 12px">${esc(g.tip)}</p>
  ${g.pairs.map(([a,ta,b,tb])=>`<div class="pairs">${pairWord([a,ta])}${pairWord([b,tb])}</div>`).join('')}
  <button class="cta" data-act="pairStart" data-p="${g.id}">ฝึกเสียงนี้</button></details>`).join('')}</div>`;
@@ -1007,6 +1011,10 @@ const A={
   // Most words are loud at the start. Keep it even, or always answering 1 would do.
   startDrill('stress',late.concat(shuffle(all.filter(x=>x[2]===1)).slice(0,Math.max(5,late.length))),([w,n,at])=>({id:w,hear:1,label:'เสียงหนักอยู่พยางค์ไหน',prompt:byId[w].th,en:w,
    opts:Array.from({length:n},(_,i)=>'พยางค์ที่ '+(i+1)),ans:'พยางค์ที่ '+at,full:w,why:`/${IPA[w]}/ เครื่องหมาย ˈ อยู่หน้าพยางค์ที่ออกเสียงหนัก`}),10,STRESS.length,'stressStart');say(V.items[0].en)},
+ endsStart(){
+  const ed=['/t/','/d/','/ɪd/'],s=['/s/','/z/','/ɪz/'];
+  startDrill('ends',ENDS,([w,at,th])=>({id:w,hear:1,label:'ท้ายคำนี้ออกเสียงแบบไหน',prompt:th,en:w,opts:ed.includes(at)?ed:s,ans:at,full:w,
+   why:{'/t/':'-ed ตามหลังเสียงไม่ก้อง จึงเป็น /t/','/d/':'-ed ตามหลังสระหรือเสียงก้อง จึงเป็น /d/','/ɪd/':'-ed ตามหลัง t หรือ d จึงเพิ่มเป็นอีกพยางค์ /ɪd/','/s/':'-s ตามหลังเสียงไม่ก้อง จึงเป็น /s/','/z/':'-s ตามหลังสระหรือเสียงก้อง จึงเป็น /z/','/ɪz/':'ตามหลังเสียง s z sh ch หรือ j จึงเพิ่มเป็นอีกพยางค์ /ɪz/'}[at]}),10,ENDS.length,'endsStart');say(V.items[0].en)},
  comboStart(){startDrill('combo',COMBOS,gapQ('คำไหนใช้คู่กัน'),8,COMBOS.length,'comboStart')},
  mixupStart(){startDrill('mixup',MIXUPS,gapQ('คำไหนถูก'),8,MIXUPS.length,'mixupStart')},
  vsentStart(){startDrill('vsent',VERB_SENTS,verbSentQ,8,VERB_SENTS.length,'vsentStart')},

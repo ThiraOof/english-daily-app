@@ -1296,3 +1296,19 @@ test('learned words can be listened to in a row, due ones first', () => {
   assert.strictEqual(t.said.length, 10);
   assert.deepStrictEqual(t.errors, []);
 });
+
+test('endings: -ed and -s are practised by sound', () => {
+  const t = load({ query: '?go=plist' });
+  for (const [w, at] of t.w.eval('ENDS')) {
+    const ed = /ed$/.test(w), last = w.replace(ed ? /ed$/ : /e?s$/, '');
+    if (at === '/ɪd/') assert.match(last, /[td]$/, w);
+    if (['/t/', '/d/', '/ɪd/'].includes(at)) assert.ok(ed, w); else assert.match(w, /s$/, w);
+    if (ed && at !== '/ɪd/') assert.doesNotMatch(last, /[td]$/, w);
+  }
+  t.click('[data-act=endsStart]');
+  const q = t.app.V.items[0];
+  assert.ok(t.said.includes(q.en));
+  t.click(`[data-act=drillAns][data-i="${q.opts.indexOf(q.ans)}"]`);
+  assert.strictEqual(t.app.S.ends[q.id], 1);
+  assert.deepStrictEqual(t.errors, []);
+});
