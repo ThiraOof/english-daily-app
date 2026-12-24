@@ -331,3 +331,10 @@ test('the review tab shows how many words are due', () => {
   const t = load({ saved: { words: { hello: { box: 1, due: '2020-01-01', r: 1, x: 0 }, goodbye: { box: 1, due: '2020-01-01', r: 1, x: 0 } } } });
   assert.strictEqual(t.d.querySelector('#tabs [data-v=review] .tbadge').textContent, '2');
 });
+
+test('progress page lists finished grammar lessons and conversations', () => {
+  const t = load({ saved: { gram: { articles: 3 }, dlg: { cafe: 3 } } });
+  t.click('[data-act=tab][data-v=stats]');
+  assert.match(t.text(), /ทำแล้ว 1\/\d+ บท · 1\/\d+ บทสนทนา/);
+  assert.match(t.text(), /การใช้ a, an และ the\s*3\/4/);
+});

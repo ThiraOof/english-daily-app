@@ -247,6 +247,8 @@ function progressExtras(){
  <div class="heat" role="img" aria-label="ฝึก ${cells.filter(c=>c.xp).length} วัน จาก 30 วัน">${cells.map(c=>`<i class="h${c.c}${c.n===t?' now':''}" title="${dayKey(c.n)}: ${c.xp} XP"></i>`).join('')}</div>
  <div class="legend"><span style="--c:var(--line)">ไม่ได้ฝึก</span><span style="--c:#9fb0ff">ฝึกบ้าง</span><span style="--c:var(--blue)">เกือบถึงเป้า</span><span style="--c:var(--acc)">ถึงเป้า</span></div></div>
  <div class="box"><b>รายหมวด</b><ul class="tprog">${TOPICS.map(tp=>{const all=W.filter(w=>w.t===tp.id),n=all.filter(w=>seen(w.id)).length,m=all.filter(w=>seen(w.id)&&S.words[w.id].box>=3).length;return `<li><span>${esc(tp.th)}</span><span class="bar"><b style="width:${n/all.length*100}%"></b></span><span class="note">${n}/${all.length}${m?` · แม่น ${m}`:''}</span></li>`}).join('')}</ul></div>
+ <div class="box"><b>ไวยากรณ์และบทสนทนา</b> <span class="note">ทำแล้ว ${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).length}/${GRAMMAR.length} บท · ${DIALOGUES.filter(d=>S.dlg[d.id]!==undefined).length}/${DIALOGUES.length} บทสนทนา</span>
+ <ul class="tprog">${GRAMMAR.filter(g=>S.gram[g.id]!==undefined).map(g=>`<li><span>${esc(g.th)}</span><span class="bar"><b style="width:${S.gram[g.id]/g.qs.length*100}%"></b></span><span class="note">${S.gram[g.id]}/${g.qs.length}</span></li>`).join('')||'<li class="note">ยังไม่ได้ทำบทไวยากรณ์</li>'}</ul></div>
  <div class="box"><b>เหรียญรางวัล</b> <span class="note">ได้แล้ว ${b.filter(x=>x[2]).length}/${b.length}</span><div class="badges">${b.map(([n,how,ok])=>`<div class="badge${ok?' got':''}"><b>${esc(n)}</b><span>${esc(how)}</span></div>`).join('')}</div></div>`;
 }
 function stats(){
