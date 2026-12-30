@@ -1854,6 +1854,101 @@ test('progress that cannot be read is set aside, and taken back once it can be',
   assert.strictEqual(v.app.S.xp, 900);
 });
 
+// Progress of someone who has used nearly everything, with every kind of record the app keeps.
+const DAY = 864e5, NOON = Date.UTC(2026, 11, 24, 12);
+const stored = t => JSON.parse(t.w.localStorage.getItem('eng-app-v1'));
+const setAside = t => t.w.localStorage.getItem('eng-app-v1-unread');
+const everything = () => ({
+  xp: 500, goal: 100, rate: 0.7, days: { '2026-12-23': 300, '2026-12-24': 200 }, updated: NOON,
+  words: { hello: { box: 4, due: 20820, r: 6, x: 1 }, goodbye: { box: 1, due: 20812, r: 1, x: 2 }, 'my:stapler': { box: 2, due: 20813, r: 2, x: 0 } },
+  gram: { be: 3 }, dlg: { cafe: 3 }, read: { trip: 2 }, mine: [{ en: 'stapler', th: 'ที่เย็บกระดาษ', ex: '' }],
+  mist: {}, verb: { go: 1 }, vsent: {}, combo: {}, mixup: {}, fam: {}, stress: {}, ends: {}, opp: {}, turn: {}, mailq: {}, phr: {},
+  plan: { k: '2026-12-24', w: 1 }, fav: ['Hello, my name is Ken.'], pat: {}, hear: { cafe: 1 }, diary: [], got: { 'เริ่มต้นแล้ว': 1 },
+  slip: {}, bak: 20810, set: 5, quiet: false, lv: 'A2', theme: 'dark', big: 1, exam: { A1: { s: 17, d: 20811 } },
+});
+
+test('every kind of record is still there when the app is opened again', () => {
+  const t = load({ saved: everything(), now: NOON });
+  assert.strictEqual(setAside(t), null);
+  const S = JSON.parse(JSON.stringify(t.app.S)), was = everything();
+  for (const k of ['xp', 'goal', 'rate', 'days', 'words', 'exam', 'mine', 'lv', 'set', 'theme', 'fav', 'hear', 'read']) assert.deepStrictEqual(S[k], was[k], k);
+  assert.deepStrictEqual(t.errors, []);
+});
+
+test('finishing a level exam and opening the app again keeps everything', () => {
+  const before = everything(); delete before.exam;
+  const t = load({ saved: before, now: NOON });
+  t.app.A.examStart({ dataset: { lv: 'A1' } });
+  for (let i = 0; i < 20; i++) t.click('.opt');
+  assert.strictEqual(t.app.V.finished, true);
+  const u = load({ saved: stored(t), now: NOON + 6e4 });
+  assert.ok(u.app.S.xp >= 500);
+  assert.strictEqual(u.app.S.xp, t.app.S.xp);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(u.app.S)), stored(t));
+  assert.strictEqual(setAside(u), null);
+  assert.deepStrictEqual(t.errors.concat(u.errors), []);
+});
+
+test('progress without an exam is read as before', () => {
+  const was = everything(); delete was.exam;
+  const t = load({ saved: was, now: NOON });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(t.app.S.words)), was.words);
+  assert.strictEqual(t.app.S.xp, 500);
+  assert.ok(!('exam' in t.app.S));
+  assert.strictEqual(setAside(t), null);
+});
+
+test('progress that showed 0 after an exam comes back, saved at once', () => {
+  const old = everything(), raw = JSON.stringify(old), zero = { xp: 0, goal: 50, rate: 0.9, days: {}, words: {}, gram: {}, dlg: {}, read: {}, updated: NOON + 1e6 };
+  for (const saved of [raw, zero, undefined]) { // opened only, opened and changed nothing, saved copy gone
+    const t = load({ saved, unread: raw, now: NOON + 2 * DAY });
+    assert.strictEqual(t.app.S.xp, 500);
+    assert.strictEqual(t.app.S.goal, 100);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(t.app.S.words)), old.words);
+    assert.strictEqual(t.app.S.exam.A1.s, 17);
+    // Closing without a single tap must not lose it.
+    assert.strictEqual(stored(t).xp, 500);
+    assert.strictEqual(setAside(t), null);
+  }
+});
+
+test('what was learned since the progress showed 0 is added to the old progress, once', () => {
+  const old = everything(), since = {
+    xp: 60, goal: 50, rate: 0.9, updated: NOON + DAY, lv: 'B1', days: { '2026-12-24': 20, '2026-12-25': 40 },
+    words: { hello: { box: 1, due: 20813, r: 1, x: 1 }, please: { box: 1, due: 20813, r: 1, x: 0 } },
+    gram: { be: 1 }, dlg: {}, read: { trip: 3 }, mine: [{ en: 'glue', th: 'กาว', ex: '' }], fav: ['Goodbye, see you tomorrow.'], got: { 'เริ่มต้นแล้ว': 1 },
+  };
+  const t = load({ saved: since, unread: JSON.stringify(old), now: NOON + DAY });
+  const S = JSON.parse(JSON.stringify(t.app.S));
+  assert.strictEqual(S.xp, 560);
+  assert.deepStrictEqual(S.days, { '2026-12-23': 300, '2026-12-24': 220, '2026-12-25': 40 });
+  assert.deepStrictEqual(S.words.hello, { box: 4, due: 20820, r: 7, x: 2 });
+  assert.deepStrictEqual(Object.keys(S.words).sort(), ['goodbye', 'hello', 'my:stapler', 'please']);
+  assert.strictEqual(S.gram.be, 3);
+  assert.strictEqual(S.read.trip, 3);
+  assert.deepStrictEqual(S.mine.map(m => m.en), ['glue', 'stapler']);
+  assert.strictEqual(S.fav.length, 2);
+  assert.strictEqual(S.lv, 'B1');
+  assert.strictEqual(S.goal, 100);
+  const u = load({ saved: stored(t), now: NOON + DAY });
+  assert.strictEqual(u.app.S.xp, 560);
+  assert.deepStrictEqual(t.errors.concat(u.errors), []);
+});
+
+test('progress that already holds the old one is never counted twice', () => {
+  const old = everything();
+  // The same progress, then more learned on top of it.
+  const more = { ...everything(), xp: 530, days: { ...old.days, '2026-12-25': 30 }, updated: NOON + DAY };
+  assert.strictEqual(load({ saved: more, unread: JSON.stringify(old), now: NOON + DAY }).app.S.xp, 530);
+  // An older backup was put back, then more learned: the two overlap, so the higher of each counts.
+  const backup = { ...everything(), xp: 340, days: { '2026-12-23': 300, '2026-12-25': 40 }, updated: NOON + DAY };
+  delete backup.exam;
+  const S = load({ saved: backup, unread: JSON.stringify(old), now: NOON + DAY }).app.S;
+  assert.strictEqual(S.xp, 540);
+  assert.strictEqual(S.exam.A1.s, 17);
+  assert.strictEqual(S.days['2026-12-25'], 40);
+});
+
 test('words that sound the same are never both offered when listening', () => {
   const t = load();
   for (let k = 0; k < 40; k++) {

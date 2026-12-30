@@ -45,6 +45,8 @@ function parseMine(text){
 // Days until the next review for each step a word has climbed.
 const INT=[0,1,2,4,7,15,30,60],TOP=INT.length-1;
 const KEY='eng-app-v1';
+// clean() reads the saved progress as soon as this file starts, so all it needs has to stand above that line.
+const EXAM_N=20;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const dayNum=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
 const dayKey=n=>{const d=new Date(n*864e5);return d.toISOString().slice(0,10)};
@@ -90,8 +92,31 @@ const UNREAD=KEY+'-unread';
 function readSaved(){
  let raw=null,l=null;
  try{raw=localStorage.getItem(KEY);l=clean(JSON.parse(raw||'null'))}catch(e){if(raw)try{localStorage.setItem(UNREAD,raw)}catch(x){}}
- try{const o=clean(JSON.parse(localStorage.getItem(UNREAD)||'null'));if(o){if(!l||o.xp>l.xp)l=o;localStorage.removeItem(UNREAD)}}catch(e){}
+ // The set-aside copy goes only once the two together are saved.
+ try{const o=clean(JSON.parse(localStorage.getItem(UNREAD)||'null'));if(o){l=l?rejoin(l,o):o;localStorage.setItem(KEY,JSON.stringify(l));localStorage.removeItem(UNREAD)}}catch(e){}
  return l;
+}
+// Puts what was learned after the copy was set aside (now) together with the copy itself (old).
+// Progress that started again from nothing adds up; progress that already holds part of the old one takes the higher of each.
+function rejoin(now,old){
+ const sum=o=>Object.values(o.days).reduce((a,b)=>a+b,0),within=(a,b)=>Object.keys(a||{}).every(k=>b&&k in b);
+ if(now.xp>=old.xp&&Object.keys(old.days).every(k=>now.days[k]>=old.days[k])&&['words','gram','dlg','read','exam'].every(k=>within(old[k],now[k])))return now;
+ const lost=old.updated&&dayKey(dayNum(new Date(old.updated))),anew=!!lost&&sum(now)===now.xp&&Object.keys(now.days).every(k=>k>=lost);
+ const add=anew?(a,b)=>a+b:Math.max,f=fresh(),m={...old,...now};
+ // A setting still at its first value was not chosen again: keep the one from before.
+ for(const k of['goal','rate'])if(now[k]===f[k])m[k]=old[k];
+ m.xp=add(old.xp,now.xp);m.updated=Math.max(old.updated,now.updated);
+ const each=(k,pick)=>{if(!old[k]||!now[k])return;m[k]={...old[k],...now[k]};for(const i in old[k])if(i in now[k])m[k][i]=pick(old[k][i],now[k][i])};
+ each('days',add);
+ m.xp=Math.max(m.xp,sum(m)); // every point also counts in its day
+ each('words',(a,b)=>({...(a.box>b.box?a:b),r:add(a.r,b.r),x:add(a.x,b.x)}));
+ for(const k of['gram','dlg','read','pat','hear'])each(k,Math.max);
+ for(const k of['mist','verb','vsent','combo','mixup','fam','stress','ends','opp','turn','mailq','phr','slip','got'])each(k,a=>a);
+ each('exam',(a,b)=>a.s>b.s?a:b);
+ if(old.mine&&now.mine)m.mine=now.mine.concat(old.mine.filter(a=>!now.mine.some(b=>mineId(b.en)===mineId(a.en))));
+ if(old.fav&&now.fav)m.fav=[...new Set(now.fav.concat(old.fav))];
+ if(old.diary&&now.diary)m.diary=now.diary.concat(old.diary.filter(a=>!now.diary.some(b=>b.d===a.d&&b.p===a.p))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+ return clean(m);
 }
 S=readSaved()||S;
 syncMine();
@@ -796,7 +821,7 @@ function place(){
  <div class="row" style="margin-top:14px"><button class="back" data-act="placeAns" data-i="-1">ไม่แน่ใจ</button></div></div></div>`;
 }
 /* A test at the end of a level: twenty questions on everything in it, answers shown only at the end. */
-const EXAM_N=20,EXAM_PASS=16,PARTS={w:'คำศัพท์',g:'ไวยากรณ์',r:'ตอบในบทสนทนา',l:'ฟัง',s:'อ่าน'};
+const EXAM_PASS=16,PARTS={w:'คำศัพท์',g:'ไวยากรณ์',r:'ตอบในบทสนทนา',l:'ฟัง',s:'อ่าน'};
 function examSet(lv){
  const inLv=x=>x.lv===lv,one=a=>a[Math.random()*a.length|0],words=shuffle(CORE.filter(w=>topicOf(w.t).lv===lv)),st=one(READINGS.filter(inLv));
  const wq=words.slice(0,6).map((w,i)=>i%2?{p:'w',w,ask:'คำไหนแปลว่า',big:w.th,opts:pickOpts(w,'en'),ans:w.en,en:1}:{p:'w',w,ask:'คำนี้แปลว่าอะไร',big:w.en,bigEn:1,opts:pickOpts(w,'th'),ans:w.th});
